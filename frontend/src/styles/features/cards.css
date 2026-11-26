@@ -22,8 +22,9 @@
   .cards-setup .filter-menu { width: 100%; }
   .cards-setup .filter-panel { position: static; width: auto; max-height: none; box-shadow: none; margin-top: 6px; }
   .cards-actions { flex-direction: column; }
-  .cards-session-actions { flex-direction: column-reverse; }
   .cards-actions .button { width: 100%; }
+  .cards-session-actions { flex-direction: row; flex-wrap: nowrap; gap: 8px; }
+  .cards-session-actions .button { width: auto; min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
   .cards-rating .cards-actions, .cards-result .cards-actions { margin-top: 0; }
   /* the card actions stay under the thumb while a long card scrolls */
   .cards-session-actions {
