@@ -58,12 +58,14 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
   const verified = exam.status_counts.Verified;
   const attempts = useAttempts(exam.slug);
   const average = averagePercent(attempts.data);
-  const { study } = useStudy(exam.slug);
+  const { study, error: studyError } = useStudy(exam.slug);
   const isCardsTracked = Boolean(study?.tracking.cards);
   const shares = study ? memoryShares(study.boxes, verified) : [];
   const hasMemory = isCardsTracked && shares.some(share => share.count > 0);
   const { percentCorrect } = data ? describeProgress(data) : { percentCorrect: 0 };
+  const isWaiting = (!data && !progress.error) || (!study && !studyError) || (!attempts.data && !attempts.error);
 
+  if (isWaiting) return <Status isLoading error={null} />;
   return (
     <section className="exam-panel study-panel" aria-label="Study">
       <h2 className="panel-title">Study</h2>

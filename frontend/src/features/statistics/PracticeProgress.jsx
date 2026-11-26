@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { analytics } from '../../shared/lib/usageEvents.js';
 import { api } from '../../shared/lib/api.js';
-import useFetch from '../../shared/hooks/useFetch.js';
 import { describeProgress } from '../../domain/study/practiceProgress.js';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import StackedBar from '../../shared/ui/StackedBar.jsx';
-import Status from '../../shared/ui/Status.jsx';
 import SectionTitle from './SectionTitle.jsx';
 
-/** How far the person is through the practice list (checked and correct), with a reset. */
-export default function PracticeProgress({ examSlug }) {
-  const progress = useFetch(() => api.progress(examSlug, { size: 1, verifiedOnly: false }), [examSlug]);
+/** How far the person is through the practice list (checked and correct), with a reset; `progress` is a useFetch result. */
+export default function PracticeProgress({ examSlug, progress }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const data = progress.data;
-  if (!data) return <Status fetch={progress} />;
+  if (!data) return null;
   const { percentDone, percentCorrect } = describeProgress(data);
   return (
     <section className="exam-panel" aria-label="Practice progress">

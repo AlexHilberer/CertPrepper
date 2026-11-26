@@ -31,11 +31,12 @@ export default function Statistics() {
     () => loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false }),
     [examSlug],
   );
+  const progress = useFetch(() => api.progress(examSlug, { size: 1, verifiedOnly: false }), [examSlug]);
   const { study, error, reload, renameTag, deleteTag, forQuestion, setHidden } = useStudy(examSlug);
   const [searchParams, setSearchParams] = useSearchParams();
   const openTag = searchParams.get('tag');
   const [request, setRequest] = useState(null);
-  const hasData = exam.data && questions.data && study;
+  const hasData = exam.data && questions.data && progress.data && study;
   const unrecorded = study ? MODE_NAMES.filter(([mode]) => !study.tracking[mode]).map(([, name]) => name) : [];
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function Statistics() {
       <Status fetch={exam} />
       <Status fetch={questions} />
       <Status isLoading={!study && !error} error={null} />
+      <Status fetch={progress} />
       {hasData && (
         <>
           {unrecorded.length > 0 && (
@@ -72,7 +74,7 @@ export default function Statistics() {
           )}
           <ModeTiles study={study} onDelete={removeResults} />
           <KnowledgeBoxes study={study} questionCount={questions.data.length - study.hidden.length} />
-          <PracticeProgress examSlug={examSlug} />
+          <PracticeProgress examSlug={examSlug} progress={progress} />
           <ExamHistory examSlug={examSlug} />
           <QuestionTable questions={questions.data} study={study} onDelete={removeResults} />
           <HiddenQuestions questions={questions.data} study={study} onRestore={number => setHidden(number, false)} />

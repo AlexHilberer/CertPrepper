@@ -1,14 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { spinners } from '../hooks/loadingLeader.js';
 
 const SLOW_START_MS = 15000;
 
-/** Spinner and error line for a request: pass `fetch` (a useFetch result) or `isLoading` and `error`. */
+/** Spinner and error line for a request (of several on one page only the first spinner shows): pass `fetch` (a useFetch result) or `isLoading` and `error`. */
 export default function Status({
   fetch,
   isLoading = fetch ? fetch.isLoading && !fetch.data : false,
   error = fetch?.error,
 }) {
   const [isSlow, setIsSlow] = useState(false);
+  const id = useId();
+  const leader = useSyncExternalStore(spinners.subscribe, spinners.leader, spinners.leader);
+  const isShown = isLoading && !error;
+
+  useLayoutEffect(() => {
+    if (!isShown) return;
+    spinners.join(id);
+    return () => spinners.leave(id);
+  }, [isShown, id]);
 
   useEffect(() => {
     if (!isLoading) return setIsSlow(false);
@@ -22,7 +32,7 @@ export default function Status({
         {error.message}
       </p>
     );
-  if (!isLoading) return null;
+  if (!isLoading || (leader !== undefined && leader !== id)) return null;
   return (
     <>
       <div className="spinner" role="status" aria-label="Loading" />
