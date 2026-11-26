@@ -44,7 +44,7 @@ flowchart LR
 
 ## Interfaces
 
-- Endpoints under `/api/`: `GET health/` (public, returns `{status, build}`), `GET` and `POST providers/`, `PATCH` and `DELETE providers/<slug>/`, `GET providers/<slug>/exams/`, `GET` and `POST exams/`, `GET`, `PATCH` and `DELETE exams/<slug>/`, `GET` and `PUT exams/<slug>/areas/`, `POST exams/<slug>/questions/area/`.
+- Endpoints under `/api/`: `GET health/` (public, returns `{status, build}`; it also reads the provider table once, so the storage client and token are warm after a cold start, and answers even when that read fails), `GET` and `POST providers/`, `PATCH` and `DELETE providers/<slug>/`, `GET providers/<slug>/exams/`, `GET` and `POST exams/`, `GET`, `PATCH` and `DELETE exams/<slug>/`, `GET` and `PUT exams/<slug>/areas/`, `POST exams/<slug>/questions/area/`.
 - Tables (through `store`): `providers`, `exams`. Provider logos go to the `uploads` container under `providers/`.
 - The health `build` value comes from `exams/build_info.py`, written by the deploy script; locally it is `dev`.
 

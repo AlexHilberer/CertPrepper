@@ -27,6 +27,11 @@ except ImportError:
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
+    try:
+        # Workaround: a small read warms the storage client and token for the first real request
+        catalog.list_providers()
+    except Exception:  # the check answers even when storage is unreachable
+        pass
     return Response({"status": "ok", "build": BUILD_ID})
 
 

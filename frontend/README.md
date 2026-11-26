@@ -16,7 +16,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 |------|--------------|
 | `package.json` | Scripts, dependencies and dev dependencies. |
 | `vite.config.js` | Vite config: the React plugin, file polling for Docker bind mounts, and the dev proxy to the backend. |
-| `index.html` | The single HTML page: sets the colour theme before first paint, loads the Google fonts and mounts `src/main.jsx` into `#root`. |
+| `index.html` | The single HTML page: sets the colour theme before first paint, pings `/api/health/` to wake a sleeping API, loads the Google fonts and mounts `src/main.jsx` into `#root`. |
 | `Dockerfile` | Dev image (node 20): `npm ci`, copy the sources and run the dev server on 0.0.0.0:5173. |
 | `.prettierrc.json` | Prettier settings: 120 columns, single quotes, semicolons, trailing commas, no parentheses around a single arrow argument. |
 | `public/` | Files copied as they are into the build: `favicon.svg`, `staticwebapp.config.json` and `certprepper-questions-example.zip` (the sample bank linked from the import page). |

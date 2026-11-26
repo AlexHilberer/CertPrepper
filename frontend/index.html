@@ -13,6 +13,10 @@
       document.documentElement.dataset.theme = saved === 'light' || (saved !== 'dark' && prefersLight) ? 'light' : 'dark';
     })();
   </script>
+  <script>
+    // Wakes a sleeping API while the app bundle is still downloading.
+    fetch('/api/health/', { cache: 'no-store' }).catch(function () {});
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap">
 </head>

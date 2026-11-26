@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import Client
 
 from exams.accounts.local_auth import create_local_user
@@ -37,6 +39,10 @@ class AuthTests(StorageTestCase):
 
     def test_health_is_public(self):
         self.assertEqual(self.client.get("/api/health/").status_code, 200)
+
+    def test_health_answers_when_storage_is_unreachable(self):
+        with mock.patch("exams.catalog.views.catalog.list_providers", side_effect=RuntimeError("down")):
+            self.assertEqual(self.client.get("/api/health/").status_code, 200)
 
     def test_login_with_valid_credentials_starts_a_session(self):
         client, token = self.csrf_client()

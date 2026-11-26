@@ -1,6 +1,8 @@
+import os
+
 from azure.core.exceptions import ResourceExistsError
 from azure.data.tables import TableServiceClient
-from azure.identity import DefaultAzureCredential
+from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 from azure.storage.blob import BlobServiceClient
 from azure.storage.queue import QueueServiceClient
 from django.conf import settings
@@ -37,6 +39,12 @@ def account_url(service):
 _clients = {}
 
 
+def credential():
+    """The app's managed identity when Azure names it (no probing of other sources, which costs a cold start); else the default chain."""
+    client_id = os.environ.get("AZURE_CLIENT_ID")
+    return ManagedIdentityCredential(client_id=client_id) if client_id else DefaultAzureCredential()
+
+
 def cached_client(kind, service_class):
     """One client per service and account for the whole process, so connections and credentials are reused."""
     key = (kind, settings.STORAGE_CONNECTION_STRING, settings.STORAGE_ACCOUNT_NAME)
@@ -44,7 +52,7 @@ def cached_client(kind, service_class):
         _clients[key] = (
             service_class.from_connection_string(settings.STORAGE_CONNECTION_STRING)
             if settings.STORAGE_CONNECTION_STRING
-            else service_class(account_url(kind), credential=DefaultAzureCredential())
+            else service_class(account_url(kind), credential=credential())
         )
     return _clients[key]
 
