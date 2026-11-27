@@ -8,7 +8,7 @@ import zipfile
 from contextlib import contextmanager
 
 from exams.backup import archives, layout, tables
-from exams.store import clients
+from exams.store import clients, memo
 
 BATCH_ROWS = 100
 BATCH_BYTES = 3_000_000
@@ -129,6 +129,7 @@ def restore(source, backup="latest", overwrite=False, say=print, skip_tables=())
                 )
         for container_name, listed in manifest["images"].items():
             restore_images(archive, container_name, listed, say)
+    memo.clear_all()
     say(f"Restored {stamp}.")
     return manifest
 

@@ -91,6 +91,9 @@ default_count = 60
 max_weight = 1000           # weight of an area when composing an exam
 max_boost = 10              # how much likelier weak or difficult questions can be made
 
+[cache]  # in-process copies of the catalog and of an exam's question rows
+ttl_seconds = 30   # how long another instance may keep showing an old state; 0 turns the copies off
+
 [pagination]
 default_size = 10
 max_size = 50

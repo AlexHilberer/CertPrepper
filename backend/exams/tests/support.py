@@ -14,7 +14,7 @@ from django.test import SimpleTestCase, override_settings
 from exams.accounts.identity import SESSION_KEY
 from exams.imports.formats import json_format
 from exams.imports.jobs import processing
-from exams.store import catalog, files, imports, lifecycle, questions
+from exams.store import catalog, files, imports, lifecycle, memo, questions
 from exams.store import users as user_store
 from exams.store.clients import (
     CONTAINERS,
@@ -105,6 +105,11 @@ class StorageTestCase(SimpleTestCase):
         )
         overrides.enable()
         self.addCleanup(overrides.disable)
+        # Tests change rows behind the store's back, so the in-process copies are off unless a test turns them on.
+        cache = memo.ttl_of(0)
+        cache.__enter__()
+        self.addCleanup(cache.__exit__, None, None, None)
+        self.addCleanup(memo.clear_all)
         create_storage()
         self.addCleanup(delete_storage)
 
