@@ -7,6 +7,7 @@ from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, Re
 from exams.core.errors import QuestionChanged
 from exams.store.clients import table
 from exams.store.documents import decode, encode
+from exams.store.memo import TtlCache
 from exams.store.question_text import SEARCH_CHARS, search_text
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
 from exams.store.tables import (
@@ -20,6 +21,9 @@ from exams.store.tables import (
 )
 
 QUESTIONS = "questions"
+
+# The light rows of whole exams, for the reads of a request; anything that decides on them (numbering, counts) reads fresh.
+_light_rows = TtlCache(list)
 UPLOAD_LINK = re.compile(r"/api/uploads/([^\s)\"'<>]+)")
 LIGHT_COLUMNS = [
     "number",
@@ -49,11 +53,17 @@ def entity_of(question):
     return encode(question.exam, number_key(question.number), question.to_dict(), columns)
 
 
+def forget_rows(exam_slug):
+    _light_rows.forget_prefix(exam_slug)
+
+
 def create_question(question):
     try:
         result = table(QUESTIONS).create_entity(entity_of(question))
     except ResourceExistsError as error:
         raise QuestionNumberTaken(f"{question.exam} already has question {question.number}") from error
+    finally:
+        forget_rows(question.exam)
     question.version = result["etag"]
 
 
@@ -62,6 +72,7 @@ def save_question(question):
     nobody saved it since, else QuestionChanged.
     """
     version = getattr(question, "version", "")
+    forget_rows(question.exam)
     if version:
         try:
             result = table(QUESTIONS).update_entity(
@@ -76,6 +87,9 @@ def save_question(question):
 
 def save_questions(questions):
     """Upsert many questions of one exam, in transactions of at most 100 rows and about 3 MB."""
+    questions = list(questions)
+    for exam_slug in {question.exam for question in questions}:
+        forget_rows(exam_slug)
     upsert_batched(QUESTIONS, (entity_of(question) for question in questions))
 
 
@@ -111,10 +125,12 @@ def index_search(exam_slug, numbers):
 
 
 def delete_question(exam_slug, number):
+    forget_rows(exam_slug)
     delete_row(QUESTIONS, exam_slug, number_key(number))
 
 
 def delete_questions(exam_slug, numbers=None):
+    forget_rows(exam_slug)
     wanted = None if numbers is None else set(numbers)
     keys = [
         row["RowKey"]
@@ -158,12 +174,24 @@ def scan(
     deleted_only=False,
     area_unset_or_type=None,
     columns=LIGHT_COLUMNS,
+    cached=False,
 ):
     """Light rows (no content) of an exam or of every exam, ordered by exam and number; deleted ones
     only on request, retired ones only when `retired` is "show" or "only". The keywords narrow further:
     a `status`, a set created_by / verified_at, deleted rows only, or no area / the given type. With
-    `columns` (e.g. LEAN_COLUMNS) the other columns are None, which transfers far less.
+    `columns` (e.g. LEAN_COLUMNS) the other columns are None, which transfers far less. `cached` lets a read
+    of one whole exam use the copy kept for a moment (see `memo.py`); never ask for it when the rows decide a write.
     """
+    if cached and exam_slug and not (status or created_by_set or verified_at_set or deleted_only or area_unset_or_type):
+        rows = _light_rows.get_or_load(
+            (exam_slug, tuple(columns)),
+            lambda: list(
+                table(QUESTIONS).query_entities(
+                    "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", *columns]
+                )
+            ),
+        )
+        return light_of(rows, include_deleted, retired)
     conditions, parameters = [], {}
     if exam_slug:
         conditions.append("PartitionKey eq @exam")

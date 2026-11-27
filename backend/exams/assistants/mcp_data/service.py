@@ -54,7 +54,9 @@ def find_exam(reference):
 def practisable(exam):
     """Rows of the questions that can be practised by voice or text: verified, not retired, not the reveal-only kind."""
     return [
-        row for row in questions.scan(exam.slug) if row["status"] == STATUS_VERIFIED and row["type"] != "answer_reveal"
+        row
+        for row in questions.scan(exam.slug, cached=True)
+        if row["status"] == STATUS_VERIFIED and row["type"] != "answer_reveal"
     ]
 
 

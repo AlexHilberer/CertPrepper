@@ -61,7 +61,9 @@ def page_size(request, name="size"):
 def progress_payload(user, slug, size, verified_only, rows=None):
     """How far the person is through the practice list; `rows` are the exam's scanned questions when known."""
     saved = progress_store.get_progress(user.id, slug)
-    rows = scope.without_hidden(questions.scan(slug) if rows is None else rows, study_store.get_study(user.id, slug))
+    rows = scope.without_hidden(
+        questions.scan(slug, cached=True) if rows is None else rows, study_store.get_study(user.id, slug)
+    )
     if verified_only:
         rows = verified_rows(rows)
     numbers = [row["number"] for row in rows]

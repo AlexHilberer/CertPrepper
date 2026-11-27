@@ -69,7 +69,7 @@ class ExamStartView(APIView):
         exam = load_exam(slug)
         data = body(request)
         saved = study_store.get_study(request.user.id, slug)
-        rows = scope.without_hidden(questions.scan(slug), saved)
+        rows = scope.without_hidden(questions.scan(slug, cached=True), saved)
         boost = parse_boost(data.get("boost"))
         include_unverified = data.get("include_unverified") is True
         available = len(rows if include_unverified else verified_rows(rows))

@@ -73,3 +73,34 @@ class CatalogCacheTests(StorageTestCase):
         with memo.ttl_of(30):
             catalog.list_exams()[0].areas.append({"id": 9})
             self.assertEqual(catalog.list_exams()[0].areas, [])
+
+
+class QuestionRowsCacheTests(StorageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.import_fixtures()
+        self.addCleanup(memo.clear_all)
+
+    def test_a_cached_scan_queries_once_and_sees_the_processs_own_writes(self):
+        from exams.store import questions
+
+        with memo.ttl_of(30):
+            first = questions.scan("demo-100", cached=True)
+            with mock.patch("exams.store.questions.table", side_effect=AssertionError("queried again")):
+                self.assertEqual(questions.scan("demo-100", cached=True), first)
+                self.assertEqual(questions.scan("demo-100", cached=True, retired="show"), first)
+            question = questions.get_question("demo-100", first[0]["number"])
+            question.retired = True
+            questions.save_question(question)
+            self.assertNotIn(first[0]["number"], [row["number"] for row in questions.scan("demo-100", cached=True)])
+            questions.delete_question("demo-100", first[1]["number"])
+            self.assertNotIn(first[1]["number"], [row["number"] for row in questions.scan("demo-100", cached=True)])
+
+    def test_a_plain_scan_never_uses_the_copy(self):
+        from exams.store import questions
+
+        with memo.ttl_of(30):
+            questions.scan("demo-100", cached=True)
+            with mock.patch("exams.store.questions.table", side_effect=AssertionError("queried")):
+                with self.assertRaises(AssertionError):
+                    questions.scan("demo-100")

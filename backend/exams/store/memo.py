@@ -45,6 +45,11 @@ class TtlCache:
             entry = self.entries[key] = (self.now(), load())
         return self.copy(entry[1])
 
+    def forget_prefix(self, first):
+        """Drop every entry whose key is `first` or a tuple that starts with it."""
+        for key in [key for key in self.entries if key == first or (isinstance(key, tuple) and key[0] == first)]:
+            del self.entries[key]
+
     def clear(self, key=None):
         if key is None:
             self.entries.clear()

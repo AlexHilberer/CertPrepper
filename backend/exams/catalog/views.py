@@ -101,7 +101,7 @@ def exam_payload(user, slug, verified_only, rows=None):
         exam,
         provider,
         catalog.list_exams(provider=provider.slug),
-        questions.scan(slug) if rows is None else rows,
+        questions.scan(slug, cached=True) if rows is None else rows,
         panel_store.list_panel_summaries(slug),
         Permissions(user),
         verified_only,

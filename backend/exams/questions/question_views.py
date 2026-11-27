@@ -138,7 +138,9 @@ class ExamQuestionList(APIView):
             seeded_order(
                 request,
                 text_filter(
-                    request, slug, filtered(request, slug, questions.scan(slug, retired=retired_mode(request)))
+                    request,
+                    slug,
+                    filtered(request, slug, questions.scan(slug, retired=retired_mode(request), cached=True)),
                 ),
             ),
         )

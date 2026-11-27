@@ -23,7 +23,7 @@ class ExamOverviewView(APIView):
         flag = request.query_params.get
         wanted = [part for part in (flag("parts") or ",".join(PARTS)).split(",") if part in PARTS]
         size = page_size(request)
-        rows = questions.scan(slug) if {"exam", "progress"} <= set(wanted) else None
+        rows = questions.scan(slug, cached=True) if {"exam", "progress"} <= set(wanted) else None
         makers = {
             "exam": lambda: exam_payload(request.user, slug, flag("exam_verified_only") == "1", rows),
             "progress": lambda: progress_payload(request.user, slug, size, flag("verified_only") == "1", rows),
