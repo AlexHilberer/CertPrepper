@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -41,10 +41,16 @@ export default function ExamLanding() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const { preferences } = user;
+  // Placed first so the reads below find their answers on the way from this one request.
+  useEffect(() => {
+    api
+      .examOverview(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only })
+      .catch(() => {});
+  }, [examSlug]); // eslint-disable-line react-hooks/exhaustive-deps
   const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
   const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
-  const { preferences } = user;
   const progress = useFetch(
     () => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }),
     [examSlug],

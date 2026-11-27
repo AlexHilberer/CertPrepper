@@ -10,11 +10,15 @@ from exams.study.record.recording import checked_results, known_numbers, mode_of
 from exams.study.service import is_tracking
 
 
+def study_payload(user, slug):
+    tracking = {mode: is_tracking(user, mode) for mode in memory.MODES}
+    return {"tracking": tracking, **memory.payload(study_store.get_study(user.id, slug))}
+
+
 class StudyView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        tracking = {mode: is_tracking(request.user, mode) for mode in memory.MODES}
-        return Response({"tracking": tracking, **memory.payload(study_store.get_study(request.user.id, slug))})
+        return Response(study_payload(request.user, slug))
 
     def delete(self, request, slug):
         load_exam(slug)

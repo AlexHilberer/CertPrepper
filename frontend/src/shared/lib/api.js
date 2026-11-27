@@ -1,9 +1,10 @@
 import { isSessionExpired, failureOf, readJson } from './apiErrors.js';
 import { queryString } from './query.js';
-import { createCache, invalidates, isCacheable } from './requestCache.js';
+import { createCache, createPrimed, invalidates, isCacheable } from './requestCache.js';
 
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
 const cache = createCache();
+const primed = createPrimed();
 
 function csrfToken() {
   return (
@@ -18,6 +19,12 @@ function csrfToken() {
 const seen = version => (version ? { 'If-Match': version } : {});
 
 async function send(path, { method = 'GET', body, headers: extraHeaders = {} } = {}) {
+  if (method !== 'GET') primed.clear();
+  const arriving = method === 'GET' ? primed.take(path) : undefined;
+  if (arriving) {
+    const data = await arriving.catch(() => undefined);
+    if (data !== undefined) return structuredClone(data);
+  }
   const isCached = method === 'GET' && isCacheable(path);
   const cached = isCached ? cache.get(path) : undefined;
   if (cached !== undefined) return cached;
@@ -66,7 +73,35 @@ function request(path, options) {
   return readsInFlight.get(path).then(data => structuredClone(data));
 }
 
+const examPath = (examSlug, { verifiedOnly = false } = {}) =>
+  `/api/exams/${examSlug}/${queryString({ verified_only: verifiedOnly && 1 })}`;
+const progressPath = (examSlug, { size, verifiedOnly }) =>
+  `/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1 })}`;
+
+const overviewsInFlight = new Map();
+
+/** One request for what a page about an exam reads (exam, progress, study, attempts); the single reads that follow take their answer from it. */
+function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false } = {}) {
+  const path = `/api/exams/${examSlug}/overview/${queryString({
+    size,
+    verified_only: verifiedOnly && 1,
+    exam_verified_only: examVerifiedOnly && 1,
+  })}`;
+  if (!overviewsInFlight.has(path)) {
+    const sending = send(path).finally(() => overviewsInFlight.delete(path));
+    overviewsInFlight.set(path, sending);
+  }
+  const loading = overviewsInFlight.get(path);
+  const part = name => loading.then(data => data[name]);
+  primed.set(examPath(examSlug, { verifiedOnly: examVerifiedOnly }), part('exam'));
+  primed.set(progressPath(examSlug, { size, verifiedOnly }), part('progress'));
+  primed.set(`/api/exams/${examSlug}/study/`, part('study'));
+  primed.set(`/api/exams/${examSlug}/attempts/`, part('attempts'));
+  return loading;
+}
+
 export const api = {
+  examOverview,
   /** Drops cached reads; a check that finished may have changed questions on its own. */
   forgetReads: () => cache.clear(),
   authConfig: () => request('/api/auth/config/'),
@@ -135,8 +170,7 @@ export const api = {
   saveAreas: (examSlug, body) => request(`/api/exams/${examSlug}/areas/`, { method: 'PUT', body }),
   setQuestionArea: (examSlug, number, areaId) =>
     request(`/api/exams/${examSlug}/questions/area/`, { method: 'POST', body: { number, area_id: areaId } }),
-  progress: (examSlug, { size, verifiedOnly }) =>
-    request(`/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1 })}`),
+  progress: (examSlug, options) => request(progressPath(examSlug, options)),
   saveProgress: (examSlug, number, result, response) =>
     request(`/api/exams/${examSlug}/progress/`, {
       method: 'PUT',
@@ -183,8 +217,7 @@ export const api = {
   deleteBackup: stamp => request(`/api/admin/backups/${encodeURIComponent(stamp)}/`, { method: 'DELETE' }),
   backupDownloadUrl: stamp => `/api/admin/backups/${encodeURIComponent(stamp)}/download/`,
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
-  exam: (examSlug, { verifiedOnly = false } = {}) =>
-    request(`/api/exams/${examSlug}/${queryString({ verified_only: verifiedOnly && 1 })}`),
+  exam: (examSlug, options) => request(examPath(examSlug, options)),
   questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '') =>
     request(
       `/api/exams/${examSlug}/questions/${queryString({

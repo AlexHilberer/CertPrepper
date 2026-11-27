@@ -15,7 +15,8 @@ It is on the fifth level of [`exams/`](../README.md), above `questions` and `cat
 | File | What it does |
 |------|--------------|
 | `service.py` | `is_tracking(user, mode)`: whether the user keeps the results of a study mode (`track_practice`, `track_exam` or `track_cards`). |
-| `urls.py` | Routes of progress, answers, study, exam start and attempts. |
+| `urls.py` | Routes of progress, answers, study, exam start, attempts and the overview. |
+| `overview.py` | `ExamOverviewView`: the exam, practice progress, study record and attempts in one response, built from the same payload functions as the single endpoints (`exam_payload`, `progress_payload`, `study_payload`, `attempts_payload`) with the questions scanned once. |
 | `practice/` | Practice mode: `views.py` has progress (GET, PUT, DELETE) and the stored answers. |
 | `exam/` | Exam mode: `exam_mode.py` has `build_exam` (picks the questions of an exam), the area allocation, `is_passed` and the constants `PASS_PERCENT` and `DEFAULT_COUNT`; `views.py` has exam start and attempts (list, create, delete one or all). |
 | `record/` | The record all modes share: `memory.py` (outcome of a result, Leitner box rules, per-mode counts, tags and the difficult mark, deleting results, the payload), `recording.py` (validates checked results and stores them) and `views.py` (the study endpoints: record, results, tags, tag rename, delete one question's results). |
@@ -60,6 +61,7 @@ All under `/api/`, signed in:
 
 - `GET`, `PUT`, `DELETE exams/<slug>/progress/` (PUT body `{number, total, correct, response?}`; a `response` of `null` forgets the stored answer)
 - `GET exams/<slug>/progress/answers/`
+- `GET exams/<slug>/overview/` (`?size=`, `?verified_only=1` for the progress, `?exam_verified_only=1` for the exam counts): `{exam, progress, study, attempts}`, each equal to the single endpoint's answer
 - `POST exams/<slug>/exam/` `{count?, weights?, include_unverified?, boost?}` (`weights` is `{area id or "none": number 0..1000}`, at least one above 0; `count` from 1 to the verified total, or the verified and unverified total with `include_unverified: true`, default `min(60, available)`; `boost` is `{weak?, marked?}`, whole numbers 1 to `max_boost`, how much likelier poorly known (box 1-2) and difficult-marked questions are in the middle part of the exam)
 - `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{tracking, boxes, marked, tags, stats, totals}` (`tracking` says per mode whether results are kept)
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)

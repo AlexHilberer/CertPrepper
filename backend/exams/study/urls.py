@@ -1,10 +1,12 @@
 from django.urls import path
 
+from exams.study import overview
 from exams.study.exam import views as exam_views
 from exams.study.practice import views as practice_views
 from exams.study.record import views as record_views
 
 urlpatterns = [
+    path("exams/<slug:slug>/overview/", overview.ExamOverviewView.as_view()),
     path("exams/<slug:slug>/progress/", practice_views.ProgressView.as_view()),
     path("exams/<slug:slug>/progress/answers/", practice_views.ProgressAnswersView.as_view()),
     path("exams/<slug:slug>/study/", record_views.StudyView.as_view()),

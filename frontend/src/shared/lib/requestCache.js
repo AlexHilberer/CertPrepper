@@ -50,3 +50,28 @@ export function createCache({ ttl = CACHE_TTL_MS, now = Date.now } = {}) {
     },
   };
 }
+
+const PRIMED_TTL_MS = 30 * 1000;
+
+/**
+ * Answers a bundled request will deliver for single reads that are about to be made. A read takes its entry once
+ * (the entry may still be on its way) and an entry that is not taken soon after it arrived is dropped.
+ */
+export function createPrimed({ ttl = PRIMED_TTL_MS, now = Date.now } = {}) {
+  const entries = new Map();
+  return {
+    set(path, promise) {
+      const entry = { promise, arrivedAt: null };
+      entries.set(path, entry);
+      const arrived = () => (entry.arrivedAt = now());
+      promise.then(arrived, () => entries.delete(path));
+    },
+    take(path) {
+      const entry = entries.get(path);
+      if (!entry) return undefined;
+      entries.delete(path);
+      return entry.arrivedAt !== null && now() - entry.arrivedAt > ttl ? undefined : entry.promise;
+    },
+    clear: () => entries.clear(),
+  };
+}

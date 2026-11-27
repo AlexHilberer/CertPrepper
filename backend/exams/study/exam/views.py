@@ -108,10 +108,14 @@ def attempt_data(attempt):
     }
 
 
+def attempts_payload(user, slug):
+    return [attempt_data(attempt) for attempt in attempt_store.list_attempts(user.id, slug)]
+
+
 class AttemptListView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        return Response([attempt_data(attempt) for attempt in attempt_store.list_attempts(request.user.id, slug)])
+        return Response(attempts_payload(request.user, slug))
 
     def post(self, request, slug):
         load_exam(slug)

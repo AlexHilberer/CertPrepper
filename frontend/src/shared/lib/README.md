@@ -12,32 +12,32 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 
 ## Files
 
-| File                | What it does                                                                                                                                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usageEvents.js`    | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below).                                                                                             |
-| `api.js`            | The `api` object, one method per backend endpoint, built on one `request` function (see "How it works").                                                                                                    |
-| `apiErrors.js`      | Reads error bodies: `fieldErrors` (DRF `{field: [message]}` to `{field: message}`), `isSessionExpired`, `readJson`, `failureOf` (an `Error` with `status` and `fields`).                                    |
-| `authStart.js`      | `currentUserOrNull`: a 401 or 403 from `/api/auth/me/` means signed out, anything else is rethrown.                                                                                                         |
-| `cropBox.js`        | Box maths for the picture cropper: clamp inside the image, drag a handle, build a box between two points, compare boxes.                                                                                    |
-| `focusTrap.js`      | The focusable selector and the Tab wrap-around index used by `Dialog`.                                                                                                                                      |
-| `format.js`         | Number, date, date-time and short-day formatting in one locale (`en-GB`; an unparsable date gives an empty string) and `pluralize(count, noun, verbs?)`.                                                    |
-| `listOps.js`        | Immutable list helpers (`insertAt` for text, `replaceAt`, `removeAt`, `move`, `toggleItem`, `shiftAnswer`, `nextId`, `removePlaceholder`).                                                                  |
-| `markdownFormat.js` | `applyFormat(text, start, end, kind)`: wraps or prefixes a selection for bold, italic, underline, strike, code, heading, bullet, numbered and link.                                                         |
-| `markdownImages.js` | Finds the app's own pictures in Markdown, replaces a link, and splits a text into text and image segments and back.                                                                                         |
-| `notifications.js`  | Banner logic: tones, lifetime (success 6 s), failure and slow wording, `showBanner` and `dismissBanner`.                                                                                                    |
-| `optimistic.js`     | `optimistically({ apply, revert, save })` and set helpers `withId` and `withoutId`.                                                                                                                         |
-| `pagination.js`     | Page size constants, page number list with gaps, parsing of `page` and `size` from the URL, `clampPage`.                                                                                                    |
-| `polling.js`        | `pollUntil` (ask until an answer, a timeout or cancellation), `pause` and the wake-up timings.                                                                                                              |
-| `query.js`          | `queryString(params)` (`?a=1&a=2`; arrays repeat the key; '', null, undefined and false are skipped) and `paramValues`.                                                                                     |
-| `storage.js`        | `safeStorage(storage, onError)`: `get`, `set` and `remove` that never throw.                                                                                                                                |
-| `requestCache.js`   | The five-minute read cache and the rules of what is cached and what clears it.                                                                                                                              |
-| `search.js`         | Accent- and punctuation-insensitive search; `searchExams` puts exams whose code starts with the query first.                                                                                                |
+| File                | What it does                                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usageEvents.js`    | Privacy-friendly Application Insights wrapper: `trackPage`, `trackEvent`, `trackError` (see "Analytics" below).                                                                                                                  |
+| `api.js`            | The `api` object, one method per backend endpoint, built on one `request` function (see "How it works").                                                                                                                         |
+| `apiErrors.js`      | Reads error bodies: `fieldErrors` (DRF `{field: [message]}` to `{field: message}`), `isSessionExpired`, `readJson`, `failureOf` (an `Error` with `status` and `fields`).                                                         |
+| `authStart.js`      | `currentUserOrNull`: a 401 or 403 from `/api/auth/me/` means signed out, anything else is rethrown.                                                                                                                              |
+| `cropBox.js`        | Box maths for the picture cropper: clamp inside the image, drag a handle, build a box between two points, compare boxes.                                                                                                         |
+| `focusTrap.js`      | The focusable selector and the Tab wrap-around index used by `Dialog`.                                                                                                                                                           |
+| `format.js`         | Number, date, date-time and short-day formatting in one locale (`en-GB`; an unparsable date gives an empty string) and `pluralize(count, noun, verbs?)`.                                                                         |
+| `listOps.js`        | Immutable list helpers (`insertAt` for text, `replaceAt`, `removeAt`, `move`, `toggleItem`, `shiftAnswer`, `nextId`, `removePlaceholder`).                                                                                       |
+| `markdownFormat.js` | `applyFormat(text, start, end, kind)`: wraps or prefixes a selection for bold, italic, underline, strike, code, heading, bullet, numbered and link.                                                                              |
+| `markdownImages.js` | Finds the app's own pictures in Markdown, replaces a link, and splits a text into text and image segments and back.                                                                                                              |
+| `notifications.js`  | Banner logic: tones, lifetime (success 6 s), failure and slow wording, `showBanner` and `dismissBanner`.                                                                                                                         |
+| `optimistic.js`     | `optimistically({ apply, revert, save })` and set helpers `withId` and `withoutId`.                                                                                                                                              |
+| `pagination.js`     | Page size constants, page number list with gaps, parsing of `page` and `size` from the URL, `clampPage`.                                                                                                                         |
+| `polling.js`        | `pollUntil` (ask until an answer, a timeout or cancellation), `pause` and the wake-up timings.                                                                                                                                   |
+| `query.js`          | `queryString(params)` (`?a=1&a=2`; arrays repeat the key; '', null, undefined and false are skipped) and `paramValues`.                                                                                                          |
+| `storage.js`        | `safeStorage(storage, onError)`: `get`, `set` and `remove` that never throw.                                                                                                                                                     |
+| `requestCache.js`   | The five-minute read cache and the rules of what is cached and what clears it.                                                                                                                                                   |
+| `search.js`         | Accent- and punctuation-insensitive search; `searchExams` puts exams whose code starts with the query first.                                                                                                                     |
 | `selection.js`      | Logic of `SearchSelect`: `filterOptions`, `groupOptions`, `isChecked`, `toggleValue` ("empty means all" or none), `selectAll`, `canSelectAll`, `summarize`, `moveActive` (the row to highlight after an arrow, Home or End key). |
-| `swaAuth.js`        | Static Web Apps sign-in and sign-out URLs, the person's name from `/.auth/me`, and `readEdgeSignIn` (who the platform says is signed in, answered without waking the API; unknown outside Static Web Apps). |
-| `tabKeys.js`        | Which tab an arrow, Home or End key moves to.                                                                                                                                                               |
-| `textPreview.js`    | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks).                                                           |
-| `clampShift.js`     | How far to shift a popover sideways to stay inside the screen, and whether it should open above its button instead of running off the bottom (used by `HelpTip`).                                           |
-| `theme.js`          | Theme choices (`auto`, `dark`, `light`), resolving auto from the system, reading and writing the saved choice.                                                                                              |
+| `swaAuth.js`        | Static Web Apps sign-in and sign-out URLs, the person's name from `/.auth/me`, and `readEdgeSignIn` (who the platform says is signed in, answered without waking the API; unknown outside Static Web Apps).                      |
+| `tabKeys.js`        | Which tab an arrow, Home or End key moves to.                                                                                                                                                                                    |
+| `textPreview.js`    | A short plain-text preview of a Markdown stem (pictures become a marker, `[image]` by default; `stripHtml` drops tags instead of Markdown marks).                                                                                |
+| `clampShift.js`     | How far to shift a popover sideways to stay inside the screen, and whether it should open above its button instead of running off the bottom (used by `HelpTip`).                                                                |
+| `theme.js`          | Theme choices (`auto`, `dark`, `light`), resolving auto from the system, reading and writing the saved choice.                                                                                                                   |
 
 ## How it works
 
@@ -70,6 +70,10 @@ flowchart TD
 - A read that began before a clear is not stored (generation counter). Review, admin, progress and auth reads are never cached.
 - `api.forgetReads()` clears the cache by hand; a finished question check calls it, since the verifier may have changed questions.
 - A new backend URL that should be cached, or that must not clear the cache, needs a line in `requestCache.js` (`CACHEABLE`, `HARMLESS_WRITES`).
+
+### Bundled reads (`api.examOverview`)
+
+- `api.examOverview(slug, options)` asks `GET exams/<slug>/overview/` once and hands its four parts (exam, progress, study, attempts) to the single reads that follow (`api.exam`, `progress`, `study`, `attempts`) of the same paths, so a page that already uses those hooks needs one round trip. The call must come before the reads (an effect placed first). A part is taken once, is dropped 30 seconds after it arrived and by any write, and a failed bundle makes the single reads go to the server as usual (`createPrimed` in `requestCache.js`).
 
 ### Optimistic updates (`optimistic.js`)
 

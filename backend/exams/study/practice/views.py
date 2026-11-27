@@ -51,31 +51,38 @@ class ProgressAnswersView(APIView):
         )
 
 
+def page_size(request, name="size"):
+    size = number_param(request, name, DEFAULT_SIZE)
+    if size is None:
+        raise ValidationError({name: "Send a whole number."})
+    return min(max(size, 1), MAX_SIZE)
+
+
+def progress_payload(user, slug, size, verified_only, rows=None):
+    """How far the person is through the practice list; `rows` are the exam's scanned questions when known."""
+    saved = progress_store.get_progress(user.id, slug)
+    rows = scope.without_hidden(questions.scan(slug) if rows is None else rows, study_store.get_study(user.id, slug))
+    if verified_only:
+        rows = verified_rows(rows)
+    numbers = [row["number"] for row in rows]
+    results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
+    unanswered = first_unanswered(numbers, saved.results)
+    return {
+        "enabled": is_tracking(user, "practice"),
+        "total": len(numbers),
+        "answered": len(results),
+        "correct": sum(correct == possible for correct, possible in results),
+        "last_number": saved.last_number,
+        "resume_number": unanswered,
+        "resume_page": resume_page(numbers, unanswered, size),
+    }
+
+
 class ProgressView(APIView):
     def get(self, request, slug):
         load_exam(slug)
-        size = number_param(request, "size", DEFAULT_SIZE)
-        if size is None:
-            raise ValidationError({"size": "Send a whole number."})
-        size = min(max(size, 1), MAX_SIZE)
-        saved = progress_store.get_progress(request.user.id, slug)
-        rows = scope.without_hidden(questions.scan(slug), study_store.get_study(request.user.id, slug))
-        if request.query_params.get("verified_only") == "1":
-            rows = verified_rows(rows)
-        numbers = [row["number"] for row in rows]
-        results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
-        unanswered = first_unanswered(numbers, saved.results)
-        return Response(
-            {
-                "enabled": is_tracking(request.user, "practice"),
-                "total": len(numbers),
-                "answered": len(results),
-                "correct": sum(correct == possible for correct, possible in results),
-                "last_number": saved.last_number,
-                "resume_number": unanswered,
-                "resume_page": resume_page(numbers, unanswered, size),
-            }
-        )
+        size = page_size(request)
+        return Response(progress_payload(request.user, slug, size, request.query_params.get("verified_only") == "1"))
 
     def put(self, request, slug):
         load_exam(slug)

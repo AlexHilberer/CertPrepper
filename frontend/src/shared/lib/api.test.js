@@ -293,3 +293,42 @@ describe('backups', () => {
     await expect(api.startBackup()).rejects.toThrow('A backup is already running.');
   });
 });
+
+describe('exam overview', () => {
+  const overview = {
+    exam: { slug: 'ov-1' },
+    progress: { total: 3 },
+    study: { boxes: {} },
+    attempts: [],
+  };
+
+  it('answers the single reads that follow from one request', async () => {
+    const fetch = vi.fn(async () => reply(200, overview));
+    vi.stubGlobal('fetch', fetch);
+    const loading = api.examOverview('ov-1', { size: 5, verifiedOnly: true });
+    const reads = await Promise.all([
+      api.exam('ov-1'),
+      api.progress('ov-1', { size: 5, verifiedOnly: true }),
+      api.study('ov-1'),
+      api.attempts('ov-1'),
+    ]);
+    await loading;
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toBe('/api/exams/ov-1/overview/?size=5&verified_only=1');
+    expect(reads).toEqual([overview.exam, overview.progress, overview.study, overview.attempts]);
+  });
+
+  it('reads a second time from the server and falls back when the bundle fails', async () => {
+    const fetch = vi.fn(async path => (path.includes('/overview/') ? reply(500, { detail: 'down' }) : reply(200, [])));
+    vi.stubGlobal('fetch', fetch);
+    const loading = api.examOverview('ov-2', { size: 5 });
+    expect(await api.attempts('ov-2')).toEqual([]);
+    await loading.catch(() => {});
+    expect(await api.attempts('ov-2')).toEqual([]);
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([
+      '/api/exams/ov-2/overview/?size=5',
+      '/api/exams/ov-2/attempts/',
+      '/api/exams/ov-2/attempts/',
+    ]);
+  });
+});

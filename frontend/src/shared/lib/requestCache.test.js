@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCache, invalidates, isCacheable } from './requestCache.js';
+import { createCache, createPrimed, invalidates, isCacheable } from './requestCache.js';
 
 describe('isCacheable', () => {
   it('covers the stable reads', () => {
@@ -106,5 +106,33 @@ describe('createCache', () => {
     expect(cache.get('/a')).toBeUndefined();
     cache.set('/a', 'fresh', cache.generation());
     expect(cache.get('/a')).toBe('fresh');
+  });
+});
+
+describe('createPrimed', () => {
+  it('hands an entry out once, also while it is still on its way', async () => {
+    const primed = createPrimed();
+    primed.set('/a', Promise.resolve(1));
+    expect(await primed.take('/a')).toBe(1);
+    expect(primed.take('/a')).toBeUndefined();
+  });
+
+  it('drops an entry that was not taken soon after it arrived', async () => {
+    let time = 0;
+    const primed = createPrimed({ ttl: 100, now: () => time });
+    primed.set('/a', Promise.resolve(1));
+    await Promise.resolve();
+    time = 101;
+    expect(primed.take('/a')).toBeUndefined();
+  });
+
+  it('forgets a failed entry and everything on a clear', async () => {
+    const primed = createPrimed();
+    primed.set('/a', Promise.reject(new Error('x')));
+    primed.set('/b', Promise.resolve(2));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(primed.take('/a')).toBeUndefined();
+    primed.clear();
+    expect(primed.take('/b')).toBeUndefined();
   });
 });

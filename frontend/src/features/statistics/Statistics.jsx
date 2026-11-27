@@ -26,6 +26,10 @@ const MODE_NAMES = [
 
 export default function Statistics() {
   const { providerSlug, examSlug } = useParams();
+  // Placed first so the reads below find their answers on the way from this one request.
+  useEffect(() => {
+    api.examOverview(examSlug, { size: 1, verifiedOnly: false, examVerifiedOnly: true }).catch(() => {});
+  }, [examSlug]);
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
   const questions = useFetch(
     () => loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false }),
