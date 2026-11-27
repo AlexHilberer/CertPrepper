@@ -30,18 +30,18 @@ flowchart LR
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `deploy.sh` | The deployment command; loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az`, npm and the Static Web Apps CLI. |
-| `data.sh` | Manage commands in the importer job (`run_manage_command`, `run_import_job`, `build_importer`) and the backup steps built on them: `snapshot`, `snapshot_before_change`, `restore_check`, `bank_export` and the `BANK` choice (`deployment_is_fresh`, `bank_choice`, `load_bank`). |
-| `lib.sh` | Helpers sourced by `deploy.sh`: `acr_build` (queues a registry build and polls its status, so it never hangs on a log stream), `in_parallel`, `poll` and `page_has`. |
-| `tests/` | `test_lib.sh` and `test_data.sh`, which run the helpers against stub `az`, `curl`, `terraform`, `python3` and `sleep` commands. |
-| `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`. |
-| `agent.Dockerfile` | Hosted agent image (`agents/import_agent/` or `agents/verify_agent/`, chosen by build argument `AGENT`): backend, `agents/common`, poppler and the pinned hosting packages; listens on port 8088. |
-| `importer.Dockerfile` | The backend without the question banks; the image of the importer, backup and backup-request jobs and of every manage command run by `deploy.sh`. |
-| `mcp.Dockerfile` | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001. |
-| `scripts/` | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration. |
-| `agents/` | The hosted import and verify agents, each with its own README (see [`agents/common`](agents/common/README.md)). |
+| File                  | What it does                                                                                                                                                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy.sh`           | The deployment command; loads `.env`, checks the `ENTRA_*` values, sets the `TF_VAR_*` variables and runs Terraform, `az`, npm and the Static Web Apps CLI.                                                                                                                                                               |
+| `data.sh`             | Manage commands in the importer job (`run_manage_command`, `run_import_job`, `build_importer`) and the backup steps built on them: `snapshot`, `snapshot_before_change`, `restore_check`, `migrate_layout` (runs `index_users`), `bank_export` and the `BANK` choice (`deployment_is_fresh`, `bank_choice`, `load_bank`). |
+| `lib.sh`              | Helpers sourced by `deploy.sh`: `acr_build` (queues a registry build and polls its status, so it never hangs on a log stream), `in_parallel`, `poll` and `page_has`.                                                                                                                                                      |
+| `tests/`              | `test_lib.sh` and `test_data.sh`, which run the helpers against stub `az`, `curl`, `terraform`, `python3` and `sleep` commands.                                                                                                                                                                                           |
+| `exporter.Dockerfile` | PDF worker image: Python 3.12, TeX Live LuaLaTeX, pandoc, Inter and JetBrains Mono; runs `app.worker --once`.                                                                                                                                                                                                             |
+| `agent.Dockerfile`    | Hosted agent image (`agents/import_agent/` or `agents/verify_agent/`, chosen by build argument `AGENT`): backend, `agents/common`, poppler and the pinned hosting packages; listens on port 8088.                                                                                                                         |
+| `importer.Dockerfile` | The backend without the question banks; the image of the importer, backup and backup-request jobs and of every manage command run by `deploy.sh`.                                                                                                                                                                         |
+| `mcp.Dockerfile`      | MCP server image: backend plus `requirements-mcp.txt`; runs `uvicorn mcp_server.asgi:application` on port 8001.                                                                                                                                                                                                           |
+| `scripts/`            | `entra_redirect.sh`: adds or removes one redirect URI on the Entra app registration.                                                                                                                                                                                                                                      |
+| `agents/`             | The hosted import and verify agents, each with its own README (see [`agents/common`](agents/common/README.md)).                                                                                                                                                                                                           |
 
 ## How it works
 
@@ -52,12 +52,12 @@ flowchart LR
 
 ### What Terraform does not create
 
-| Item | Created by |
-|------|------------|
-| Entra app registration | By hand |
-| Hosted agents and their role assignments | `deploy.sh agents`, through the Foundry REST API (api-version `v1`) |
-| Application code | Images built in the registry; API zip and frontend uploaded by `deploy.sh static` |
-| Question bank | A backup restore or a package load (`BANK`) |
+| Item                                     | Created by                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| Entra app registration                   | By hand                                                                           |
+| Hosted agents and their role assignments | `deploy.sh agents`, through the Foundry REST API (api-version `v1`)               |
+| Application code                         | Images built in the registry; API zip and frontend uploaded by `deploy.sh static` |
+| Question bank                            | A backup restore or a package load (`BANK`)                                       |
 
 ### Order of `up`
 
@@ -82,32 +82,33 @@ flowchart TD
 
 ### Subcommands
 
-| Command | What it does |
-|---------|--------------|
-| `plan`, `apply` | `terraform plan` or `apply`; both need `IMAGE_TAG`, the tag already in the registry. |
-| `up` | The full infrastructure deployment above. |
-| `api` | Zips `backend/` with a build id in `exams/build_info.py`, deploys it with a remote build and waits until `/api/health/` reports that build id; retries the upload up to three times. |
-| `frontend` | `npm ci`, build with the Application Insights connection string, tenant id written into `staticwebapp.config.json`, `swa deploy`, wait until the site and `/api/health/` answer. |
-| `static` | `api`, then `frontend`. |
-| `agents [import\|verify]` | Builds the agent image, creates or updates the hosted agent (`certprepper-import`, `certprepper-verify`), grants its identity the three storage data roles and Cognitive Services OpenAI User, waits until the version is active and prints the `TF_VAR_<kind>_agent_url` value for the next apply. The deployer needs Foundry Project Manager (Terraform grants it). |
-| `report`, `embed`, `similar`, `images`, `archive`, `resume-budget` | Run `report_exports`, `embed_questions`, `similar_report`, `convert_images`, `archive_pdfs` or `resume_budget_jobs` in the importer job; extra arguments go to the command. |
-| `backup`, `restore` | Run `backup_data` or `restore_data` in the importer job. |
-| `snapshot` | `backup_data`, then `restore_data --verify` (reads the newest backup completely, writes nothing). |
-| `restore-check [stamp]` | `restore_data --verify` for the newest or the named backup. |
-| `bank-export [dir] [args]` | Runs `export_packages` on this machine (Python with `backend/requirements.txt` and the storage data roles); `dir` defaults to `exam_questions_backup`. |
-| `redeploy` | `up` with `BANK=latest` unless `BANK` is set; arguments go to `restore_data`. |
-| `all`, `destroy` | `up` then print the site URL; `terraform destroy`. |
+| Command                                                            | What it does                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan`, `apply`                                                    | `terraform plan` or `apply`; both need `IMAGE_TAG`, the tag already in the registry.                                                                                                                                                                                                                                                                                  |
+| `up`                                                               | The full infrastructure deployment above.                                                                                                                                                                                                                                                                                                                             |
+| `api`                                                              | Zips `backend/` with a build id in `exams/build_info.py`, deploys it with a remote build and waits until `/api/health/` reports that build id; retries the upload up to three times.                                                                                                                                                                                  |
+| `frontend`                                                         | `npm ci`, build with the Application Insights connection string, tenant id written into `staticwebapp.config.json`, `swa deploy`, wait until the site and `/api/health/` answer.                                                                                                                                                                                      |
+| `static`                                                           | `api`, then `frontend`.                                                                                                                                                                                                                                                                                                                                               |
+| `migrate`                                                          | Builds the importer image and runs `index_users`, which brings stored rows to the layout the code reads fastest. Safe to repeat; `up` runs it last. After a release that adds a layout step, run `static` first (the code works on old rows) and `migrate` afterwards.                                                                                                |
+| `agents [import\|verify]`                                          | Builds the agent image, creates or updates the hosted agent (`certprepper-import`, `certprepper-verify`), grants its identity the three storage data roles and Cognitive Services OpenAI User, waits until the version is active and prints the `TF_VAR_<kind>_agent_url` value for the next apply. The deployer needs Foundry Project Manager (Terraform grants it). |
+| `report`, `embed`, `similar`, `images`, `archive`, `resume-budget` | Run `report_exports`, `embed_questions`, `similar_report`, `convert_images`, `archive_pdfs` or `resume_budget_jobs` in the importer job; extra arguments go to the command.                                                                                                                                                                                           |
+| `backup`, `restore`                                                | Run `backup_data` or `restore_data` in the importer job.                                                                                                                                                                                                                                                                                                              |
+| `snapshot`                                                         | `backup_data`, then `restore_data --verify` (reads the newest backup completely, writes nothing).                                                                                                                                                                                                                                                                     |
+| `restore-check [stamp]`                                            | `restore_data --verify` for the newest or the named backup.                                                                                                                                                                                                                                                                                                           |
+| `bank-export [dir] [args]`                                         | Runs `export_packages` on this machine (Python with `backend/requirements.txt` and the storage data roles); `dir` defaults to `exam_questions_backup`.                                                                                                                                                                                                                |
+| `redeploy`                                                         | `up` with `BANK=latest` unless `BANK` is set; arguments go to `restore_data`.                                                                                                                                                                                                                                                                                         |
+| `all`, `destroy`                                                   | `up` then print the site URL; `terraform destroy`.                                                                                                                                                                                                                                                                                                                    |
 
 ### The question bank
 
 `BANK` decides what happens to the data after the code is deployed; `up` prints the choice first.
 
-| `BANK` | Effect |
-|---|---|
-| `latest` | Restores the newest `certprepper-<stamp>.zip` of `backup_location` with `restore_data`, which refuses a system that holds data. Default for `redeploy` and for `up` on a fresh deployment (no importer job in the state). |
-| `<stamp>`, e.g. `20261103T020000Z` | Restores that archive; fails when it does not exist. |
-| `packages:<dir>` | Runs `upload_packages <dir> --auto-approve --no-match --max-parallel 3` from this machine; the import agent processes the packages. |
-| `none` | Leaves the data alone. Default for `up` on an existing deployment. |
+| `BANK`                             | Effect                                                                                                                                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `latest`                           | Restores the newest `certprepper-<stamp>.zip` of `backup_location` with `restore_data`, which refuses a system that holds data. Default for `redeploy` and for `up` on a fresh deployment (no importer job in the state). |
+| `<stamp>`, e.g. `20261103T020000Z` | Restores that archive; fails when it does not exist.                                                                                                                                                                      |
+| `packages:<dir>`                   | Runs `upload_packages <dir> --auto-approve --no-match --max-parallel 3` from this machine; the import agent processes the packages.                                                                                       |
+| `none`                             | Leaves the data alone. Default for `up` on an existing deployment.                                                                                                                                                        |
 
 ### New subscription
 
@@ -134,15 +135,15 @@ TF_WORKSPACE=<name> deployment/azure/deploy.sh up
 
 Usage: `deployment/azure/deploy.sh plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy`.
 
-| Variable | Meaning |
-|----------|---------|
-| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET` | Required in `.env`. |
-| `ARM_SUBSCRIPTION_ID` | Defaults to the current `az` subscription. |
-| `IMAGE_TAG` | Image tag; a timestamp when unset, required for `plan` and `apply`. |
-| `AUTO_APPROVE` | `1` skips the Terraform confirmation. |
-| `SKIP_SNAPSHOT` | `1` skips the snapshot before a change. |
-| `BANK` | `latest`, a backup stamp, `packages:<dir>` or `none`. |
-| `PYTHON`, `STORAGE_ACCOUNT_NAME` | Interpreter and account for `bank-export` and `BANK=packages:`; the account defaults to the Terraform output. |
+| Variable                                                                    | Meaning                                                                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID`, `ENTRA_BACKEND_CLIENT_SECRET` | Required in `.env`.                                                                                           |
+| `ARM_SUBSCRIPTION_ID`                                                       | Defaults to the current `az` subscription.                                                                    |
+| `IMAGE_TAG`                                                                 | Image tag; a timestamp when unset, required for `plan` and `apply`.                                           |
+| `AUTO_APPROVE`                                                              | `1` skips the Terraform confirmation.                                                                         |
+| `SKIP_SNAPSHOT`                                                             | `1` skips the snapshot before a change.                                                                       |
+| `BANK`                                                                      | `latest`, a backup stamp, `packages:<dir>` or `none`.                                                         |
+| `PYTHON`, `STORAGE_ACCOUNT_NAME`                                            | Interpreter and account for `bank-export` and `BANK=packages:`; the account defaults to the Terraform output. |
 
 ## Tests
 

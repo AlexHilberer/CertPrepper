@@ -159,4 +159,13 @@ grep -q "^python3 manage.py upload_packages $work/repo/pk --auto-approve --no-ma
 status=0; bank=packages:nope load_bank 2>/dev/null || status=$?
 [ "$status" -ne 0 ] || fail "missing package folder accepted"
 
+# migrate_layout: builds the importer image unless it was just built, then runs index_users once; a failure fails it
+: > "$LOG"; IMPORTER_BUILT= migrate_layout >/dev/null
+[ "$(starts)" = "index_users" ] || fail "migrate_layout: $(starts)"
+grep -q "^az acr build" "$LOG" || fail "migrate_layout did not build the importer image"
+: > "$LOG"; IMPORTER_BUILT=1 migrate_layout >/dev/null
+grep -q "^az acr build" "$LOG" && fail "migrate_layout built the image again"
+status=0; FAIL_ON=index_users migrate_layout >/dev/null 2>&1 || status=$?
+[ "$status" -ne 0 ] || fail "a failed index_users did not fail migrate_layout"
+
 echo "all deployment/azure/data.sh tests passed"

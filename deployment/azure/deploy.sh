@@ -42,6 +42,7 @@ up() {
   prune_images "$registry"
   static
   load_bank ${BANK_ARGS[@]+"${BANK_ARGS[@]}"}
+  migrate_layout
 }
 
 # Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deploy/README.md
@@ -165,6 +166,7 @@ case "${1:-}" in
   api) api ;;
   frontend) frontend ;;
   static) static ;;
+  migrate) migrate_layout ;;
   agents) agents "${@:2}" ;;
   report) run_manage_command report_exports ;;
   embed) build_importer; run_manage_command embed_questions "${@:2}" ;;
@@ -180,5 +182,5 @@ case "${1:-}" in
   resume-budget) build_importer; run_manage_command resume_budget_jobs "${@:2}" ;;
   all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
   destroy) $terraform destroy $approve ;;
-  *) echo "usage: $0 plan|up|apply|api|frontend|static|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
+  *) echo "usage: $0 plan|up|apply|api|frontend|static|migrate|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
 esac
