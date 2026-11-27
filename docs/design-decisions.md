@@ -172,6 +172,14 @@ Details: [backup](../backend/exams/backup/README.md), [recovery runbook](runbook
 
 Details: [backend areas](../backend/exams/README.md), [frontend](../frontend/src/README.md), [architecture test](../backend/exams/tests/README.md).
 
+### Short-lived in-process copies and additive layout changes
+
+| | |
+|---|---|
+| Decision | The catalog lists and an exam's light question rows are kept 30 seconds in each process, dropped by that process's own writes. A new column on stored rows is optional: readers fall back to the old path when it is missing, and a manage command fills it in. |
+| Why | Every request listed the whole catalog and scanned the exam's rows; Table Storage has no joins or counts, and a scaled-to-zero Function pays for each round trip. Additive changes let the code deploy before the data is migrated and roll back without a data step. |
+| Trade-off | Another instance shows a changed exam or question list up to 30 seconds late (set `[cache] ttl_seconds` to 0 to turn the copies off); anything that decides on rows (numbering, counts, imports) reads fresh. |
+
 ### Fast start behind a loading screen
 
 | | |

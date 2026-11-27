@@ -93,6 +93,8 @@ erDiagram
     imports ||--o{ importitems : "one per candidate"
 ```
 
+Reads that every request repeats are kept for a few seconds in the process (`[cache] ttl_seconds`): the lists of providers and exams, and the light question rows of one exam on the read paths. The process drops them when it writes the same data; another instance catches up after the lifetime. A change to the layout of stored rows is additive: the code answers the same on old rows and a manage command (`index_users`, run by `deploy.sh migrate`) brings them to the faster layout afterwards.
+
 Details and the ownership of tables and containers: [`backend/exams/store/`](../backend/exams/store/README.md).
 
 ## Study modes
