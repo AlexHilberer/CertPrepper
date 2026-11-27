@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from exams.backup import layout, restore
 from exams.backup.target import DEFAULT_CONTAINER, add_location_arguments, backup_container
+from exams.store import users
 
 
 class Command(BaseCommand):
@@ -51,6 +52,7 @@ class Command(BaseCommand):
                     raise CommandError("The backup has problems; it would not restore cleanly.")
                 return
             restore.restore(source, backup, overwrite, say=self.stdout.write, skip_tables=skip_tables)
+            self.stdout.write(f"Users indexed: {users.index_usernames()}")
         except restore.RestoreRefused as refusal:
             raise CommandError(str(refusal)) from refusal
 
