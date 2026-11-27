@@ -213,7 +213,8 @@ def open_groups(exams):
     number, kind), oldest first.
     """
     groups = {}
+    opened = flag_store.list_open_in(exams)
     for slug in exams:
-        for flag in sorted(live(flag_store.list_open(slug), exams), key=lambda item: item.created_at):
+        for flag in sorted(live(opened.get(slug, []), exams), key=lambda item: item.created_at):
             groups.setdefault((slug, flag.number, flag.kind), []).append(flag)
     return groups

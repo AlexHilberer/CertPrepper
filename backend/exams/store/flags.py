@@ -74,6 +74,16 @@ def list_open(exam_slug, number=None):
     return [flag for flag in flags if number is None or flag.number == number]
 
 
+def list_open_in(exam_slugs):
+    """{slug: open flags, newest first} for these exams, with one query over all partitions (open flags are few)."""
+    wanted = set(exam_slugs)
+    found = {}
+    for flag in query("status eq @status", {"status": STATUS_OPEN}):
+        if flag.exam in wanted:
+            found.setdefault(flag.exam, []).append(flag)
+    return found
+
+
 def delete_flag(flag):
     delete_row(FLAGS, flag.exam, row_key(flag.number, flag.id))
 

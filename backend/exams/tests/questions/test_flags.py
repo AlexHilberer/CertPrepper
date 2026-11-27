@@ -124,6 +124,16 @@ class FlagTests(StorageTestCase):
         self.assertEqual(statuses, [("retired", "accepted"), ("retired", "accepted"), ("wrong_answer", "open")])
         self.assertEqual(self.resolve(wrong, decision="accept").json()["flag"]["retired_question"], False)
 
+    def test_open_flags_of_several_exams_come_from_one_query(self):
+        first, second = self.flag(number=2).json()["id"], self.flag(user=self.second, number=3).json()["id"]
+        self.resolve(first, decision="deny", note="The question is right.")
+        with patch("exams.store.flags.query", wraps=flag_store.query) as query:
+            opened = flag_store.list_open_in(["demo-100", "other-200", "dp-700"])
+        self.assertEqual(query.call_count, 1)
+        self.assertEqual({slug: [flag.number for flag in flags] for slug, flags in opened.items()}, {"demo-100": [3]})
+        self.assertEqual(flag_store.list_open_in(["other-200"]), {})
+        self.assertTrue(second)
+
     def test_a_failed_retirement_leaves_the_flag_open(self):
         flag_id = self.flag(kind="retired").json()["id"]
         with patch("exams.questions.flags.set_retired", side_effect=QuestionChanged("edited meanwhile")):
