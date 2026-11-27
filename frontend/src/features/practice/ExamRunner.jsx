@@ -12,6 +12,7 @@ import Pagination from '../../shared/ui/Pagination.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { FILTER_KEYS, filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
+import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -46,6 +47,7 @@ export default function ExamRunner() {
   const [hidden, setHidden] = useState(() => new Set());
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: isVerifiedOnly });
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
   const studied = useStudy(examSlug);
   const groups = exam.data && studied.study ? filterGroups(exam.data, studied.study) : null;

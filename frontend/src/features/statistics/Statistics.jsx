@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
+import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
@@ -26,10 +27,7 @@ const MODE_NAMES = [
 
 export default function Statistics() {
   const { providerSlug, examSlug } = useParams();
-  // Placed first so the reads below find their answers on the way from this one request.
-  useEffect(() => {
-    api.examOverview(examSlug, { size: 1, verifiedOnly: false, examVerifiedOnly: true }).catch(() => {});
-  }, [examSlug]);
+  usePrimeOverview(examSlug, { size: 1, verifiedOnly: false, examVerifiedOnly: true });
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
   const questions = useFetch(
     () => loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false }),

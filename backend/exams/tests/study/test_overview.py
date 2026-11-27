@@ -31,6 +31,10 @@ class OverviewTests(StorageTestCase):
         self.assertEqual(overview["exam"], self.get(BASE))
         self.assertEqual(overview["progress"], self.get(BASE + "progress/"))
 
+    def test_parts_limit_the_answer(self):
+        overview = self.get(BASE + "overview/?parts=exam,study,nonsense")
+        self.assertEqual(sorted(overview), ["exam", "study"])
+
     def test_a_bad_size_or_unknown_exam_is_refused(self):
         self.assertEqual(self.client.get(BASE + "overview/?size=abc").status_code, 400)
         self.assertEqual(self.client.get("/api/exams/nope/overview/").status_code, 404)

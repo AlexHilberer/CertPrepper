@@ -8,23 +8,26 @@ from exams.study.exam.views import attempts_payload
 from exams.study.practice.views import page_size, progress_payload
 from exams.study.record.views import study_payload
 
+PARTS = ("exam", "progress", "study", "attempts")
+
 
 class ExamOverviewView(APIView):
     """What a page about one exam needs in one round trip: the exam, the person's practice progress, study record and attempts.
 
-    `size` and `verified_only` narrow the practice progress, `exam_verified_only` the counts of the exam.
+    `parts` (comma separated, default all) limits the answer; `size` and `verified_only` narrow the practice
+    progress, `exam_verified_only` the counts of the exam.
     """
 
     def get(self, request, slug):
         load_exam(slug)
-        size = page_size(request)
-        rows = questions.scan(slug)
         flag = request.query_params.get
-        return Response(
-            {
-                "exam": exam_payload(request.user, slug, flag("exam_verified_only") == "1", rows),
-                "progress": progress_payload(request.user, slug, size, flag("verified_only") == "1", rows),
-                "study": study_payload(request.user, slug),
-                "attempts": attempts_payload(request.user, slug),
-            }
-        )
+        wanted = [part for part in (flag("parts") or ",".join(PARTS)).split(",") if part in PARTS]
+        size = page_size(request)
+        rows = questions.scan(slug) if {"exam", "progress"} <= set(wanted) else None
+        makers = {
+            "exam": lambda: exam_payload(request.user, slug, flag("exam_verified_only") == "1", rows),
+            "progress": lambda: progress_payload(request.user, slug, size, flag("verified_only") == "1", rows),
+            "study": lambda: study_payload(request.user, slug),
+            "attempts": lambda: attempts_payload(request.user, slug),
+        }
+        return Response({part: makers[part]() for part in wanted})

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -7,6 +7,7 @@ import Notice from '../../shared/ui/Notice.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
 import RetiredChip from './RetiredChip.jsx';
+import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import Status from '../../shared/ui/Status.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
 import StudyPanel from './StudyPanel.jsx';
@@ -42,12 +43,7 @@ export default function ExamLanding() {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const { preferences } = user;
-  // Placed first so the reads below find their answers on the way from this one request.
-  useEffect(() => {
-    api
-      .examOverview(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only })
-      .catch(() => {});
-  }, [examSlug]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePrimeOverview(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only });
   const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
   const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;

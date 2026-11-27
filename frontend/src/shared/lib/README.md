@@ -73,7 +73,7 @@ flowchart TD
 
 ### Bundled reads (`api.examOverview`)
 
-- `api.examOverview(slug, options)` asks `GET exams/<slug>/overview/` once and hands its four parts (exam, progress, study, attempts) to the single reads that follow (`api.exam`, `progress`, `study`, `attempts`) of the same paths, so a page that already uses those hooks needs one round trip. The call must come before the reads (an effect placed first). A part is taken once, is dropped 30 seconds after it arrived and by any write, and a failed bundle makes the single reads go to the server as usual (`createPrimed` in `requestCache.js`).
+- `api.examOverview(slug, { parts, size, verifiedOnly, examVerifiedOnly })` (`parts` defaults to all four) asks `GET exams/<slug>/overview/` once and hands its four parts (exam, progress, study, attempts) to the single reads that follow (`api.exam`, `progress`, `study`, `attempts`) of the same paths, so a page that already uses those hooks needs one round trip. The call must come before the reads (an effect placed first). A part is taken once, is dropped 30 seconds after it arrived and by any write, and a failed bundle makes the single reads go to the server as usual (`createPrimed` in `requestCache.js`).
 
 ### Optimistic updates (`optimistic.js`)
 

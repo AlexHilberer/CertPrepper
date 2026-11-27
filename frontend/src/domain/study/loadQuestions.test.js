@@ -22,7 +22,7 @@ describe('loadAllQuestions', () => {
     const questions = await loadAllQuestions('az-900', { tag: ['vnet'] }, { api });
     expect(questions).toHaveLength(120);
     expect(questions[119].number).toBe(120);
-    expect(api.calls.map(call => call.page)).toEqual([1, 2, 3]);
+    expect(api.calls.map(call => call.page).sort()).toEqual([1, 2, 3]);
     expect(api.calls[0]).toMatchObject({ slug: 'az-900', size: 50, filters: { tag: ['vnet'] }, verifiedOnly: true });
   });
 

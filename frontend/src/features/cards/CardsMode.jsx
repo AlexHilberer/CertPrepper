@@ -6,6 +6,7 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
+import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import { cardsStore } from './cardsStore.js';
@@ -18,6 +19,7 @@ import Summary from './Summary.jsx';
 function CardsPage({ providerSlug, examSlug }) {
   const { user } = useAuth();
   const includeUnverified = user.preferences.unverified_cards;
+  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: !includeUnverified });
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
   const studied = useStudy(examSlug);
   const [searchParams, setSearchParams] = useSearchParams();

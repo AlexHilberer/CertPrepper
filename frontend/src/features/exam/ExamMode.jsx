@@ -12,6 +12,7 @@ import SelfCheck from './SelfCheck.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useExamSession from './useExamSession.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 
 function SetupHistory({ examSlug }) {
@@ -21,6 +22,7 @@ function SetupHistory({ examSlug }) {
 
 function ExamModePage({ providerSlug, examSlug }) {
   const includeUnverified = useAuth().user.preferences.unverified_exam;
+  usePrimeOverview(examSlug, { parts: ['exam', 'study', 'attempts'], examVerifiedOnly: !includeUnverified });
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
   const flow = useExamSession(examSlug);
   const studied = useStudy(examSlug);

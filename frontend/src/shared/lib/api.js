@@ -79,13 +79,15 @@ const progressPath = (examSlug, { size, verifiedOnly }) =>
   `/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1 })}`;
 
 const overviewsInFlight = new Map();
+const OVERVIEW_PARTS = ['exam', 'progress', 'study', 'attempts'];
 
 /** One request for what a page about an exam reads (exam, progress, study, attempts); the single reads that follow take their answer from it. */
-function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false } = {}) {
+function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false, parts = OVERVIEW_PARTS } = {}) {
   const path = `/api/exams/${examSlug}/overview/${queryString({
     size,
     verified_only: verifiedOnly && 1,
     exam_verified_only: examVerifiedOnly && 1,
+    parts: parts.length < OVERVIEW_PARTS.length && parts.join(','),
   })}`;
   if (!overviewsInFlight.has(path)) {
     const sending = send(path).finally(() => overviewsInFlight.delete(path));
@@ -93,10 +95,13 @@ function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false }
   }
   const loading = overviewsInFlight.get(path);
   const part = name => loading.then(data => data[name]);
-  primed.set(examPath(examSlug, { verifiedOnly: examVerifiedOnly }), part('exam'));
-  primed.set(progressPath(examSlug, { size, verifiedOnly }), part('progress'));
-  primed.set(`/api/exams/${examSlug}/study/`, part('study'));
-  primed.set(`/api/exams/${examSlug}/attempts/`, part('attempts'));
+  const paths = {
+    exam: examPath(examSlug, { verifiedOnly: examVerifiedOnly }),
+    progress: progressPath(examSlug, { size, verifiedOnly }),
+    study: `/api/exams/${examSlug}/study/`,
+    attempts: `/api/exams/${examSlug}/attempts/`,
+  };
+  parts.forEach(name => primed.set(paths[name], part(name)));
   return loading;
 }
 
