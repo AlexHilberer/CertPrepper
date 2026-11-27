@@ -81,6 +81,7 @@
 .practice-options-panel .help-tip { margin-right: 0; }
 
 .practice-options-panel .help-tip-text { left: auto; right: -8px; width: min(280px, 72vw); }
+.practice-options-panel .help-tip-text::after { left: auto; right: 17px; translate: 50% 0; }
 
 .back-to-exam { position: fixed; right: 16px; bottom: 16px; z-index: var(--z-sticky); min-height: 44px; border-radius: 22px; box-shadow: var(--shadow-popover, 0 4px 14px rgba(0, 0, 0, 0.18)); }
 
