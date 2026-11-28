@@ -8,6 +8,7 @@ import ExamSearch from './ExamSearch.jsx';
 import PinnedExams from './PinnedExams.jsx';
 import QuickActions from './QuickActions.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
+import HeroLogo from './HeroLogo.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatNumber } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -24,10 +25,13 @@ export default function Home() {
     <>
       <Notice />
       <section className="hero">
-        <h1>Find your exam</h1>
-        <p>Search every provider, or pick one below</p>
-        <ExamSearch exams={exams.data} />
-        <QuickActions />
+        <div className="hero-text">
+          <h1>Find your exam</h1>
+          <p>Search every provider, or pick one below</p>
+          <ExamSearch exams={exams.data} />
+          <QuickActions />
+        </div>
+        <HeroLogo />
       </section>
 
       <PinnedExams exams={exams.data} />
