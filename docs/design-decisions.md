@@ -180,6 +180,14 @@ Details: [backend areas](../backend/exams/README.md), [frontend](../frontend/src
 | Why | Every request listed the whole catalog and scanned the exam's rows; Table Storage has no joins or counts, and a scaled-to-zero Function pays for each round trip. Additive changes let the code deploy before the data is migrated and roll back without a data step. |
 | Trade-off | Another instance shows a changed exam or question list up to 30 seconds late (set `[cache] ttl_seconds` to 0 to turn the copies off); anything that decides on rows (numbering, counts, imports) reads fresh. |
 
+### Neon dark theme with calm learning pages
+
+| | |
+|---|---|
+| Decision | The dark theme uses the Previsionz palette (black, cyan to blue, purple) with glow, gradients and a little motion on the start page, catalog, exam page, statistics and shell. Practice, a running exam and an index card session are a focus zone without those effects; the light theme is unchanged. |
+| Why | The app should look like the brand and feel lively where people browse, while the pages where people learn stay quiet so attention goes to the question. |
+| Trade-off | Two looks inside one theme; a new learning page must call `useFocusZone` to stay calm. |
+
 ### Fast start behind a loading screen
 
 | | |
