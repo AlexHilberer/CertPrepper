@@ -32,7 +32,6 @@
   fill-opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: pzl-draw 1.2s cubic-bezier(.6, 0, .2, 1) forwards, pzl-flood .5s ease 1s forwards;
 }
-.pzl-lid-lo { animation-delay: .15s, 1.15s; }
 @keyframes pzl-draw  { to { stroke-dashoffset: 0; } }
 @keyframes pzl-flood { to { fill-opacity: 1; stroke-opacity: 0; } }
 
