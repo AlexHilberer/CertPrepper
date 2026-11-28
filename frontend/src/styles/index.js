@@ -1,4 +1,4 @@
-// The cascade order matters: shared first, then the areas, then the phone overrides and the light theme.
+// The cascade order matters: shared first, then the areas, the dark theme's effects, the phone overrides and the light theme.
 import './shared/base.css';
 import './shared/controls.css';
 import './shared/search-select.css';
@@ -20,5 +20,6 @@ import './features/review.css';
 import './features/admin.css';
 import './features/account.css';
 import './features/voice.css';
+import './shared/neon.css';
 import './shared/mobile.css';
 import './shared/light.css';

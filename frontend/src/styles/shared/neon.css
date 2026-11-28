@@ -1,0 +1,108 @@
+/* Neon terminal: the dark theme's effects in the Previsionz palette (cyan, blue, purple on black).
+   The light theme never matches these rules; the focus zone (practice, exam, index cards) turns the loud ones off. */
+
+:root:not([data-theme='light']) {
+  --fx-bg:
+    radial-gradient(1100px 620px at 6% -12%, rgba(67, 204, 255, 0.13), transparent 62%),
+    radial-gradient(900px 620px at 104% 112%, rgba(171, 91, 193, 0.15), transparent 62%),
+    linear-gradient(rgba(67, 204, 255, 0.035) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(67, 204, 255, 0.035) 1px, transparent 1px) 0 0 / 32px 100%;
+  --fx-glow: var(--glow-primary);
+  --fx-glow-accent: var(--glow-accent);
+  --fx-text-glow: var(--glow-text);
+  --fx-lift: translateY(-2px);
+}
+
+/* Learning pages: a plain dark surface, colour only where it carries meaning (selected, right, wrong, focus). */
+:root:not([data-theme='light'])[data-zone='focus'] { --fx-bg: none; --fx-glow: none; --fx-glow-accent: none; --fx-text-glow: none; --fx-lift: none; }
+
+:root:not([data-theme='light']) body { background: var(--fx-bg), var(--color-bg); background-attachment: fixed; }
+
+:root:not([data-theme='light']) :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(67, 204, 255, 0.18); }
+
+:root:not([data-theme='light']) ::selection { background: var(--color-accent-strong); color: #ffffff; }
+
+/* ---------- shell ---------- */
+:root:not([data-theme='light']) .app-bar { border-bottom-color: transparent; }
+:root:not([data-theme='light']) .app-bar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--gradient-accent); opacity: 0.75; pointer-events: none;
+}
+:root:not([data-theme='light']) .brand::after { text-shadow: var(--fx-text-glow); }
+:root:not([data-theme='light']) .user-button:hover { box-shadow: var(--shadow), var(--fx-glow); }
+:root:not([data-theme='light']) .avatar-initials { background: var(--gradient-primary); }
+:root:not([data-theme='light']) .theme-toggle button.is-active { box-shadow: inset 0 0 0 1px var(--color-primary), var(--fx-glow); }
+
+/* ---------- start page and catalog ---------- */
+:root:not([data-theme='light']) .hero { position: relative; }
+:root:not([data-theme='light']) .hero::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 40%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(67, 204, 255, 0.07) 50%, transparent);
+  opacity: 0; animation: neon-sweep 1.8s ease-out 0.3s 1 both;
+}
+@keyframes neon-sweep {
+  0% { opacity: 0; transform: translateY(0); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(150%); }
+}
+:root:not([data-theme='light']) .hero h1 {
+  background: linear-gradient(100deg, var(--color-text) 25%, var(--color-primary) 62%, var(--color-accent));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root:not([data-theme='light']) .hero h1::after { color: var(--color-primary); text-shadow: var(--fx-text-glow); animation: blink 1.1s steps(1) infinite; }
+:root:not([data-theme='light']) .stats strong, :root:not([data-theme='light']) .section-title::before { text-shadow: var(--fx-text-glow); }
+
+:root:not([data-theme='light']) .exam-search input:focus { box-shadow: var(--fx-glow); }
+
+:root:not([data-theme='light']) .card { transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+:root:not([data-theme='light']) .card::before { background: linear-gradient(180deg, var(--color-primary), var(--color-accent-strong)); }
+:root:not([data-theme='light']) .card:hover {
+  border-color: transparent; transform: var(--fx-lift); box-shadow: var(--fx-glow);
+  background: linear-gradient(var(--color-surface-2), var(--color-surface-2)) padding-box, var(--gradient-accent) border-box;
+}
+:root:not([data-theme='light']) .action-badge { background: var(--color-accent-strong); }
+:root:not([data-theme='light']) .pin-toggle { color: var(--color-accent); }
+
+/* Panels get a faint lit top edge, which reads as glass without drawing the eye. */
+:root:not([data-theme='light']) :is(.exam-panel, .study-tile, .question-card, .dialog) { box-shadow: inset 0 1px 0 rgba(67, 204, 255, 0.1); }
+:root:not([data-theme='light']) .dialog { box-shadow: var(--shadow), inset 0 1px 0 rgba(67, 204, 255, 0.14); }
+:root:not([data-theme='light']) .study-tile { transition: box-shadow 0.15s, border-color 0.15s; }
+:root:not([data-theme='light']) .study-tile:hover { border-color: rgba(67, 204, 255, 0.35); box-shadow: inset 0 1px 0 rgba(67, 204, 255, 0.1), var(--fx-glow); }
+
+/* ---------- statistics ---------- */
+:root:not([data-theme='light']) .stats-tile {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box, var(--gradient-accent) border-box;
+}
+:root:not([data-theme='light']) .stats-percent { color: var(--color-primary); text-shadow: var(--fx-text-glow); }
+
+/* ---------- controls ---------- */
+:root:not([data-theme='light']) .button-primary:not(:disabled) { border-color: transparent; background: var(--gradient-primary) border-box; }
+:root:not([data-theme='light']) .button-primary:hover:not(:disabled) { filter: brightness(1.1); box-shadow: var(--fx-glow); }
+:root:not([data-theme='light']) .button-primary:active:not(:disabled) { filter: brightness(0.92); }
+:root:not([data-theme='light']) .button-secondary:hover:not(:disabled) { box-shadow: var(--fx-glow-accent); }
+
+:root:not([data-theme='light']) :is(select, .search, .editor-input, .editor-textarea):focus { box-shadow: 0 0 0 3px var(--color-primary-soft); }
+
+:root:not([data-theme='light']) .switch input:checked + .switch-track { background: var(--gradient-primary) border-box; box-shadow: var(--fx-glow); }
+
+:root:not([data-theme='light']) :is(.segmented label.is-active, .review-tabs button.is-active) { box-shadow: inset 0 0 0 1px rgba(67, 204, 255, 0.45); }
+
+:root:not([data-theme='light']) .star-button.is-on { color: var(--color-accent); }
+:root:not([data-theme='light']) .star-button.is-on:hover { background: var(--color-accent-soft); }
+
+:root:not([data-theme='light']) :is(.tip-bubble, .help-tip-text) { box-shadow: var(--shadow), 0 0 18px rgba(67, 204, 255, 0.18); }
+
+:root:not([data-theme='light']) .spinner { background: var(--gradient-primary); box-shadow: var(--fx-glow); }
+
+/* ---------- question cards (calm in every zone: state colours only) ---------- */
+:root:not([data-theme='light']) .question-header::before { background: var(--color-danger); box-shadow: 13px 0 var(--color-warning), 26px 0 var(--color-success); opacity: 0.85; }
+:root:not([data-theme='light']) .choice.is-selected:not(.is-correct, .is-wrong),
+:root:not([data-theme='light']) :is(.drag-item.is-selected, .drop-slot.is-picked) { border-color: var(--color-accent-strong); background: var(--color-accent-soft); color: inherit; }
+:root:not([data-theme='light']) .choice.is-selected:not(.is-correct, .is-wrong) .choice-label { color: var(--color-accent); }
+:root:not([data-theme='light']) .explanation { box-shadow: inset 3px 0 0 var(--color-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-theme='light']) { --fx-lift: none; }
+  :root:not([data-theme='light']) .hero::before { display: none; }
+  :root:not([data-theme='light']) .hero h1::after { animation: none; }
+}
