@@ -1,3 +1,4 @@
+import hashlib
 import re
 
 from rest_framework.exceptions import ValidationError
@@ -18,6 +19,7 @@ CHOICES = {
     "track_cards": [True, False],
 }
 # Shuffle seeds: digits when the shuffle is on (the same seed gives the same order again), empty when it is off.
+# A person who never chose gets the shuffle on, with a seed that is theirs and stays the same until they change it.
 SEEDS = ("random_practice", "mix_practice", "mix_cards", "mix_exam")
 SEED = re.compile(r"^\d{0,9}$")
 # Preferences that are a list of exam slugs, with the most they may hold.
@@ -33,13 +35,20 @@ DEFAULT_PREFERENCES = {
 }
 
 
+def default_seed(user_id, key):
+    return str(int(hashlib.sha256(f"{user_id}:{key}".encode()).hexdigest(), 16) % 10**9)
+
+
 def preferences_of(user):
     stored = {key: value for key, value in user.preferences.items() if key in CHOICES}
     legacy = user.preferences.get(LEGACY_TRACKING)
     if isinstance(legacy, bool):
         stored = {**{key: legacy for key in TRACKING}, **stored}
     lists = {key: list(user.preferences.get(key) or []) for key in SLUG_LISTS}
-    seeds = {key: str(user.preferences.get(key) or "") for key in SEEDS}
+    seeds = {
+        key: str(user.preferences[key] or "") if key in user.preferences else default_seed(user.id, key)
+        for key in SEEDS
+    }
     seeds = {key: value if SEED.match(value) else "" for key, value in seeds.items()}
     return {**{key: values[0] for key, values in CHOICES.items()}, **stored, **seeds, **lists}
 

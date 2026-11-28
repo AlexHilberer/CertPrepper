@@ -79,15 +79,13 @@ class StudyOptionPreferenceTests(StorageTestCase):
 
     def test_the_seeds_and_the_card_order_are_remembered_per_mode(self):
         defaults = self.preferences()
-        self.assertEqual(
-            [defaults[key] for key in ("random_practice", "mix_practice", "mix_cards", "mix_exam")], ["", "", "", ""]
-        )
+        self.assertTrue(all(defaults[key] for key in ("random_practice", "mix_practice", "mix_cards", "mix_exam")))
         self.assertTrue(defaults["random_cards"])
         changes = {"random_practice": "123456789", "mix_cards": "42", "mix_exam": "7", "random_cards": False}
         self.assertEqual(self.patch(changes).status_code, 200)
         saved = self.preferences()
         self.assertEqual({key: saved[key] for key in changes}, changes)
-        self.assertEqual(saved["mix_practice"], "")
+        self.assertEqual(saved["mix_practice"], defaults["mix_practice"])
 
     def test_a_seed_can_be_changed_and_switched_off(self):
         self.patch({"mix_practice": "11"})

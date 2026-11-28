@@ -1,4 +1,4 @@
-from exams.accounts.preferences import DEFAULT_PREFERENCES
+from exams.accounts.preferences import DEFAULT_PREFERENCES, SEEDS, default_seed
 from exams.tests.support import StorageTestCase
 
 
@@ -17,8 +17,24 @@ class PreferenceTests(StorageTestCase):
         self.login(user)
         self.assertEqual(self.client.get("/api/auth/me/").json()["id"], user.id)
 
+    def own_defaults(self):
+        user_id = self.client.get("/api/auth/me/").json()["id"]
+        return {**DEFAULT_PREFERENCES, **{key: default_seed(user_id, key) for key in SEEDS}}
+
     def test_me_includes_default_preferences(self):
-        self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], DEFAULT_PREFERENCES)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], self.own_defaults())
+
+    def test_shuffling_and_remembering_are_on_for_a_new_person(self):
+        preferences = self.client.get("/api/auth/me/").json()["preferences"]
+        for key in SEEDS:
+            self.assertRegex(preferences[key], r"^\d{1,9}$", key)
+        self.assertTrue(preferences["random_cards"])
+        self.assertTrue(all(preferences[key] for key in ("track_practice", "track_exam", "track_cards")))
+
+    def test_the_default_seed_is_stable_and_personal(self):
+        self.assertEqual(default_seed("a", "mix_exam"), default_seed("a", "mix_exam"))
+        self.assertNotEqual(default_seed("a", "mix_exam"), default_seed("b", "mix_exam"))
+        self.assertNotEqual(default_seed("a", "mix_exam"), default_seed("a", "mix_cards"))
 
     def test_preferences_are_saved_partially_and_persist(self):
         response = self.patch({"page_size": 10, "reveal_solutions": True})
@@ -33,7 +49,7 @@ class PreferenceTests(StorageTestCase):
             {"page_size": 7, "verified_only": "chaos", "reveal_solutions": "yes", "theme": "pink"}
         ).json()
         self.assertEqual(set(errors), {"page_size", "verified_only", "reveal_solutions", "theme"})
-        self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], DEFAULT_PREFERENCES)
+        self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], self.own_defaults())
 
     def test_pinned_exams_are_saved_per_user_and_come_back_in_me(self):
         self.assertEqual(self.patch({"pinned_exams": ["az-900", "dp-700"]}).status_code, 200)
@@ -54,7 +70,9 @@ class PreferenceTests(StorageTestCase):
     def test_deleted_exams_are_dropped_and_do_not_count_toward_the_cap(self):
         for number in range(50):
             self.add_exam(f"e{number}", areas=["One"])
-        self.assertEqual(self.patch({"pinned_exams": ["az-900", "gone-1", "dp-700"]}).json()["pinned_exams"], ["az-900", "dp-700"])
+        self.assertEqual(
+            self.patch({"pinned_exams": ["az-900", "gone-1", "dp-700"]}).json()["pinned_exams"], ["az-900", "dp-700"]
+        )
         pinned = [f"e{n}" for n in range(50)] + ["gone-2"]
         self.assertEqual(self.patch({"pinned_exams": pinned}).json()["pinned_exams"], pinned[:50])
 

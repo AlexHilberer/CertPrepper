@@ -12,20 +12,20 @@ It is on the third level of [`exams/`](../README.md), beside `ai`. It may import
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `activity.py` | `mark_seen` and `record_activity`: write `last_seen_at` at most every 15 minutes, touching only that field. |
-| `admin_promotion.py` | `promotes_to_admin(oid, email)`: the admin list check used by the Static Web Apps sign-in. |
-| `auth_views.py` | Endpoints for config, CSRF cookie, login, logout, the current session (`/me`), display name and preferences. |
-| `entra.py` | The msal client and the email claim, used by the MCP server's Microsoft sign-in. |
-| `identity.py` | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`. |
-| `local_auth.py` | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session. |
-| `permissions.py` | `Permissions` (the rules, including `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`. |
-| `preferences.py` | The allowed preferences and their defaults, and validation of changes. |
-| `swa.py` | Reads the Static Web Apps identity header and turns it into a user. |
-| `urls.py` | The routes of this area (`auth/...` and `users/...`). |
-| `user_admin.py` | Admin endpoints to list users, change a role or maintained exams, and delete a user (`load_user` gives the user or a 404). |
-| `user_cleanup.py` | What deleting a user removes, and when it is refused. |
+| File                 | What it does                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity.py`        | `mark_seen` and `record_activity`: write `last_seen_at` at most every 15 minutes, touching only that field.                                 |
+| `admin_promotion.py` | `promotes_to_admin(oid, email)`: the admin list check used by the Static Web Apps sign-in.                                                  |
+| `auth_views.py`      | Endpoints for config, CSRF cookie, login, logout, the current session (`/me`), display name and preferences.                                |
+| `entra.py`           | The msal client and the email claim, used by the MCP server's Microsoft sign-in.                                                            |
+| `identity.py`        | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`. |
+| `local_auth.py`      | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session.                                       |
+| `permissions.py`     | `Permissions` (the rules, including `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`.   |
+| `preferences.py`     | The allowed preferences and their defaults, and validation of changes.                                                                      |
+| `swa.py`             | Reads the Static Web Apps identity header and turns it into a user.                                                                         |
+| `urls.py`            | The routes of this area (`auth/...` and `users/...`).                                                                                       |
+| `user_admin.py`      | Admin endpoints to list users, change a role or maintained exams, and delete a user (`load_user` gives the user or a 404).                  |
+| `user_cleanup.py`    | What deleting a user removes, and when it is refused.                                                                                       |
 
 ## How it works
 
@@ -51,7 +51,7 @@ flowchart TB
   - `can_edit_question`: a maintainer of the exam, or the creator (by username) while the question is Unverified.
   - `require_maintainer` raises 403; `IsAppAdmin` guards admin-only endpoints; `AdminOnlyForWrites` leaves list views open and makes POST admin-only.
   - The other rules (verify, delete, retire need a maintainer; delete exams and providers, restore, purge need an admin) are applied in the views with these helpers.
-- **Preferences.** `page_size` (25, 1, 5, 10, 50), `verified_only`, `reveal_solutions`, `unverified_exam` and `unverified_cards` (use unverified questions in that mode, off by default), `random_cards` (index cards: weak cards more often, or in question order), and the shuffle seeds `random_practice`, `mix_practice`, `mix_cards` and `mix_exam` (up to nine digits when the shuffle is on, so the same seed gives the same order again; empty when it is off), `track_practice`, `track_exam` and `track_cards` (what each study mode remembers; an older single `track_progress` stays the answer for a mode until it is set) and the slug list `pinned_exams`; the first value is the default and unknown keys or values give a 400. Saving `pinned_exams` drops slugs of unknown exams before the cap of 50 is checked.
+- **Preferences.** `page_size` (25, 1, 5, 10, 50), `verified_only`, `reveal_solutions`, `unverified_exam` and `unverified_cards` (use unverified questions in that mode, off by default), `random_cards` (index cards: weak cards more often, or in question order), and the shuffle seeds `random_practice`, `mix_practice`, `mix_cards` and `mix_exam` (up to nine digits when the shuffle is on, so the same seed gives the same order again; empty when it is off; a person who never chose gets the shuffle on with a seed derived from their id, `default_seed`, so it is theirs and stable; saving an empty text switches it off for good), `track_practice`, `track_exam` and `track_cards` (what each study mode remembers, on by default; an older single `track_progress` stays the answer for a mode until it is set) and the slug list `pinned_exams`; the first value is the default and unknown keys or values give a 400. Saving `pinned_exams` drops slugs of unknown exams before the cap of 50 is checked.
 - **Deleting a user.** `DELETE /api/users/<id>/` (admin) is refused for yourself and while the person has an import in progress. It removes the account first, then their progress, exam attempts and MCP tokens. Questions, flags, panels and finished imports stay. With Microsoft sign-in the person is registered again as a plain user on their next request.
 - **Last seen.** Sign-in and requests set `last_seen_at`, throttled to 15 minutes. The write touches only that field, so a role change made meanwhile is kept.
 
