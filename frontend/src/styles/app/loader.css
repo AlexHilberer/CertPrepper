@@ -1,4 +1,4 @@
-/* The Previsionz loading screen (app/PrevisionzLoader.jsx). All classes are prefixed `pzl-`. */
+/* The Previsionz loading screen (app/PrevisionzLoader.jsx): overlay, exit, progress bar. The logo's own animation is in shared/brand-logo.css. */
 
 .pzl-overlay {
   --pzl-bg: var(--color-bg);
@@ -20,53 +20,10 @@
 :root[data-theme='light'] .pzl-overlay { --pzl-tag: var(--pzl-tag-light, #757575); }
 
 .pzl-logo { height: auto; overflow: visible; transition: transform var(--pzl-exit, 700ms) cubic-bezier(.5, 0, .2, 1); }
-.pzl-logo path { fill-rule: evenodd; }
 
 /* exit: overlay fades, logo zooms slightly towards the viewer */
 .pzl-exit { opacity: 0; pointer-events: none; }
 .pzl-exit .pzl-logo { transform: scale(1.08); }
-
-/* ---------- eye lids: outline draws, then fill floods in ---------- */
-.pzl-lid {
-  stroke-width: 3; stroke-linejoin: round;
-  fill-opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1;
-  animation: pzl-draw 1.2s cubic-bezier(.6, 0, .2, 1) forwards, pzl-flood .5s ease 1s forwards;
-}
-@keyframes pzl-draw  { to { stroke-dashoffset: 0; } }
-@keyframes pzl-flood { to { fill-opacity: 1; stroke-opacity: 0; } }
-
-.pzl-eye { animation: pzl-glow 4s ease-in-out 2.4s infinite; }
-@keyframes pzl-glow {
-  0%, 100% { filter: drop-shadow(0 0 0 rgba(60, 196, 251, 0)); }
-  50%      { filter: drop-shadow(0 0 12px rgba(60, 196, 251, .6)); }
-}
-
-/* ---------- brain ---------- */
-.pzl-bp {
-  opacity: 0; transform-box: fill-box; transform-origin: center;
-  animation: pzl-pop .5s cubic-bezier(.3, 1.5, .5, 1) forwards, pzl-twinkle 3s ease-in-out infinite;
-  animation-delay: calc(.9s + var(--i) * 45ms), calc(2.8s + var(--t) * 3s);
-}
-@keyframes pzl-pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
-@keyframes pzl-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
-
-.pzl-scan { opacity: 0; animation: pzl-move 3.6s ease-in-out 2.8s infinite; }
-.pzl-sheen { opacity: 0; animation: pzl-move 5s ease-in-out 3.4s infinite; }
-@keyframes pzl-move {
-  0%       { opacity: 1; transform: translateX(0); }
-  40%, 100% { opacity: 1; transform: translateX(var(--travel)); }
-}
-
-/* ---------- wordmark + tagline ---------- */
-.pzl-ltr {
-  opacity: 0; transform: translateY(30px);
-  animation: pzl-rise .6s cubic-bezier(.2, .8, .3, 1) forwards;
-  animation-delay: calc(1.2s + var(--i) * 60ms);
-}
-.pzl-tagline { fill: var(--pzl-tag); }
-.pzl-tl { opacity: 0; animation: pzl-show .4s ease forwards; animation-delay: calc(2s + var(--i) * 30ms); }
-@keyframes pzl-rise { to { opacity: 1; transform: none; } }
-@keyframes pzl-show { to { opacity: 1; } }
 
 /* ---------- indeterminate progress bar ---------- */
 .pzl-bar {
@@ -86,8 +43,6 @@
 /* ---------- reduced motion: static logo, simple fade ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pzl-overlay *, .pzl-overlay *::before { animation: none !important; }
-  .pzl-lid { stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
-  .pzl-bp, .pzl-ltr, .pzl-tl, .pzl-bar, .pzl-note { opacity: 1; transform: none; }
-  .pzl-scan, .pzl-sheen { display: none; }
+  .pzl-bar, .pzl-note { opacity: 1; transform: none; }
   .pzl-exit .pzl-logo { transform: none; }
 }

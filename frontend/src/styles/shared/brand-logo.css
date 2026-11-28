@@ -1,0 +1,61 @@
+/* The animated Previsionz logo (shared/ui/PrevisionzLogo.jsx), used by the loading screen and the start page hero. Classes are prefixed `pzl-`. */
+.pzl-logo path, .hero-logo path { fill-rule: evenodd; }
+
+/* `--pzl-pace` scales the intro (1 on the loading screen); `.is-arrived` starts in the final state, with only the loops running. */
+
+/* ---------- eye lids: outline draws, then fill floods in ---------- */
+.pzl-lid {
+  stroke-width: 3; stroke-linejoin: round;
+  fill-opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: pzl-draw calc(1.2s * var(--pzl-pace, 1)) cubic-bezier(.6, 0, .2, 1) forwards, pzl-flood .5s ease calc(1s * var(--pzl-pace, 1)) forwards;
+}
+@keyframes pzl-draw  { to { stroke-dashoffset: 0; } }
+@keyframes pzl-flood { to { fill-opacity: 1; stroke-opacity: 0; } }
+
+.pzl-eye { animation: pzl-glow 4s ease-in-out calc(2.4s * var(--pzl-pace, 1)) infinite; }
+@keyframes pzl-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(60, 196, 251, 0)); }
+  50%      { filter: drop-shadow(0 0 12px rgba(60, 196, 251, .6)); }
+}
+
+/* ---------- brain ---------- */
+.pzl-bp {
+  opacity: 0; transform-box: fill-box; transform-origin: center;
+  animation: pzl-pop .5s cubic-bezier(.3, 1.5, .5, 1) forwards, pzl-twinkle 3s ease-in-out infinite;
+  animation-delay: calc((.9s + var(--i) * 45ms) * var(--pzl-pace, 1)), calc(2.8s * var(--pzl-pace, 1) + var(--t) * 3s);
+}
+@keyframes pzl-pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes pzl-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+
+.pzl-scan { opacity: 0; animation: pzl-move 3.6s ease-in-out calc(2.8s * var(--pzl-pace, 1)) infinite; }
+.pzl-sheen { opacity: 0; animation: pzl-move 5s ease-in-out calc(3.4s * var(--pzl-pace, 1)) infinite; }
+@keyframes pzl-move {
+  0%       { opacity: 1; transform: translateX(0); }
+  40%, 100% { opacity: 1; transform: translateX(var(--travel)); }
+}
+
+/* ---------- wordmark + tagline ---------- */
+.pzl-ltr {
+  opacity: 0; transform: translateY(30px);
+  animation: pzl-rise .6s cubic-bezier(.2, .8, .3, 1) forwards;
+  animation-delay: calc((1.2s + var(--i) * 60ms) * var(--pzl-pace, 1));
+}
+.pzl-tagline { fill: var(--pzl-tag, #c5d0db); }
+:root[data-theme='light'] .pzl-tagline { fill: var(--pzl-tag-light, #757575); }
+.pzl-tl { opacity: 0; animation: pzl-show .4s ease forwards; animation-delay: calc((2s + var(--i) * 30ms) * var(--pzl-pace, 1)); }
+@keyframes pzl-rise { to { opacity: 1; transform: none; } }
+@keyframes pzl-show { to { opacity: 1; } }
+
+/* ---------- arrived: the logo came over from the loading screen, so no second intro ---------- */
+.is-arrived .pzl-lid { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
+.is-arrived .pzl-bp { opacity: 1; animation: pzl-twinkle 3s ease-in-out calc(var(--t) * 3s) infinite; }
+.is-arrived :is(.pzl-ltr, .pzl-tl) { animation: none; opacity: 1; transform: none; }
+.is-arrived .pzl-eye { animation-delay: 0s; }
+.is-arrived :is(.pzl-scan, .pzl-sheen) { animation-delay: 1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pzl-lid, .pzl-bp, .pzl-ltr, .pzl-tl, .pzl-eye, .pzl-scan, .pzl-sheen { animation: none !important; }
+  .pzl-lid { stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
+  .pzl-bp, .pzl-ltr, .pzl-tl { opacity: 1; transform: none; }
+  .pzl-scan, .pzl-sheen { display: none; }
+}
