@@ -15,6 +15,7 @@ import { FILTER_KEYS, filterGroups, knownSelection } from '../../domain/study/fi
 import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
+import useFocusZone from '../../shared/hooks/useFocusZone.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
 import useRunnerParams from './useRunnerParams.js';
@@ -42,6 +43,7 @@ export default function ExamRunner() {
     preferences,
   } = useRunnerParams();
   const banners = useNotify();
+  useFocusZone();
   const { savePreferences } = useAuth();
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());

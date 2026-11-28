@@ -4,6 +4,7 @@ import { api } from '../../shared/lib/api.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
+import useFocusZone from '../../shared/hooks/useFocusZone.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
 import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
@@ -29,6 +30,7 @@ function CardsPage({ providerSlug, examSlug }) {
   const [questions, setQuestions] = useState([]);
   const [counts, setCounts] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  useFocusZone(phase === 'running');
   const examUrl = `/${providerSlug}/${examSlug}`;
 
   async function start(filters, resumed = null) {

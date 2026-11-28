@@ -11,6 +11,7 @@ import useAttempts from '../../domain/exam/useAttempts.js';
 import SelfCheck from './SelfCheck.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useExamSession from './useExamSession.js';
+import useFocusZone from '../../shared/hooks/useFocusZone.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
@@ -27,6 +28,7 @@ function ExamModePage({ providerSlug, examSlug }) {
   const flow = useExamSession(examSlug);
   const studied = useStudy(examSlug);
   const { session, phase } = flow;
+  useFocusZone(['running', 'overview', 'selfcheck'].includes(phase));
   const examUrl = `/${providerSlug}/${examSlug}`;
   const navigate = useNavigate();
 
