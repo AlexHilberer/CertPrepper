@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import PrevisionzLogo from '../shared/ui/PrevisionzLogo.jsx';
+import {
+  ARRIVED_EVENT,
+  SKIPPED_EVENT,
+  flipTransform,
+  handoffTarget,
+  setLoaderShown,
+} from '../shared/ui/brandHandoff.js';
 
 const SLOW_MS = 15_000;
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -21,6 +28,9 @@ export default function PrevisionzLoader({
   const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [exitMs] = useState(() => (prefersReducedMotion() ? 150 : exitDuration));
+  const [isHandingOff, setIsHandingOff] = useState(false);
+  const overlay = useRef(null);
+  useState(() => setLoaderShown(true));
 
   // 2. minimum display time (shortened for reduced motion) + safety cap
   useEffect(() => {
@@ -49,21 +59,39 @@ export default function PrevisionzLoader({
     return () => clearTimeout(t);
   }, [phase, exitMs]);
 
-  // lock page scroll while visible
-  useEffect(() => {
-    if (phase === 'gone') return;
+  // lock page scroll while the logo is shown alone (released as the exit starts, so the page has its final layout)
+  useLayoutEffect(() => {
+    if (phase !== 'show') return;
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     return () => {
       document.documentElement.style.overflow = prev;
     };
-  }, [phase === 'gone']);
+  }, [phase === 'show']);
+
+  // on the start page the logo flies to its spot in the hero instead of fading
+  useLayoutEffect(() => {
+    if (phase !== 'exit') return;
+    const target = prefersReducedMotion() ? null : handoffTarget();
+    const logoElement = overlay.current?.querySelector('.pzl-logo');
+    if (!target || !logoElement) return;
+    logoElement.style.transformOrigin = '0 0';
+    logoElement.style.transform = flipTransform(logoElement.getBoundingClientRect(), target);
+    setIsHandingOff(true);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'gone') return;
+    setLoaderShown(false);
+    window.dispatchEvent(new Event(isHandingOff ? ARRIVED_EVENT : SKIPPED_EVENT));
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase === 'gone') return null;
 
   return (
     <div
-      className={`pzl-overlay${phase === 'exit' ? ' pzl-exit' : ''}`}
+      ref={overlay}
+      className={`pzl-overlay${phase === 'exit' ? (isHandingOff ? ' pzl-handoff' : ' pzl-exit') : ''}`}
       style={{ '--pzl-exit': `${exitMs}ms` }}
       role="status"
       aria-live="polite"

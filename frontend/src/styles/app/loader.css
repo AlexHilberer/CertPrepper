@@ -25,6 +25,10 @@
 .pzl-exit { opacity: 0; pointer-events: none; }
 .pzl-exit .pzl-logo { transform: scale(1.08); }
 
+/* hand-over on the start page: the backdrop clears while the logo flies to the hero (PrevisionzLoader sets its transform) */
+.pzl-handoff { background-color: transparent; pointer-events: none; transition: background-color var(--pzl-exit, 700ms) ease; }
+.pzl-handoff :is(.pzl-bar, .pzl-note) { animation: none; opacity: 0; transition: opacity 0.25s ease; }
+
 /* ---------- indeterminate progress bar ---------- */
 .pzl-bar {
   max-width: 240px; height: 3px; border-radius: 3px; overflow: hidden;
