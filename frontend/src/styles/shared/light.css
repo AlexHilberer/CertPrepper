@@ -40,12 +40,13 @@
   --deco-slot: none;
   --deco-paren: none;
   --deco-box: none;
-  --color-accent: #8b3ba6;
-  --color-accent-strong: #ab5bc1;
-  --color-accent-soft: rgba(171, 91, 193, 0.1);
+  --color-accent: #1559d6;
+  --color-accent-strong: #1e64fe;
+  --color-accent-soft: rgba(30, 100, 254, 0.08);
+  --gradient-accent: linear-gradient(100deg, #43ccff, #1e64fe);
   --fx-bg:
     radial-gradient(900px 520px at 0% -10%, rgba(67, 204, 255, 0.12), transparent 60%),
-    radial-gradient(800px 520px at 100% 0%, rgba(171, 91, 193, 0.08), transparent 60%);
+    radial-gradient(800px 520px at 100% 0%, rgba(30, 100, 254, 0.07), transparent 60%);
   --fx-lift: translateY(-2px);
 }
 
@@ -113,7 +114,7 @@
 [data-theme='light'] .tip-bubble, [data-theme='light'] .help-tip-text { border-color: transparent; background: #191b2a; color: #ffffff; font-family: var(--font); font-size: 0.78rem; }
 [data-theme='light'] .tip-bubble::before, [data-theme='light'] .help-tip-text::after { border-color: transparent; background: #191b2a; }
 
-/* Previsionz accents, business casual: gradient for the primary action and brand lines, purple for personal marks. */
+/* Previsionz accents, business casual: only cyan and blue, the gradient for the primary action and brand lines. */
 [data-theme='light'] body { background: var(--fx-bg), var(--color-bg); background-attachment: fixed; }
 [data-theme='light'] .app-bar::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gradient-accent); opacity: 0.55; pointer-events: none;
@@ -136,3 +137,4 @@
 [data-theme='light'] .choice.is-selected:not(.is-correct, .is-wrong) .choice-label { color: var(--color-accent); }
 [data-theme='light'] :is(.segmented label.is-active, .review-tabs button.is-active) { color: var(--color-primary-text); }
 @media (prefers-reduced-motion: reduce) { :root[data-theme='light'] { --fx-lift: none; } }
+[data-theme='light'] .hero-art::before { background: radial-gradient(closest-side, rgba(67, 204, 255, 0.16), rgba(30, 100, 254, 0.08) 55%, transparent); }
