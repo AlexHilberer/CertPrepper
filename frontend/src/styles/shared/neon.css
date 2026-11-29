@@ -37,6 +37,7 @@
 :root:not([data-theme='light']) .hero::before {
   content: ''; position: absolute; inset: 0 0 auto; height: 40%; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(67, 204, 255, 0.07) 50%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent);
   opacity: 0; animation: neon-sweep 1.8s ease-out 0.3s 1 both;
 }
 @keyframes neon-sweep {
