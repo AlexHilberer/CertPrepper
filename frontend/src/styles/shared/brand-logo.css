@@ -42,6 +42,8 @@
 }
 .pzl-tagline { fill: var(--pzl-tag, #c5d0db); }
 :root[data-theme='light'] .pzl-tagline { fill: var(--pzl-tag-light, #757575); }
+/* On white the pale cyan end of the gradients is darkened (PrevisionzLogo sets each stop's light colour). */
+:root[data-theme='light'] .pzl-stop { stop-color: var(--pzl-light); }
 .pzl-tl { opacity: 0; animation: pzl-show .4s ease forwards; animation-delay: calc((2s + var(--i) * 30ms) * var(--pzl-pace, 1)); }
 @keyframes pzl-rise { to { opacity: 1; transform: none; } }
 @keyframes pzl-show { to { opacity: 1; } }

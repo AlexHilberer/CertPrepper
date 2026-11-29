@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { forLight } from './logoColors.js';
 import logo from './previsionzLogoData.js';
 
 /**
@@ -32,7 +33,13 @@ export default function PrevisionzLogo({ className, style, ...rest }) {
             y2={g.y2}
           >
             {g.stops.map(([offset, color]) => (
-              <stop key={offset} offset={offset} stopColor={color} />
+              <stop
+                key={offset}
+                className="pzl-stop"
+                offset={offset}
+                stopColor={color}
+                style={{ '--pzl-light': forLight(color) }}
+              />
             ))}
           </linearGradient>
         ))}
