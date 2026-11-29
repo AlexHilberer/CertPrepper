@@ -54,7 +54,7 @@
 .hero-art { position: relative; justify-self: center; width: min(100%, 440px); pointer-events: none; }
 .hero-art::before {
   content: ''; position: absolute; inset: -12% -8%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(67, 204, 255, 0.16), rgba(171, 91, 193, 0.1) 55%, transparent);
+  background: radial-gradient(closest-side, rgba(67, 204, 255, 0.16), rgba(30, 100, 254, 0.1) 55%, transparent);
   filter: blur(8px); animation: hero-breathe 6s ease-in-out infinite;
 }
 @keyframes hero-breathe { 50% { opacity: 0.55; transform: scale(0.96); } }

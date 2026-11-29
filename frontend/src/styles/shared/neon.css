@@ -1,10 +1,10 @@
-/* Neon terminal: the dark theme's effects in the Previsionz palette (cyan, blue, purple on black).
+/* Neon terminal: the dark theme's effects in the Previsionz palette (cyan and blue on black).
    The light theme never matches these rules; the focus zone (practice, exam, index cards) turns the loud ones off. */
 
 :root:not([data-theme='light']) {
   --fx-bg:
     radial-gradient(1100px 620px at 6% -12%, rgba(67, 204, 255, 0.13), transparent 62%),
-    radial-gradient(900px 620px at 104% 112%, rgba(171, 91, 193, 0.15), transparent 62%),
+    radial-gradient(900px 620px at 104% 112%, rgba(30, 100, 254, 0.16), transparent 62%),
     linear-gradient(rgba(67, 204, 255, 0.035) 1px, transparent 1px) 0 0 / 100% 32px,
     linear-gradient(90deg, rgba(67, 204, 255, 0.035) 1px, transparent 1px) 0 0 / 32px 100%;
   --fx-glow: var(--glow-primary);

@@ -184,9 +184,9 @@ Details: [backend areas](../backend/exams/README.md), [frontend](../frontend/src
 
 | | |
 |---|---|
-| Decision | The dark theme uses the Previsionz palette (black, cyan to blue, purple) with glow, gradients and a little motion on the start page, catalog, exam page, statistics and shell. Practice, a running exam and an index card session are a focus zone without those effects; the light theme is unchanged. |
+| Decision | The dark theme uses the Previsionz palette (black, cyan to blue) with glow, gradients and a little motion on the start page, catalog, exam page, statistics and shell; the light theme uses the same colours in a business look without terminal cues. Practice, a running exam and an index card session are a focus zone without those effects. |
 | Why | The app should look like the brand and feel lively where people browse, while the pages where people learn stay quiet so attention goes to the question. |
-| Trade-off | Two looks inside one theme; a new learning page must call `useFocusZone` to stay calm. |
+| Trade-off | Two looks inside each theme; a new learning page must call `useFocusZone` to stay calm. |
 
 ### Fast start behind a loading screen
 
