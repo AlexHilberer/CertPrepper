@@ -23,11 +23,6 @@
   border-bottom: var(--border); background: var(--color-surface-2);
 }
 
-.question-header::before {
-  content: var(--deco-box); flex: none; width: 8px; height: 8px; margin-right: 30px; border-radius: 50%;
-  background: var(--color-border); box-shadow: 13px 0 var(--color-border), 26px 0 var(--color-border);
-}
-
 .question-header-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
 
 .provenance { color: var(--color-text-muted); font: 0.72rem var(--font-mono); }

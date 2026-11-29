@@ -96,7 +96,6 @@
 :root:not([data-theme='light']) .spinner { background: var(--gradient-primary); box-shadow: var(--fx-glow); }
 
 /* ---------- question cards (calm in every zone: state colours only) ---------- */
-:root:not([data-theme='light']) .question-header::before { background: var(--color-danger); box-shadow: 13px 0 var(--color-warning), 26px 0 var(--color-success); opacity: 0.85; }
 :root:not([data-theme='light']) .choice.is-selected:not(.is-correct, .is-wrong),
 :root:not([data-theme='light']) :is(.drag-item.is-selected, .drop-slot.is-picked) { border-color: var(--color-accent-strong); background: var(--color-accent-soft); color: inherit; }
 :root:not([data-theme='light']) .choice.is-selected:not(.is-correct, .is-wrong) .choice-label { color: var(--color-accent); }
