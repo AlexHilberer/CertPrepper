@@ -130,20 +130,37 @@ def seeded_order(request, rows):
     return rows
 
 
+MAX_ONLY = 10
+
+
+def only_filter(request, rows):
+    """`?only=3,7,12` keeps just those question numbers (at most 10), so a screen can load a few at a time."""
+    text = request.query_params.get("only")
+    if text is None:
+        return rows
+    parts = text.split(",")
+    if len(parts) > MAX_ONLY or not all(part.isascii() and part.isdigit() for part in parts):
+        raise ValidationError({"only": f"Send up to {MAX_ONLY} question numbers separated by commas."})
+    wanted = {int(part) for part in parts}
+    return [row for row in rows if row["number"] in wanted]
+
+
 class ExamQuestionList(APIView):
+    """`?numbers=1` adds `numbers`, the numbers of every match in list order, for screens that load the questions later."""
+
     def get(self, request, slug):
         exam = load_exam(slug)
-        envelope, page_rows = paginate(
+        rows = seeded_order(
             request,
-            seeded_order(
+            text_filter(
                 request,
-                text_filter(
-                    request,
-                    slug,
-                    filtered(request, slug, questions.scan(slug, retired=retired_mode(request), cached=True)),
-                ),
+                slug,
+                filtered(request, slug, questions.scan(slug, retired=retired_mode(request), cached=True)),
             ),
         )
+        envelope, page_rows = paginate(request, only_filter(request, rows))
+        if request.query_params.get("numbers") == "1":
+            envelope["numbers"] = [row["number"] for row in rows]
         found = exam_questions(exam, [row["number"] for row in page_rows], Permissions(request.user))
         return Response({**envelope, "results": list(found.values())})
 

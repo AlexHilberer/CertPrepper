@@ -84,3 +84,19 @@ class ScopeApiTests(StorageTestCase):
     def test_another_person_sees_their_own_scope(self):
         self.login(self.make_user("other"))
         self.assertEqual(self.listed("tag=net"), [])
+
+    def test_numbers_lists_every_match_whatever_the_page(self):
+        body = self.client.get("/api/exams/demo-100/questions/?page_size=1&numbers=1&tag=net&seed=5").json()
+        self.assertEqual(body["count"], 2)
+        self.assertEqual(sorted(body["numbers"]), [1, 2])
+        self.assertEqual(len(body["results"]), 1)
+        self.assertNotIn("numbers", self.client.get("/api/exams/demo-100/questions/?page_size=1").json())
+
+    def test_only_loads_just_those_questions_within_the_other_filters(self):
+        self.assertEqual(self.listed("only=3,7"), [3, 7])
+        self.assertEqual(self.listed("only=1,3&tag=net"), [1])
+        self.assertEqual(self.listed("only=99"), [])
+
+    def test_only_refuses_bad_or_too_many_numbers(self):
+        for value in ("a", "1,,2", "-1", ",".join(str(n) for n in range(1, 12))):
+            self.assertEqual(self.client.get(f"/api/exams/demo-100/questions/?only={value}").status_code, 400, value)
