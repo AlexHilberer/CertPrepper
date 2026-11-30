@@ -9,6 +9,7 @@ import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
+import Disclosure from './Disclosure.jsx';
 import ExamHistory from './ExamHistory.jsx';
 import HiddenQuestions from './HiddenQuestions.jsx';
 import KnowledgeBoxes from './KnowledgeBoxes.jsx';
@@ -29,16 +30,22 @@ export default function Statistics() {
   const { providerSlug, examSlug } = useParams();
   usePrimeOverview(examSlug, { size: 1, verifiedOnly: false, examVerifiedOnly: true });
   const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: true }), [examSlug]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openTag = searchParams.get('tag');
+  // The question texts load when a part that shows them is opened, not with the page.
+  const [wantsQuestions, setWantsQuestions] = useState(Boolean(openTag));
   const questions = useFetch(
-    () => loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false }),
-    [examSlug],
+    () =>
+      wantsQuestions
+        ? loadAllQuestions(examSlug, { includeHidden: true }, { verifiedOnly: false })
+        : Promise.resolve(null),
+    [examSlug, wantsQuestions],
   );
   const progress = useFetch(() => api.progress(examSlug, { size: 1, verifiedOnly: false }), [examSlug]);
   const { study, error, reload, renameTag, deleteTag, forQuestion, setHidden } = useStudy(examSlug);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const openTag = searchParams.get('tag');
   const [request, setRequest] = useState(null);
-  const hasData = exam.data && questions.data && progress.data && study;
+  const hasData = exam.data && progress.data && study;
+  const withQuestions = render => (questions.data ? render(questions.data) : <Status fetch={questions} />);
   const unrecorded = study ? MODE_NAMES.filter(([mode]) => !study.tracking[mode]).map(([, name]) => name) : [];
 
   useEffect(() => {
@@ -63,7 +70,6 @@ export default function Statistics() {
         Statistics{exam.data?.title ? `: ${exam.data.title}` : ''}
       </PageTitle>
       <Status fetch={exam} />
-      <Status fetch={questions} />
       <Status isLoading={!study && !error} error={null} />
       <Status fetch={progress} />
       {hasData && (
@@ -75,11 +81,26 @@ export default function Statistics() {
             </p>
           )}
           <ModeTiles study={study} onDelete={removeResults} />
-          <KnowledgeBoxes study={study} questionCount={questions.data.length - study.hidden.length} />
+          <KnowledgeBoxes study={study} questionCount={progress.data.total} />
           <PracticeProgress examSlug={examSlug} progress={progress} />
           <ExamHistory examSlug={examSlug} />
-          <QuestionTable questions={questions.data} study={study} onDelete={removeResults} />
-          <HiddenQuestions questions={questions.data} study={study} onRestore={number => setHidden(number, false)} />
+          <Disclosure icon="chart" title="Questions, weakest first" onOpen={() => setWantsQuestions(true)}>
+            {withQuestions(list => (
+              <QuestionTable questions={list} study={study} onDelete={removeResults} />
+            ))}
+          </Disclosure>
+          {study.hidden.length > 0 && (
+            <Disclosure
+              icon="eye-off"
+              title="Hidden questions"
+              summary={String(study.hidden.length)}
+              onOpen={() => setWantsQuestions(true)}
+            >
+              {withQuestions(list => (
+                <HiddenQuestions questions={list} study={study} onRestore={number => setHidden(number, false)} />
+              ))}
+            </Disclosure>
+          )}
           <MarkManager
             study={study}
             onRemove={(mode, label, count) =>
@@ -97,11 +118,15 @@ export default function Statistics() {
           <TagManager
             study={study}
             selected={openTag}
-            onOpen={name => setSearchParams({ tag: name })}
+            onOpen={name => {
+              setWantsQuestions(true);
+              setSearchParams({ tag: name });
+            }}
             onRename={renameTag}
             onDelete={deleteTag}
           />
-          {openTag && Object.hasOwn(study.tags, openTag) && (
+          {openTag && Object.hasOwn(study.tags, openTag) && !questions.data && <Status fetch={questions} />}
+          {openTag && Object.hasOwn(study.tags, openTag) && questions.data && (
             <TagQuestions
               key={openTag}
               name={openTag}

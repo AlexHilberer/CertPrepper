@@ -72,12 +72,21 @@
 .statistics-page { display: flex; flex-direction: column; gap: 16px; }
 .statistics-page > .stats-tiles { margin-bottom: 0; }
 
-.stats-count { position: relative; padding-right: 36px; }
-.stats-count-delete { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); vertical-align: middle; }
-.stats-count-delete:hover { background: var(--color-danger-soft); color: var(--color-danger); }
+.stats-count-cell { display: inline-flex; align-items: center; gap: 8px; }
+.stats-count-delete { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: var(--border); border-radius: 50%; background: var(--color-surface-2); color: var(--color-text); }
+.stats-count-delete:hover { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .stats-count-delete svg { width: 14px; height: 14px; }
 .stats-tile { padding: 14px 16px; }
 .stats-tile .panel-title { margin-bottom: 4px; font-size: 0.95rem; }
 .stats-tile .stats-percent { margin: 2px 0 6px; font-size: 1.15rem; }
 .stats-tile .stats-legend { margin: 6px 0; }
 @media (max-width: 640px) { .stats-count-delete { width: 36px; height: 36px; } }
+
+.disclosure-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.disclosure-head .panel-title { margin: 0; }
+.disclosure-summary { color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
+.disclosure-chevron { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--color-text-muted); border-bottom: 2px solid var(--color-text-muted); transform: rotate(-45deg); transition: transform 0.15s; }
+.disclosure-head[aria-expanded='true'] .disclosure-chevron { transform: rotate(45deg); }
+.disclosure-body { margin-top: 12px; }
+@media (max-width: 640px) { .disclosure-head { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .disclosure-chevron { transition: none; } }

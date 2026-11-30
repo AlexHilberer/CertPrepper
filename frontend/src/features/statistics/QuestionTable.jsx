@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../shared/ui/Icon.jsx';
-import SectionTitle from './SectionTitle.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
 import { MEMORY_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst } from './rows.js';
@@ -20,9 +19,8 @@ export default function QuestionTable({ questions, study, onDelete }) {
   useEffect(() => setPage(1), [memory, tagText]);
 
   return (
-    <section className="exam-panel" aria-label="Questions">
+    <>
       <div className="catalog-head">
-        <SectionTitle icon="chart">Questions, weakest first</SectionTitle>
         {all.length > 0 && (
           <button
             type="button"
@@ -97,25 +95,27 @@ export default function QuestionTable({ questions, study, onDelete }) {
                 </td>
                 {MODES.map(({ value, label }) => (
                   <td key={value} className="number stats-count" data-label={label}>
-                    {row.cells[value].join('/')}
-                    {row.cells[value].some(Boolean) && (
-                      <button
-                        type="button"
-                        className="stats-count-delete"
-                        aria-label={`Delete the ${label.toLowerCase()} results of question ${row.number}`}
-                        title={`Delete the ${label.toLowerCase()} results only`}
-                        onClick={() =>
-                          onDelete(
-                            `Delete the ${label.toLowerCase()} results of question ${row.number}?`,
-                            `Only its ${label.toLowerCase()} results are deleted. The other modes keep theirs and the memory box stays as it is, unless no results are left in any mode.`,
-                            'Delete',
-                            { number: row.number, mode: value },
-                          )
-                        }
-                      >
-                        <Icon name="close" />
-                      </button>
-                    )}
+                    <span className="stats-count-cell">
+                      {row.cells[value].join('/')}
+                      {row.cells[value].some(Boolean) && (
+                        <button
+                          type="button"
+                          className="stats-count-delete"
+                          aria-label={`Delete the ${label.toLowerCase()} results of question ${row.number}`}
+                          title={`Delete the ${label.toLowerCase()} results only`}
+                          onClick={() =>
+                            onDelete(
+                              `Delete the ${label.toLowerCase()} results of question ${row.number}?`,
+                              `Only its ${label.toLowerCase()} results are deleted. The other modes keep theirs and the memory box stays as it is, unless no results are left in any mode.`,
+                              'Delete',
+                              { number: row.number, mode: value },
+                            )
+                          }
+                        >
+                          <Icon name="close" />
+                        </button>
+                      )}
+                    </span>
                   </td>
                 ))}
                 <td data-label="Memory">
@@ -147,6 +147,6 @@ export default function QuestionTable({ questions, study, onDelete }) {
       )}
       <p className="hint">Counts are good/partial/wrong answers.</p>
       {pages > 1 && <Pagination page={Math.min(page, pages)} pageCount={pages} onChange={setPage} />}
-    </section>
+    </>
   );
 }
