@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.accounts.permissions import IsAppAdmin
-from exams.core.pagination import number_param
+from exams.core.pagination import clamped_size
 from exams.store import catalog, exports, flags, imports, questions
 from exams.store import users as user_store
 
@@ -159,10 +159,7 @@ class ActivityLog(APIView):
         wanted = [name for name in request.query_params.get("kind", ",".join(DEFAULT_KINDS)).split(",") if name]
         if not wanted or any(name not in KINDS for name in wanted):
             raise ValidationError({"kind": f"Use some of {list(KINDS)}."})
-        limit = number_param(request, "limit", 60)
-        if limit is None:
-            raise ValidationError({"limit": "Use a whole number."})
-        limit = min(max(limit, 1), MAX_LIMIT)
+        limit = clamped_size(request, "limit", 60, MAX_LIMIT, "Use a whole number.")
         feed = Feed()
         steps = {
             "added": feed.questions_added,

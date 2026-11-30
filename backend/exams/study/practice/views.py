@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from config.system_config import setting
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body, whole_number
-from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
+from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, clamped_size
 from exams.questions import scope
 from exams.questions.lookups import verified_rows
 from exams.questions.params import seeded
@@ -53,10 +53,7 @@ class ProgressAnswersView(APIView):
 
 
 def page_size(request, name="size"):
-    size = number_param(request, name, DEFAULT_SIZE)
-    if size is None:
-        raise ValidationError({name: "Send a whole number."})
-    return min(max(size, 1), MAX_SIZE)
+    return clamped_size(request, name, DEFAULT_SIZE, MAX_SIZE)
 
 
 def progress_payload(user, slug, size, verified_only, rows=None, seed_request=None):

@@ -4,7 +4,7 @@ from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode
 from exams.store.records import Study, now_iso
-from exams.store.tables import delete_row, get_record, save_record
+from exams.store.tables import delete_row, get_record
 
 STUDY = "study"
 
@@ -23,10 +23,6 @@ def modify_study(user_id, exam_slug, change):
     return modify_record(
         table(STUDY), user_id, exam_slug, Study, edit, create=lambda: Study(user=user_id, exam=exam_slug)
     )
-
-
-def save_study(study):
-    save_record(STUDY, study.user, study.exam, study)
 
 
 def delete_study(user_id, exam_slug):

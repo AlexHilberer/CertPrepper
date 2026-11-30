@@ -15,7 +15,6 @@ It is tooling on top of every layer, like `backup/` and `tests/`: commands may i
 | File         | What it does                                                                                         |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
 | `commands/`  | One file per command, listed under Interfaces.                                                       |
-| `reports.py` | `report_counts`: the shared "N changed, N already up to date, N skipped" line of the apply commands. |
 | `slugs.py`   | `exam_slugs(exam=None)`: the slug list a command works on; an unknown exam is a `CommandError`.      |
 
 ## How it works

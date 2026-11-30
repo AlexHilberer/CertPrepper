@@ -12,7 +12,6 @@ from exams.store.records import now_iso
 
 MODES = ("practice", "exam", "cards")
 GOOD, PARTIAL, WRONG = 0, 1, 2
-OUTCOMES = {"good": GOOD, "partial": PARTIAL, "wrong": WRONG}
 TOP_BOX = 5
 MAX_TAGS_PER_EXAM = setting("study", "max_tags_per_exam")
 MAX_TAGS_PER_QUESTION = setting("study", "max_tags_per_question")

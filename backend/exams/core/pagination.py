@@ -1,6 +1,6 @@
 from math import ceil
 
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.utils.urls import remove_query_param, replace_query_param
 
 from config.system_config import setting
@@ -14,6 +14,13 @@ def number_param(request, name, default):
         return int(request.query_params.get(name, default))
     except ValueError:
         return None
+
+
+def clamped_size(request, name, default, maximum, message="Send a whole number."):
+    size = number_param(request, name, default)
+    if size is None:
+        raise ValidationError({name: message})
+    return min(max(size, 1), maximum)
 
 
 def paginate(request, items):

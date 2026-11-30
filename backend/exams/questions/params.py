@@ -2,6 +2,8 @@ from random import Random
 
 from rest_framework.exceptions import ValidationError
 
+from exams.core.inputs import parse_int
+
 
 def choice(request, name, allowed, default):
     value = request.query_params.get(name, default)
@@ -15,8 +17,9 @@ def seeded(request, rows):
     seed = request.query_params.get("seed")
     if seed is None:
         return rows
-    if not seed.isdigit() or len(seed) > 12:
+    value = parse_int(seed)
+    if value is None or len(seed) > 12:
         raise ValidationError({"seed": "Send a whole number."})
     rows = list(rows)
-    Random(int(seed)).shuffle(rows)
+    Random(value).shuffle(rows)
     return rows

@@ -96,7 +96,7 @@ def text_filter(request, slug, rows):
     if not words:
         return rows
     digits = text.lstrip("#")
-    number = int(digits) if digits.isascii() and digits.isdigit() else None
+    number = parse_int(digits)
     stored = questions.search_texts(slug)
     indexed = {key: text for key, text in stored.items() if questions.is_complete(text)}
     kept = {
@@ -125,9 +125,9 @@ def only_filter(request, rows):
     if text is None:
         return rows
     parts = text.split(",")
-    if len(parts) > MAX_ONLY or not all(part.isascii() and part.isdigit() for part in parts):
+    wanted = {parse_int(part) for part in parts}
+    if len(parts) > MAX_ONLY or None in wanted:
         raise ValidationError({"only": f"Send up to {MAX_ONLY} question numbers separated by commas."})
-    wanted = {int(part) for part in parts}
     return [row for row in rows if row["number"] in wanted]
 
 

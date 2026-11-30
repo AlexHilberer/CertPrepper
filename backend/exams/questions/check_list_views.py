@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exams.accounts.permissions import Permissions, require_admin
-from exams.core.inputs import body
+from exams.core.inputs import body, parse_int
 from exams.questions import verification
 from exams.questions.browse import MAX_SELECTED
 from exams.questions.lookups import maintained_by_slug
@@ -22,8 +22,9 @@ def split_ids(ids, exams):
     found = {}
     for question_id in ids:
         slug, _, number = str(question_id).rpartition(".")
-        if slug in exams and number.isascii() and number.isdigit():
-            found.setdefault(slug, set()).add(int(number))
+        value = parse_int(number)
+        if slug in exams and value is not None:
+            found.setdefault(slug, set()).add(value)
     return {slug: sorted(numbers) for slug, numbers in found.items()}
 
 

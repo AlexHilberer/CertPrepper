@@ -1,20 +1,19 @@
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from exams.accounts.permissions import Permissions, require_admin, require_maintainer
+from exams.catalog.lookups import load_exam
 from exams.core.inputs import body, is_whole
 from exams.questions import verification
 from exams.questions.lookups import load_question, maintained_question
-from exams.store import catalog, checks, questions
+from exams.store import checks, questions
 
 FINDINGS = ("outdated", "answer_differs", "ambiguous")
 
 
 def exam_for(slug, permissions):
-    exam = catalog.get_exam(slug)
-    if exam is None:
-        raise NotFound("Exam not found.")
+    exam = load_exam(slug)
     require_maintainer(permissions, exam.slug, "Only maintainers of this exam can run checks.")
     return exam
 

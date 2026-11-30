@@ -3,7 +3,6 @@ from rest_framework.response import Response
 
 from exams.accounts.permissions import Permissions, require_maintainer
 from exams.core.inputs import parse_int
-from exams.questions.problems import problems_of
 from exams.questions.serializers import question_data
 from exams.store import catalog, questions
 from exams.store import panels as panel_store
@@ -121,13 +120,3 @@ def cards_of(rows, exams, permissions, build):
         if (question := full.get((row["exam"], row["number"]))) is not None
     )
     return [card for card in cards if card is not None]
-
-
-def question_cards(page_rows, exams, permissions):
-    """The full questions behind one page of light rows, with their exam and open problems."""
-    return cards_of(
-        page_rows,
-        exams,
-        permissions,
-        lambda row, question, data: {**data, **exam_ref(exams[row["exam"]]), "problems": problems_of(row)},
-    )

@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from config.system_config import setting
 from exams.accounts.permissions import IsAppAdmin
-from exams.core.pagination import number_param
+from exams.core.pagination import clamped_size
 from exams.core.text import plain_text
 from exams.store import catalog, questions
 from exams.store import study as study_store
@@ -38,10 +38,7 @@ class HiddenQuestions(APIView):
         slug = request.query_params.get("exam") or None
         if slug and slug not in exams:
             raise ValidationError({"exam": "No such exam."})
-        limit = number_param(request, "limit", 50)
-        if limit is None:
-            raise ValidationError({"limit": "Use a whole number."})
-        limit = min(max(limit, 1), MAX_LIMIT)
+        limit = clamped_size(request, "limit", 50, MAX_LIMIT, "Use a whole number.")
         found = {key: people for key, people in collect(slug).items() if key[0] in exams}
         ranked = sorted(found, key=lambda key: (len(found[key]), max(when for _, when in found[key])), reverse=True)
         shown = ranked[:limit]
