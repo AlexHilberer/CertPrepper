@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { api, AUTH_EXPIRED_EVENT } from '../lib/api.js';
 import { pause, pollUntil, WAKE_RETRY_MS, WAKE_TIMEOUT_MS } from '../lib/polling.js';
-import { readEdgeSignIn, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
+import { loginUrlBack, mayRelogin, readEdgeSignIn, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
 import { rememberedMode } from './rememberedMode.js';
 import { startSession } from './sessionStart.js';
 
@@ -15,6 +15,15 @@ export function AuthProvider({ children }) {
   const [edge, setEdge] = useState('checking');
   const userId = user?.id;
   const preloadedFor = useRef(undefined);
+  const mode = useRef(undefined);
+  mode.current = authMode;
+
+  // Static Web Apps' sign-in lapses after some hours; going through it again returns here without a prompt while Entra's session lives.
+  function signInAgain() {
+    if (mode.current !== 'azure' || !mayRelogin(globalThis.sessionStorage)) return false;
+    window.location.assign(loginUrlBack(window.location.pathname + window.location.search));
+    return true;
+  }
 
   useEffect(() => {
     let isCancelled = false;
@@ -65,13 +74,24 @@ export function AuthProvider({ children }) {
       setAuthMode(null);
       setUser(null);
     });
-    const expire = () => setUser(null);
+    const expire = () => signInAgain() || setUser(null);
     window.addEventListener(AUTH_EXPIRED_EVENT, expire);
     return () => {
       isCancelled = true;
       window.removeEventListener(AUTH_EXPIRED_EVENT, expire);
     };
   }, [attempt]);
+
+  // Coming back to the tab after a long break: if the platform no longer knows the person, sign in before they act.
+  useEffect(() => {
+    if (userId === undefined) return undefined;
+    async function check() {
+      if (document.visibilityState !== 'visible') return;
+      if (mode.current === 'azure' && (await readEdgeSignIn()).state === 'signed-out') signInAgain() || setUser(null);
+    }
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [userId]);
 
   useEffect(() => {
     if (userId !== undefined && preloadedFor.current === userId) {

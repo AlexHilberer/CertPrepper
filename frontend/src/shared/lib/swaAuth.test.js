@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameFromPrincipal, readEdgeSignIn } from './swaAuth.js';
+import { loginUrlBack, mayRelogin, nameFromPrincipal, readEdgeSignIn } from './swaAuth.js';
 
 describe('nameFromPrincipal', () => {
   it('reads the name claim', () => {
@@ -50,5 +50,43 @@ describe('readEdgeSignIn', () => {
     const hangs = (_path, { signal }) =>
       new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
     expect(await readEdgeSignIn(hangs, 5)).toEqual({ state: 'unknown', name: '' });
+  });
+});
+
+describe('loginUrlBack', () => {
+  it('returns to the page the person was on', () => {
+    expect(loginUrlBack('/microsoft/ai-500/questions?page=2&random=5')).toBe(
+      '/.auth/login/aad?post_login_redirect_uri=%2Fmicrosoft%2Fai-500%2Fquestions%3Fpage%3D2%26random%3D5',
+    );
+  });
+});
+
+describe('mayRelogin', () => {
+  const memory = () => {
+    const data = new Map();
+    return {
+      getItem: key => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+      removeItem: key => data.delete(key),
+    };
+  };
+
+  it('allows one sign-in per two minutes', () => {
+    const storage = memory();
+    expect(mayRelogin(storage, 1_000_000)).toBe(true);
+    expect(mayRelogin(storage, 1_060_000)).toBe(false);
+    expect(mayRelogin(storage, 1_000_000 + 121_000)).toBe(true);
+  });
+
+  it('allows it when storage is unusable', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(mayRelogin(broken)).toBe(true);
   });
 });

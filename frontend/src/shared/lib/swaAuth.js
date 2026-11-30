@@ -1,4 +1,21 @@
+import { safeStorage } from './storage.js';
+
 export const SWA_LOGIN_URL = '/.auth/login/aad?post_login_redirect_uri=/';
+/** The sign-in that returns to `path`; Entra's own session answers it without a prompt while it is still alive. */
+export const loginUrlBack = path => `/.auth/login/aad?post_login_redirect_uri=${encodeURIComponent(path)}`;
+
+const RELOGIN_KEY = 'certprepper-relogin-at';
+const RELOGIN_GAP_MS = 2 * 60 * 1000;
+
+/** True at most once per two minutes (remembered for the tab), so a sign-in that does not hold cannot loop. */
+export function mayRelogin(storage, now = Date.now()) {
+  const store = safeStorage(storage);
+  const last = Number(store.get(RELOGIN_KEY));
+  if (last && now - last < RELOGIN_GAP_MS) return false;
+  store.set(RELOGIN_KEY, String(now));
+  return true;
+}
+
 export const SWA_LOGOUT_URL = '/.auth/logout?post_logout_redirect_uri=/';
 
 /** The person's name from Static Web Apps' `/.auth/me` answer (the API only receives their email). */
