@@ -25,7 +25,7 @@ It is tooling on top of every layer, like [`management/`](../management/README.m
 | `fixtures/` | The fixture bank as an upload package: `providers.json` and `microsoft/demo-100/exam.json` (v2). |
 | `imports/` | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the package upload command. |
 | `media/` | Uploads, crop records and file streaming. |
-| `pdf_samples.py` | `make_pdf`: builds tiny valid PDFs (text pages and blank pages that poppler reads as scans) for the PDF import tests. |
+| `pdf_samples.py` | `make_pdf` (tiny valid PDFs: text pages and blank pages that poppler reads as scans) and `item` (a model-extracted PDF item) for the PDF import tests. |
 | `study/` | Study record, exam composition, progress and attempts, one folder per mode. |
 | `questions/` | Question endpoints, validation, flags, problems, trash, panels, question edits, the public format. |
 | `store/` | Concurrency (ETags), import records, table scans, search index. |
@@ -44,7 +44,7 @@ flowchart LR
 ```
 
 - **Isolation.** `StorageTestCase.setUp` overrides `STORAGE_PREFIX` with a random value and `AUTH_MODE` with `local`, creates the storage and registers a cleanup that deletes every table, container and queue. Tests never share state and can run in parallel. `extra_settings` on a subclass adds more overrides.
-- **Helpers.** `make_user`, `make_staff` (a maintainer, a reader and an admin of an exam), `login` and `as_user` (a signed-cookie session), `add_exam`, `add_question`, `change_question`, `area_id`, `start_import` (queues a zip job) and `import_fixtures` keep the tests short. `import_fixtures` loads the fixture package with `upload_packages --inline --auto-approve` as a temporary admin, then clears creator and verifier of questions 1 to 3, gives question 2 no area and question 3 a picture-only answer. `support.py` also offers `example_zip`, `make_zip`, `EXAMPLE`, `AREAS`, `PNG`, `JPEG`, `json_post`, `json_patch` and `http_error`.
+- **Helpers.** `make_user`, `make_staff` (a maintainer, a reader and an admin of an exam), `login` and `as_user` (a signed-cookie session), `add_exam`, `add_question`, `change_question`, `area_id`, `start_import` (queues a zip job) and `import_fixtures` keep the tests short. `import_fixtures` loads the fixture package with `upload_packages --inline --auto-approve` as a temporary admin, then clears creator and verifier of questions 1 to 3, gives question 2 no area and question 3 a picture-only answer. `support.py` also offers `example_zip`, `make_zip`, `EXAMPLE`, `AREAS`, `PNG`, `JPEG`, `json_post`, `json_patch`, `http_error`, `response` (a mocked HTTP response) and `choice_question`.
 - **Fake models.** With `FOUNDRY_ENDPOINT=fake`, `llm.chat` calls a handler the test sets and embeddings use a local word-based embedder.
 - **Storage clients.** `store/clients.py` caches one storage client per service and account, so parallel runs reuse connections.
 - **Architecture tests** (`architecture/test_layers.py`): every top-level module or package of `exams/` must belong to an area or be tooling; an area may import only from an area with a lower number (`core` 0, `store` 1, `ai` and `accounts` 2, `catalog` 3, `questions` 4, `practice`, `imports`, `exports` and `admin_api` 5, `assistants` 6, `media` 7) and only with absolute imports; `core` and `store` import nothing above themselves; and `backend/mcp_server` may import only `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `practice` and `assistants`.

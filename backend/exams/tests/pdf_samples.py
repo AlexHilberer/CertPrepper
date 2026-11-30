@@ -25,3 +25,26 @@ def make_pdf(pages):
     out += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode()
     out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
     return out
+
+
+def item(kind="question", number=None, stem="", completeness="complete", **fields):
+    base = {
+        "kind": kind,
+        "number": number,
+        "title": "",
+        "case_study": "",
+        "boilerplate": "",
+        "stem": stem,
+        "options": [],
+        "answer_site": "",
+        "answer_community": "",
+        "community_share": None,
+        "explanation": "",
+        "topic": "",
+        "question_type": "multiple_choice",
+        "completeness": completeness,
+        "figures": [],
+        "confidence": 0.9,
+        "issues": [],
+    }
+    return {**base, **fields}

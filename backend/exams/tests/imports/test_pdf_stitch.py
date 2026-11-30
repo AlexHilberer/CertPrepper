@@ -1,29 +1,7 @@
 from django.test import SimpleTestCase
 
 from exams.imports.pdf.stitch import stitch
-
-
-def item(kind="question", number=None, stem="", completeness="complete", **fields):
-    base = {
-        "kind": kind,
-        "number": number,
-        "title": "",
-        "case_study": "",
-        "boilerplate": "",
-        "stem": stem,
-        "options": [],
-        "answer_site": "",
-        "answer_community": "",
-        "community_share": None,
-        "explanation": "",
-        "topic": "",
-        "question_type": "multiple_choice",
-        "completeness": completeness,
-        "figures": [],
-        "confidence": 0.9,
-        "issues": [],
-    }
-    return {**base, **fields}
+from exams.tests.pdf_samples import item
 
 
 def option(label):

@@ -1,22 +1,11 @@
-
 from django.test import override_settings
 
 from exams.imports.jobs import commit, processing
 from exams.imports.jobs.areas import merged_areas
 from exams.store import catalog, files, imports, questions
-from exams.tests.support import AREAS, StorageTestCase, document_zip
+from exams.tests.support import AREAS, StorageTestCase, choice_question, document_zip
 
 NEW_AREA = "Secure applications"
-
-
-def question(number, area):
-    return {
-        "type": "choice",
-        "area": area,
-        "text": f"Which service? ({number})",
-        "choices": [{"text": "one", "correct": True}, {"text": "two"}],
-        "explanation": "Because.",
-    }
 
 
 class MergedAreasTests(StorageTestCase):
@@ -43,11 +32,17 @@ class ReplaceWithNewAreasTests(StorageTestCase):
         doc = {
             "format": "certprepper-questions/v2",
             "areas": [AREAS[0], NEW_AREA],
-            "questions": [question(1, AREAS[0]), question(2, NEW_AREA)],
+            "questions": [choice_question(1, AREAS[0]), choice_question(2, NEW_AREA)],
         }
         imports.create_job(
             imports.ImportJob(
-                id="j1", user="boss", kind="zip", exam="dp-700", mode="replace", status="processing", stage=processing.WAITING
+                id="j1",
+                user="boss",
+                kind="zip",
+                exam="dp-700",
+                mode="replace",
+                status="processing",
+                stage=processing.WAITING,
             )
         )
         files.put("imports", processing.source_name("j1"), document_zip(doc), "application/zip")
@@ -65,7 +60,9 @@ class ReplaceWithNewAreasTests(StorageTestCase):
         exam = catalog.get_exam("dp-700")
         self.assertEqual([area["name"] for area in exam.areas], [AREAS[0], NEW_AREA])
         self.assertEqual(len(questions.scan("dp-700")), 2)
-        self.assertEqual(sorted(row["area_id"] for row in questions.scan("dp-700")), sorted(a["id"] for a in exam.areas))
+        self.assertEqual(
+            sorted(row["area_id"] for row in questions.scan("dp-700")), sorted(a["id"] for a in exam.areas)
+        )
 
 
 @override_settings(FOUNDRY_ENDPOINT="fake")
@@ -76,10 +73,18 @@ class ReplaceThatAddsNothingTests(StorageTestCase):
         self.make_user("boss", "admin")
         imports.create_job(
             imports.ImportJob(
-                id="j2", user="boss", kind="zip", exam="dp-700", mode="replace", status="review", stage=processing.WAITING
+                id="j2",
+                user="boss",
+                kind="zip",
+                exam="dp-700",
+                mode="replace",
+                status="review",
+                stage=processing.WAITING,
             )
         )
-        imports.save_items([imports.ImportItem(job="j2", index=0, data={"type": "choice", "text": ""}, decision="accepted")])
+        imports.save_items(
+            [imports.ImportItem(job="j2", index=0, data={"type": "choice", "text": ""}, decision="accepted")]
+        )
         before = catalog.get_exam("dp-700").version
         commit.commit("j2", self.make_user("boss2", "admin"))
         exam = catalog.get_exam("dp-700")

@@ -10,34 +10,11 @@ from exams.questions.model_shapes import CONVERT_SCHEMA
 from exams.questions.schema.strict import to_strict
 from exams.store import files, imports
 from exams.store.images import crop_source_of
-from exams.tests.pdf_samples import make_pdf
+from exams.tests.pdf_samples import item, make_pdf
 from exams.tests.support import StorageTestCase
 
 AREAS = ["Implement and manage an analytics solution", "Ingest and transform data"]
 PAGE_TEXT = "Question text of this page of the practice exam dump with enough words to count as a text layer " * 3
-
-
-def item(kind="question", number=None, stem="", **fields):
-    base = {
-        "kind": kind,
-        "number": number,
-        "title": "",
-        "case_study": "",
-        "boilerplate": "",
-        "stem": stem,
-        "options": [],
-        "answer_site": "",
-        "answer_community": "",
-        "community_share": None,
-        "explanation": "",
-        "topic": "",
-        "question_type": "multiple_choice",
-        "completeness": "complete",
-        "figures": [],
-        "confidence": 0.9,
-        "issues": [],
-    }
-    return {**base, **fields}
 
 
 def options(*texts):

@@ -5,18 +5,12 @@ from unittest import mock
 from django.test import SimpleTestCase, override_settings
 
 from exams.ai.foundry import EmbeddingUnavailable, embed_texts
-from exams.tests.support import http_error
+from exams.tests.support import http_error, response
 
 
 def answer(count, offset=0, shuffle=False):
     data = [{"index": index, "embedding": [float(offset + index), 1.0]} for index in range(count)]
     return json.dumps({"data": data[::-1] if shuffle else data}).encode()
-
-
-def response(payload):
-    handle = mock.MagicMock()
-    handle.__enter__.return_value.read.return_value = payload
-    return handle
 
 
 @override_settings(

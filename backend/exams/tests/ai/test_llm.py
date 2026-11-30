@@ -4,7 +4,7 @@ from unittest import mock
 from django.test import SimpleTestCase, override_settings
 
 from exams.ai import llm
-from exams.tests.support import http_error
+from exams.tests.support import http_error, response
 
 SCHEMA = {
     "type": "object",
@@ -21,12 +21,6 @@ def answer(content, finish="stop", prompt=10, completion=5):
             "usage": {"prompt_tokens": prompt, "completion_tokens": completion},
         }
     ).encode()
-
-
-def response(body):
-    handle = mock.MagicMock()
-    handle.__enter__.return_value.read.return_value = body
-    return handle
 
 
 @override_settings(

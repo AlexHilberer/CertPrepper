@@ -6,17 +6,7 @@ from django.test import override_settings
 from exams.ai import llm
 from exams.imports.jobs import auto_approve, commit, processing
 from exams.store import files, imports, questions
-from exams.tests.support import AREAS, StorageTestCase, document_zip
-
-
-def question(number, text="Which service?"):
-    return {
-        "type": "choice",
-        "area": AREAS[0],
-        "text": f"{text} ({number})",
-        "choices": [{"text": "one", "correct": True}, {"text": "two"}],
-        "explanation": "Because.",
-    }
+from exams.tests.support import AREAS, StorageTestCase, choice_question, document_zip
 
 
 def fake(system, parts, schema):
@@ -42,7 +32,7 @@ class CompletenessTests(StorageTestCase):
         doc = {
             "format": "certprepper-questions/v2",
             "areas": AREAS,
-            "questions": [question(n, t) for n, t in enumerate(texts, 1)],
+            "questions": [choice_question(n, text=t) for n, t in enumerate(texts, 1)],
         }
         imports.create_job(
             imports.ImportJob(
@@ -74,7 +64,7 @@ class CompletenessTests(StorageTestCase):
         def broken(system, parts, schema):
             raise llm.LlmError("down")
 
-        doc = {"format": "certprepper-questions/v2", "areas": AREAS, "questions": [question(1)]}
+        doc = {"format": "certprepper-questions/v2", "areas": AREAS, "questions": [choice_question(1)]}
         imports.create_job(
             imports.ImportJob(
                 id="j1", user="ann", kind="zip", exam="dp-700", status="processing", stage=processing.WAITING
@@ -138,7 +128,10 @@ class DescribeTests(StorageTestCase):
         text = completeness.describe(
             {
                 "stem": "Case study. " * 600 + "Which service?",
-                "payload": {"choices": [{"label": "A", "text": "Blob"}, {"label": "B", "text": "Queue"}], "answers": ["B"]},
+                "payload": {
+                    "choices": [{"label": "A", "text": "Blob"}, {"label": "B", "text": "Queue"}],
+                    "answers": ["B"],
+                },
             }
         )
         self.assertIn("Which service?", text)
@@ -148,4 +141,3 @@ class DescribeTests(StorageTestCase):
         from exams.imports.jobs import completeness
 
         self.assertIn("Which service?", completeness.describe({"stem": "Which service?", "payload": {}}))
-

@@ -4,6 +4,7 @@ import urllib.error
 import zipfile
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 from uuid import uuid4
 
 from django.conf import settings
@@ -83,6 +84,22 @@ def json_patch(client, url, data):
 def http_error(code, retry_after=None, headers=None, body=b"bad"):
     headers = {**({"Retry-After": retry_after} if retry_after else {}), **(headers or {})}
     return urllib.error.HTTPError("https://x", code, "err", headers, io.BytesIO(body))
+
+
+def response(body):
+    handle = mock.MagicMock()
+    handle.__enter__.return_value.read.return_value = body
+    return handle
+
+
+def choice_question(number, area=AREAS[0], text="Which service?"):
+    return {
+        "type": "choice",
+        "area": area,
+        "text": f"{text} ({number})",
+        "choices": [{"text": "one", "correct": True}, {"text": "two"}],
+        "explanation": "Because.",
+    }
 
 
 def delete_storage():
