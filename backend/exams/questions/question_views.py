@@ -1,5 +1,3 @@
-from random import Random
-
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,7 +17,7 @@ from exams.questions.lookups import (
     question_response,
     verified_rows,
 )
-from exams.questions.params import choice
+from exams.questions.params import choice, seeded
 from exams.questions.problems import accepted_ids, problems_of, question_row
 from exams.questions.question_validation import validate_submission
 from exams.questions.retirement import MAX_REASON, set_deleted, set_retired
@@ -118,18 +116,6 @@ def matches(text, words):
     return text is not None and all(word in text for word in words)
 
 
-def seeded_order(request, rows):
-    """`?seed=<n>` puts the questions in a random order that stays the same for that seed, so paging works."""
-    seed = request.query_params.get("seed")
-    if seed is None:
-        return rows
-    if not seed.isdigit() or len(seed) > 12:
-        raise ValidationError({"seed": "Send a whole number."})
-    rows = list(rows)
-    Random(int(seed)).shuffle(rows)
-    return rows
-
-
 MAX_ONLY = 10
 
 
@@ -150,7 +136,7 @@ class ExamQuestionList(APIView):
 
     def get(self, request, slug):
         exam = load_exam(slug)
-        rows = seeded_order(
+        rows = seeded(
             request,
             text_filter(
                 request,

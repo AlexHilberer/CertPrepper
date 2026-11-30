@@ -78,7 +78,11 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
               ? `${data.answered} of ${data.total} questions checked`
               : 'Work through the questions at your own pace, with solutions on request.'
           }
-          to={hasProgress ? continueUrl(`${examUrl}/questions`, data) : modeUrl(examUrl, 'practice')}
+          to={
+            hasProgress
+              ? continueUrl(`${examUrl}/questions`, data, user.preferences.random_practice)
+              : modeUrl(examUrl, 'practice')
+          }
           action={hasProgress ? 'Continue practicing' : 'Start practicing'}
           secondary={
             hasProgress && (

@@ -14,7 +14,7 @@ PARTS = ("exam", "progress", "study", "attempts")
 class ExamOverviewView(APIView):
     """What a page about one exam needs in one round trip: the exam, the person's practice progress, study record and attempts.
 
-    `parts` (comma separated, default all) limits the answer; `size` and `verified_only` narrow the practice
+    `parts` (comma separated, default all) limits the answer; `size`, `verified_only` and `seed` (the random order) narrow the practice
     progress, `exam_verified_only` the counts of the exam.
     """
 
@@ -26,7 +26,7 @@ class ExamOverviewView(APIView):
         rows = questions.scan(slug, cached=True) if {"exam", "progress"} <= set(wanted) else None
         makers = {
             "exam": lambda: exam_payload(request.user, slug, flag("exam_verified_only") == "1", rows),
-            "progress": lambda: progress_payload(request.user, slug, size, flag("verified_only") == "1", rows),
+            "progress": lambda: progress_payload(request.user, slug, size, flag("verified_only") == "1", rows, request),
             "study": lambda: study_payload(request.user, slug),
             "attempts": lambda: attempts_payload(request.user, slug),
         }

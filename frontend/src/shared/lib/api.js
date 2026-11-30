@@ -75,17 +75,18 @@ function request(path, options) {
 
 const examPath = (examSlug, { verifiedOnly = false } = {}) =>
   `/api/exams/${examSlug}/${queryString({ verified_only: verifiedOnly && 1 })}`;
-const progressPath = (examSlug, { size, verifiedOnly }) =>
-  `/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1 })}`;
+const progressPath = (examSlug, { size, verifiedOnly, seed }) =>
+  `/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1, seed })}`;
 
 const overviewsInFlight = new Map();
 const OVERVIEW_PARTS = ['exam', 'progress', 'study', 'attempts'];
 
 /** One request for what a page about an exam reads (exam, progress, study, attempts); the single reads that follow take their answer from it. */
-function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false, parts = OVERVIEW_PARTS } = {}) {
+function examOverview(examSlug, { size, verifiedOnly, seed, examVerifiedOnly = false, parts = OVERVIEW_PARTS } = {}) {
   const path = `/api/exams/${examSlug}/overview/${queryString({
     size,
     verified_only: verifiedOnly && 1,
+    seed,
     exam_verified_only: examVerifiedOnly && 1,
     parts: parts.length < OVERVIEW_PARTS.length && parts.join(','),
   })}`;
@@ -97,7 +98,7 @@ function examOverview(examSlug, { size, verifiedOnly, examVerifiedOnly = false, 
   const part = name => loading.then(data => data[name]);
   const paths = {
     exam: examPath(examSlug, { verifiedOnly: examVerifiedOnly }),
-    progress: progressPath(examSlug, { size, verifiedOnly }),
+    progress: progressPath(examSlug, { size, verifiedOnly, seed }),
     study: `/api/exams/${examSlug}/study/`,
     attempts: `/api/exams/${examSlug}/attempts/`,
   };

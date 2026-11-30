@@ -56,6 +56,22 @@ class ProgressTests(StorageTestCase):
         self.record(4)
         self.assertEqual(self.get("?size=2")["resume_number"], 6)
 
+    def test_continue_follows_the_random_order_of_the_seed(self):
+        order = [
+            item["number"]
+            for item in self.client.get("/api/exams/demo-100/questions/?page_size=50&seed=42&verified_only=1").json()[
+                "results"
+            ]
+        ]
+        self.assertNotEqual(order, sorted(order))
+        for number in order[:3]:
+            self.record(number)
+        body = self.get("?size=2&seed=42&verified_only=1")
+        self.assertEqual((body["resume_number"], body["resume_page"]), (order[3], 2))
+        overview = self.client.get("/api/exams/demo-100/overview/?parts=progress&size=2&seed=42&verified_only=1").json()
+        self.assertEqual(overview["progress"]["resume_number"], order[3])
+        self.assertEqual(self.client.get("/api/exams/demo-100/progress/?seed=x").status_code, 400)
+
     def test_continue_goes_back_to_a_question_that_was_skipped(self):
         self.record(4)
         body = self.get("?size=2")

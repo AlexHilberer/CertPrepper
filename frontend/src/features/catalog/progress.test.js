@@ -9,4 +9,10 @@ describe('continueUrl', () => {
   it('leaves focus out when everything is answered', () => {
     expect(continueUrl('/a/b/questions', { resume_page: 1, resume_number: null })).toBe('/a/b/questions?page=1');
   });
+
+  it('keeps the random order the position was counted in', () => {
+    expect(continueUrl('/a/b/questions', { resume_page: 3, resume_number: 9 }, '795578843')).toBe(
+      '/a/b/questions?page=3&random=795578843&focus=9',
+    );
+  });
 });

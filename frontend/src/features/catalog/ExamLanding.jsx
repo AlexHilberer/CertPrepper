@@ -43,14 +43,16 @@ export default function ExamLanding() {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const { preferences } = user;
-  usePrimeOverview(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only });
+  const order = {
+    size: preferences.page_size,
+    verifiedOnly: preferences.verified_only,
+    seed: preferences.random_practice,
+  };
+  usePrimeOverview(examSlug, order);
   const examFetch = useFetch(() => api.exam(examSlug), [examSlug]);
   const exam = examFetch.data;
   const questionsUrl = `/${providerSlug}/${examSlug}/questions`;
-  const progress = useFetch(
-    () => api.progress(examSlug, { size: preferences.page_size, verifiedOnly: preferences.verified_only }),
-    [examSlug],
-  );
+  const progress = useFetch(() => api.progress(examSlug, order), [examSlug]);
 
   return (
     <>

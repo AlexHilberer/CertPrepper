@@ -11,6 +11,7 @@ from exams.core.inputs import body, whole_number
 from exams.core.pagination import DEFAULT_SIZE, MAX_SIZE, number_param
 from exams.questions import scope
 from exams.questions.lookups import verified_rows
+from exams.questions.params import seeded
 from exams.store import progress as progress_store
 from exams.store import questions
 from exams.store import study as study_store
@@ -58,14 +59,15 @@ def page_size(request, name="size"):
     return min(max(size, 1), MAX_SIZE)
 
 
-def progress_payload(user, slug, size, verified_only, rows=None):
-    """How far the person is through the practice list; `rows` are the exam's scanned questions when known."""
+def progress_payload(user, slug, size, verified_only, rows=None, seed_request=None):
+    """How far the person is through the practice list, in the order of `?seed=` on `seed_request` (the random order the runner shows); `rows` are the exam's scanned questions when known."""
     saved = progress_store.get_progress(user.id, slug)
     rows = scope.without_hidden(
         questions.scan(slug, cached=True) if rows is None else rows, study_store.get_study(user.id, slug)
     )
     if verified_only:
         rows = verified_rows(rows)
+    rows = rows if seed_request is None else seeded(seed_request, rows)
     numbers = [row["number"] for row in rows]
     results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
     unanswered = first_unanswered(numbers, saved.results)
@@ -84,7 +86,11 @@ class ProgressView(APIView):
     def get(self, request, slug):
         load_exam(slug)
         size = page_size(request)
-        return Response(progress_payload(request.user, slug, size, request.query_params.get("verified_only") == "1"))
+        return Response(
+            progress_payload(
+                request.user, slug, size, request.query_params.get("verified_only") == "1", seed_request=request
+            )
+        )
 
     def put(self, request, slug):
         load_exam(slug)
