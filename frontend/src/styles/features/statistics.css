@@ -44,6 +44,9 @@
   .stats-table td[data-label]::before { content: attr(data-label) ': '; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
   .stats-table td.stats-count { display: inline-block; margin-right: 14px; }
   .stats-question { max-width: none; }
+  .data-table.stats-table { overflow-x: visible; }
+  .data-table.stats-table td { white-space: normal; }
+  .data-table.stats-table td.stats-count { white-space: nowrap; }
   .stats-table td.catalog-actions { display: flex; justify-content: flex-start; }
   .stats-table .card-action { min-height: 44px; padding: 0 12px; }
 }
