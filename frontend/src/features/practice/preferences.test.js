@@ -56,6 +56,12 @@ describe('runnerQuery', () => {
     );
     expect(query.toString()).toBe('page=1&size=10&verified=1&retired=only');
   });
+
+  it('keeps the question to focus on when it is given', () => {
+    const base = { page: 2, size: 10, filters: { area: [] }, verifiedOnly: false, retired: 'hide' };
+    expect(runnerQuery({ ...base, focus: 21 }, PREFERENCES).toString()).toBe('page=2&size=10&focus=21');
+    expect(runnerQuery(base, PREFERENCES).toString()).toBe('page=2&size=10');
+  });
 });
 
 describe('parseRetired', () => {

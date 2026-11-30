@@ -14,13 +14,14 @@ export function runnerSettings(searchParams, preferences) {
  * The runner URL for a settings change; values equal to the saved defaults are left out of the URL
  * where the defaults apply.
  */
-export function runnerQuery({ page, size, filters, verifiedOnly, retired, random, mix }, preferences) {
+export function runnerQuery({ page, size, filters, verifiedOnly, retired, random, mix, focus = null }, preferences) {
   const params = new URLSearchParams({ page, size });
   if (random) params.set('random', random);
   if (mix) params.set('mix', mix);
   for (const [key, values] of Object.entries(filters)) for (const value of values) params.append(key, value);
   if (verifiedOnly !== preferences.verified_only) params.set('verified', verifiedOnly ? '1' : '0');
   if (retired !== 'hide') params.set('retired', retired);
+  if (focus !== null) params.set('focus', focus);
   return params;
 }
 

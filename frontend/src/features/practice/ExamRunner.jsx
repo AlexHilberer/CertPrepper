@@ -60,7 +60,7 @@ export default function ExamRunner() {
     const wanted = {};
     if (preferences.random_practice && !random) wanted.random = preferences.random_practice;
     if (preferences.mix_practice && !mix) wanted.mix = preferences.mix_practice;
-    if (Object.keys(wanted).length > 0) goTo(wanted, { replace: true, scroll: false });
+    if (Object.keys(wanted).length > 0) goTo({ ...wanted, focus }, { replace: true, scroll: false });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random]);
   const questions = useFetch(
