@@ -223,7 +223,7 @@ export const api = {
   backupDownloadUrl: stamp => `/api/admin/backups/${encodeURIComponent(stamp)}/download/`,
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
   exam: (examSlug, options) => request(examPath(examSlug, options)),
-  questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '') =>
+  questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '', { numbers, only } = {}) =>
     request(
       `/api/exams/${examSlug}/questions/${queryString({
         page,
@@ -237,6 +237,8 @@ export const api = {
         include_hidden: filters.includeHidden && 1,
         retired: retired !== 'hide' && retired,
         seed,
+        numbers: numbers && 1,
+        only: only?.join(','),
       })}`,
     ),
   flagQuestion: (id, body) => request(`/api/questions/${id}/flags/`, { method: 'POST', body }),

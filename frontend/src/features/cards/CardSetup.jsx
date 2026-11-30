@@ -1,4 +1,4 @@
-import { api } from '../../shared/lib/api.js';
+import { loadNumbers } from '../../domain/study/questionPool.js';
 import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
@@ -13,10 +13,10 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
   const groups = filterGroups(exam, study);
   const filters = activeFilters(groups, selected);
   const matching = useFetch(
-    () => api.questions(exam.slug, 1, 1, filters, !includeUnverified),
+    () => loadNumbers(exam.slug, filters, { verifiedOnly: !includeUnverified }),
     [exam.slug, JSON.stringify(filters), includeUnverified],
   );
-  const count = matching.data?.count;
+  const count = matching.data?.length;
 
   return (
     <section className="exam-panel cards-setup">
@@ -28,18 +28,16 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
       )}
       {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
       <StudyOptions mode="cards" />
-      <Status fetch={matching} />
-      {count !== undefined && (
-        <p className="hint">
-          {count} {count === 1 ? 'card matches' : 'cards match'}
-        </p>
-      )}
+      <Status error={matching.error} />
+      <p className="hint">
+        {count === undefined ? '\u00a0' : `${count} ${count === 1 ? 'card matches' : 'cards match'}`}
+      </p>
       <Status isLoading={isLoading} />
       <button
         type="button"
         className="button button-primary"
-        disabled={!count || isLoading}
-        onClick={() => onStart(filters)}
+        disabled={!count || matching.isLoading || isLoading}
+        onClick={() => onStart(filters, matching.data)}
       >
         Start
       </button>

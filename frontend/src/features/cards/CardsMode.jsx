@@ -6,7 +6,7 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useFocusZone from '../../shared/hooks/useFocusZone.js';
 import useFetch from '../../shared/hooks/useFetch.js';
-import { loadAllQuestions } from '../../domain/study/loadQuestions.js';
+import { loadNumbers } from '../../domain/study/questionPool.js';
 import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -27,18 +27,18 @@ function CardsPage({ providerSlug, examSlug }) {
   const [saved] = useState(() => (searchParams.get('resume') ? cardsStore.load(user.id, examSlug) : null));
   const [selected, setSelected] = useState(() => saved?.selected ?? selectionFromParams(searchParams));
   const [phase, setPhase] = useState(saved ? 'loading' : 'setup');
-  const [questions, setQuestions] = useState([]);
+  const [numbers, setNumbers] = useState([]);
   const [counts, setCounts] = useState(null);
   const [loadError, setLoadError] = useState(null);
   useFocusZone(phase === 'running');
   const examUrl = `/${providerSlug}/${examSlug}`;
 
-  async function start(filters, resumed = null) {
+  async function start(filters, known = null, resumed = null) {
     setPhase('loading');
     setLoadError(null);
     try {
-      const loaded = await loadAllQuestions(examSlug, filters, { verifiedOnly: !includeUnverified });
-      setQuestions(loaded);
+      const loaded = known ?? (await loadNumbers(examSlug, filters, { verifiedOnly: !includeUnverified }));
+      setNumbers(loaded);
       if (loaded.length === 0) return setPhase('setup');
       if (!resumed) {
         cardsStore.save(user.id, examSlug, { selected: filters, number: null, answered: false, counts: EMPTY_COUNTS });
@@ -53,7 +53,7 @@ function CardsPage({ providerSlug, examSlug }) {
 
   // Coming back from editing a question continues the saved session.
   useEffect(() => {
-    if (saved) start(saved.selected, saved);
+    if (saved) start(saved.selected, null, saved);
   }, []);
 
   function remember(progress) {
@@ -97,7 +97,7 @@ function CardsPage({ providerSlug, examSlug }) {
           )}
           {phase === 'running' && (
             <CardSession
-              questions={questions}
+              numbers={numbers}
               studied={studied}
               examUrl={examUrl}
               examSlug={examSlug}
@@ -109,7 +109,7 @@ function CardsPage({ providerSlug, examSlug }) {
           {phase === 'summary' && (
             <Summary
               counts={counts}
-              numbers={questions.map(question => question.number)}
+              numbers={numbers}
               boxes={studied.study.boxes}
               isRemembered={studied.study.tracking.cards}
               examUrl={examUrl}
