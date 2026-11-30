@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -47,10 +47,6 @@ export default function Statistics() {
   const hasData = exam.data && progress.data && study;
   const withQuestions = render => (questions.data ? render(questions.data) : <Status fetch={questions} />);
   const unrecorded = study ? MODE_NAMES.filter(([mode]) => !study.tracking[mode]).map(([, name]) => name) : [];
-
-  useEffect(() => {
-    document.title = 'Statistics';
-  }, []);
 
   const removeResults = (title, message, confirmLabel, selection) =>
     setRequest({
