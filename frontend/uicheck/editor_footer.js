@@ -22,7 +22,9 @@ const covered = () => {
 const layout = () => {
   const footer = document.querySelector('.editor-footer');
   const box = footer.getBoundingClientRect();
+  // The chips row scrolls sideways on purpose, so only the buttons outside it must fit.
   const parts = [...footer.querySelectorAll('button, a')]
+    .filter(el => !el.closest('.editor-footer-chips'))
     .map(el => el.getBoundingClientRect())
     .filter(b => b.width > 0);
   const overlapping = parts.some((a, i) =>

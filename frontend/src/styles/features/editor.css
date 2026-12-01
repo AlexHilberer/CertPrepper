@@ -46,6 +46,11 @@
   .editor-footer .editor-footer-end .button .icon { display: none; }
 }
 
+@media (max-width: 360px) {
+  .editor-footer .editor-footer-end { gap: 3px; }
+  .editor-footer .editor-footer-end .button { padding: 0 5px; font-size: 0.78rem; }
+}
+
 .footer-chip { flex: none; padding: 6px 12px; border: var(--border); border-radius: var(--pill); background: var(--color-surface-2); color: var(--color-text); font: 500 0.78rem var(--font-mono); }
 
 .error-summary { position: relative; margin-top: 8px; }

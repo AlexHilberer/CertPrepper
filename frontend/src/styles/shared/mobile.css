@@ -29,6 +29,7 @@
   .runner-controls .toolbar .toolbar-export { margin-left: 0; }
   .runner-controls .toolbar .button, .practice-options > .button { width: 100%; justify-content: center; padding-inline: 10px; }
   .runner-controls .toolbar .field select { min-width: 0; max-width: 100%; }
+  .runner-controls .toolbar .button.settings-again { width: auto; }
 
   /* the practice settings open as a sheet above the bottom edge, never wider than the screen */
   .practice-options-panel {
