@@ -59,7 +59,7 @@ output "appinsights_connection_string" {
 
 
 output "backup_job_name" {
-  value = one(azurerm_container_app_job.backup[*].name)
+  value = try(azurerm_container_app_job.scheduled_manage["backup"].name, null)
 }
 
 output "backup_location" {
