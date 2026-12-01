@@ -86,7 +86,7 @@ export default function ExamMaintenance() {
       {kind !== 'areas' && (
         <div className="review-scope">
           <ExamPicker
-            exams={scope.mine}
+            exams={kind === 'cases' ? scope.mine.filter(item => item.has_panels) : scope.mine}
             exam={exam}
             onChange={setExam}
             emptyLabel={kind === 'cases' ? 'Choose an exam' : 'All exams'}

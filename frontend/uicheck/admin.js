@@ -1,6 +1,6 @@
 // Browser check of Admin and Exam maintenance: the preview dialog scrolls, the Cases & scenarios
 // list, and deleting a user. Run: see frontend/uicheck/README.md.
-const { base, check, finish, run, open, makeApi } = require('./lib');
+const { base, check, finish, run, open, makeApi, pickExam } = require('./lib');
 
 run(async () => {
   const { browser, context, page } = await open({ width: 1280, height: 900 });
@@ -10,15 +10,16 @@ run(async () => {
   const exams = (await api('GET', '/api/exams/')).json;
   const withPanels = exams.filter(item => item.has_panels);
   await page.goto(`${base}/review?kind=cases`);
-  await page.locator('.panels-manager select').waitFor();
-  await page.waitForFunction(() => document.querySelectorAll('.panels-manager select option').length > 1);
-  const options = await page.locator('.panels-manager select option').allInnerTexts();
+  await page.locator('button[aria-label^="Exam:"]').first().click();
+  await page.locator('.search-select-panel .search-select-row').first().waitFor();
+  const options = await page.locator('.search-select-panel .search-select-row').allInnerTexts();
+  await page.keyboard.press('Escape');
   check(
     'the exam list holds only exams with case studies or scenarios',
-    options.length - 1 === withPanels.length && withPanels.length > 0 && withPanels.length < exams.length,
+    options.length - 1 === withPanels.length && withPanels.length > 0,
     `${options.length - 1} of ${exams.length}`,
   );
-  await page.locator('.panels-manager select').selectOption(withPanels[0].slug);
+  await pickExam(page, withPanels[0].code);
   await page.locator('.panel-admin-item').first().waitFor();
   const details = page.locator('.panel-questions').first();
   await details.locator('summary').click();

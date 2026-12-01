@@ -115,4 +115,12 @@ async function overflow(page) {
 
 const fits = async page => (await overflow(page)).over <= 0;
 
-module.exports = { base, check, finish, run, login, open, makeApi, importJob, overflow, fits, until, sleep };
+/** Chooses an exam in the page's search select (the "Exam" picker of Exam maintenance) by a word of its label. */
+async function pickExam(page, text) {
+  await page.locator('button[aria-label^="Exam:"]').first().click();
+  const search = page.getByLabel('Search Exam');
+  if (await search.count()) await search.fill(text);
+  await page.locator('.search-select-panel .search-select-row', { hasText: text }).first().click();
+}
+
+module.exports = { base, check, finish, run, login, open, makeApi, importJob, overflow, fits, until, sleep, pickExam };

@@ -26,8 +26,8 @@ run(async () => {
     await page.click('.check-select-all input');
     const picked = await page.evaluate(() => ({
       boxes: document.querySelectorAll('.review-pick input:checked').length,
-      label: document.querySelector('.check-actions .button-primary').textContent.trim(),
-      disabled: document.querySelector('.check-actions .button-primary').disabled,
+      label: document.querySelector('.review-bulk .button-primary').textContent.trim(),
+      disabled: document.querySelector('.review-bulk .button-primary').disabled,
     }));
     check(
       `${width}px: select all picks the listed questions`,

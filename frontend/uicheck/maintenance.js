@@ -1,5 +1,5 @@
 // Browser check of the Questions tab in Exam maintenance (needs AUTH_MODE=local and TEST_USER_* from .env).
-const { base, check, finish, run, open, makeApi, until } = require('./lib');
+const { base, check, finish, run, open, makeApi, until, pickExam } = require('./lib');
 
 run(async () => {
   const { browser, context, page } = await open({ width: 1280, height: 1600 });
@@ -37,8 +37,7 @@ run(async () => {
       'a search over all exams needs 3 characters',
       await wait(() => page.getByText('Type at least 3 characters').isVisible()),
     );
-    await page.getByLabel('Search exams for questions').fill('az-900');
-    await page.locator('select').first().selectOption(slug);
+    await pickExam(page, 'AZ-900');
     await submit('ZYXWALPHA');
     check('searching a word finds exactly that question', await wait(only('zyxwalpha')));
     check('the search is in the address', page.url().includes('q=ZYXWALPHA'));
@@ -53,8 +52,7 @@ run(async () => {
     );
     await page.screenshot({ path: 'maintenance.png' });
     await page.goto(`${base}/review?kind=areas`);
-    await page.getByLabel('Search exams for areas').fill('az-900');
-    await page.locator('select').first().selectOption(slug);
+    await pickExam(page, 'AZ-900');
     await page.getByRole('button', { name: '+ Add area' }).click();
     await page
       .getByLabel(/^Area \d+ name$/)
