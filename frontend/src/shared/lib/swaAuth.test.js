@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loginUrlBack, mayRelogin, nameFromPrincipal, readEdgeSignIn } from './swaAuth.js';
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 describe('nameFromPrincipal', () => {
   it('reads the name claim', () => {
@@ -62,17 +63,8 @@ describe('loginUrlBack', () => {
 });
 
 describe('mayRelogin', () => {
-  const memory = () => {
-    const data = new Map();
-    return {
-      getItem: key => data.get(key) ?? null,
-      setItem: (key, value) => data.set(key, value),
-      removeItem: key => data.delete(key),
-    };
-  };
-
   it('allows one sign-in per two minutes', () => {
-    const storage = memory();
+    const storage = memoryStorage();
     expect(mayRelogin(storage, 1_000_000)).toBe(true);
     expect(mayRelogin(storage, 1_060_000)).toBe(false);
     expect(mayRelogin(storage, 1_000_000 + 121_000)).toBe(true);

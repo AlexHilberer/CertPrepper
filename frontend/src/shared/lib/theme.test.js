@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { choiceFrom, readChoice, resolveTheme, writeChoice } from './theme.js';
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 describe('theme', () => {
   it('reads a saved choice and falls back to auto for anything else', () => {
@@ -17,18 +18,8 @@ describe('theme', () => {
 });
 
 describe('saved choice', () => {
-  const store = () => {
-    const data = new Map();
-    return {
-      getItem: key => data.get(key) ?? null,
-      setItem: (key, value) => data.set(key, value),
-      removeItem: key => data.delete(key),
-      data,
-    };
-  };
-
   it('remembers dark and light and forgets the choice for auto', () => {
-    const storage = store();
+    const storage = memoryStorage();
     expect(readChoice(storage)).toBe('auto');
     writeChoice(storage, 'light');
     expect(readChoice(storage)).toBe('light');

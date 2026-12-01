@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { safeStorage } from './storage.js';
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 const blocked = () => {
   throw new Error('blocked');
@@ -7,12 +8,7 @@ const blocked = () => {
 
 describe('safeStorage', () => {
   it('reads, writes and removes like the storage it wraps', () => {
-    const data = new Map();
-    const storage = safeStorage({
-      getItem: key => data.get(key) ?? null,
-      setItem: (key, value) => data.set(key, value),
-      removeItem: key => data.delete(key),
-    });
+    const storage = safeStorage(memoryStorage());
     storage.set('a', '1');
     expect(storage.get('a')).toBe('1');
     storage.remove('a');

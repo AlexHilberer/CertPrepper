@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCardsStore } from './cardsStore.js';
-
-const memory = () => {
-  const data = new Map();
-  return {
-    getItem: key => data.get(key) ?? null,
-    setItem: (key, value) => data.set(key, value),
-    removeItem: key => data.delete(key),
-  };
-};
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 const SESSION = {
   selected: { tag: ['vnet'] },
@@ -19,7 +11,7 @@ const SESSION = {
 
 describe('cardsStore', () => {
   it('gives back what was saved, per person and exam, until it is cleared', () => {
-    const store = createCardsStore(memory());
+    const store = createCardsStore(memoryStorage());
     expect(store.load('u1', 'az-900')).toBeNull();
     store.save('u1', 'az-900', SESSION);
     expect(store.load('u1', 'az-900')).toEqual(SESSION);
@@ -30,7 +22,7 @@ describe('cardsStore', () => {
   });
 
   it('ignores damaged or foreign content', () => {
-    const storage = memory();
+    const storage = memoryStorage();
     const store = createCardsStore(storage);
     for (const text of ['not json', '{}', '{"selected":{},"counts":{"seen":-1}}', 'null', '[1]']) {
       storage.setItem('certprepper.cards.u1.az-900', text);

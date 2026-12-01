@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDraft } from '../../domain/question/draftConvert.js';
 import { validateDraft } from './draftValidate.js';
-
-function draft(overrides) {
-  return { ...emptyDraft(), areaId: '7', stem: 'What?', ...overrides };
-}
+import { draft } from '../../testing/draft.js';
 
 describe('validateDraft', () => {
   it('requires area, stem and a correct choice', () => {

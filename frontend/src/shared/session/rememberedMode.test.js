@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRememberedMode } from './rememberedMode.js';
-
-const memory = () => {
-  const data = new Map();
-  return {
-    getItem: key => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => data.set(key, String(value)),
-    removeItem: key => data.delete(key),
-  };
-};
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 describe('rememberedMode', () => {
   it('gives back what it was given', () => {
-    const remembered = createRememberedMode(memory());
+    const remembered = createRememberedMode(memoryStorage());
     expect(remembered.read()).toBeNull();
     remembered.write('azure');
     expect(remembered.read()).toBe('azure');
@@ -21,7 +13,7 @@ describe('rememberedMode', () => {
   });
 
   it('ignores a value that is not a sign-in method', () => {
-    const storage = memory();
+    const storage = memoryStorage();
     storage.setItem('certprepper-auth-mode', 'something else');
     expect(createRememberedMode(storage).read()).toBeNull();
     const remembered = createRememberedMode(storage);

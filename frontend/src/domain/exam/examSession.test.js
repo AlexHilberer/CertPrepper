@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSession, loadSession, saveSession } from './examSession.js';
+import { memoryStorage } from '../../testing/memoryStorage.js';
 
 let store;
 beforeEach(() => {
-  store = new Map();
-  vi.stubGlobal('localStorage', {
-    getItem: key => store.get(key) ?? null,
-    setItem: (key, value) => store.set(key, value),
-    removeItem: key => store.delete(key),
-  });
+  store = memoryStorage();
+  vi.stubGlobal('localStorage', store);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -33,11 +30,11 @@ describe('examSession', () => {
   });
 
   it('treats corrupt or foreign JSON as no session', () => {
-    store.set('certprepper.exam.u1.az-900', '{not json');
+    store.setItem('certprepper.exam.u1.az-900', '{not json');
     expect(loadSession('u1', 'az-900')).toBeNull();
-    store.set('certprepper.exam.u1.az-900', '5');
+    store.setItem('certprepper.exam.u1.az-900', '5');
     expect(loadSession('u1', 'az-900')).toBeNull();
-    store.set('certprepper.exam.u1.az-900', JSON.stringify({ phase: 'running' }));
+    store.setItem('certprepper.exam.u1.az-900', JSON.stringify({ phase: 'running' }));
     expect(loadSession('u1', 'az-900')).toBeNull();
   });
 

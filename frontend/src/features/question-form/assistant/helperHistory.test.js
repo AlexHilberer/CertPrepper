@@ -10,19 +10,7 @@ import {
   saveMessages,
   sessionKeyFor,
 } from './helperHistory.js';
-
-function fakeStorage(initial = {}) {
-  const data = new Map(Object.entries(initial));
-  return {
-    get length() {
-      return data.size;
-    },
-    key: position => [...data.keys()][position] ?? null,
-    getItem: name => data.get(name) ?? null,
-    setItem: (name, value) => data.set(name, String(value)),
-    removeItem: name => data.delete(name),
-  };
-}
+import { memoryStorage } from '../../../testing/memoryStorage.js';
 
 const message = (role, content, images = []) => ({ id: `${role}-${content}`, role, content, images });
 
@@ -37,7 +25,7 @@ describe('sessionKeyFor', () => {
 
 describe('saving and loading a conversation', () => {
   it('keeps the messages of one session apart from another', () => {
-    const storage = fakeStorage();
+    const storage = memoryStorage();
     saveMessages(storage, 'new:a', [message('user', 'hello')]);
     saveMessages(storage, 'new:b', [message('user', 'other')]);
     expect(loadMessages(storage, 'new:a').map(item => item.content)).toEqual(['hello']);
@@ -45,7 +33,7 @@ describe('saving and loading a conversation', () => {
   });
 
   it('keeps only the newest stored messages and forgets an emptied session', () => {
-    const storage = fakeStorage();
+    const storage = memoryStorage();
     const many = Array.from({ length: MAX_STORED_MESSAGES + 5 }, (_, index) => message('user', `m${index}`));
     saveMessages(storage, 'k', many);
     const loaded = loadMessages(storage, 'k');
@@ -56,7 +44,7 @@ describe('saving and loading a conversation', () => {
   });
 
   it('survives broken or missing storage', () => {
-    expect(loadMessages(fakeStorage({ 'certprepper.helper.k': '{broken' }), 'k')).toEqual([]);
+    expect(loadMessages(memoryStorage({ 'certprepper.helper.k': '{broken' }), 'k')).toEqual([]);
     const throwing = {
       getItem: () => {
         throw new Error('blocked');
@@ -73,7 +61,7 @@ describe('saving and loading a conversation', () => {
 describe('pruneSessions', () => {
   it('forgets sessions older than two weeks and leaves other storage alone', () => {
     const now = Date.now();
-    const storage = fakeStorage({
+    const storage = memoryStorage({
       'certprepper.helper.old': JSON.stringify({ touchedAt: now - MAX_AGE_MS - 1000, messages: [] }),
       'certprepper.helper.fresh': JSON.stringify({ touchedAt: now - 1000, messages: [] }),
       'certprepper.theme': 'dark',
@@ -90,7 +78,7 @@ describe('pruneSessions', () => {
     for (let index = 0; index < MAX_SESSIONS + 3; index += 1) {
       initial[`certprepper.helper.s${index}`] = JSON.stringify({ touchedAt: now - index * 1000, messages: [] });
     }
-    const storage = fakeStorage(initial);
+    const storage = memoryStorage(initial);
     pruneSessions(storage, now);
     expect(storage.length).toBe(MAX_SESSIONS);
     expect(storage.getItem(`certprepper.helper.s${MAX_SESSIONS + 2}`)).toBeNull();

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { draftToQuestion, draftToSubmission, emptyDraft, questionToDraft } from './draftConvert.js';
-
-function draft(overrides) {
-  return { ...emptyDraft(), areaId: '7', stem: 'What?', ...overrides };
-}
+import { draftToQuestion, draftToSubmission, questionToDraft } from './draftConvert.js';
+import { draft } from '../../testing/draft.js';
 
 describe('draftToSubmission', () => {
   it('turns ticked choices into answer labels', () => {

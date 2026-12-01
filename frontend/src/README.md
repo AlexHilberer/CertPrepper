@@ -34,7 +34,7 @@ flowchart TD
 | `main.jsx` | Entry point: renders `App` inside `BrowserRouter`, `AuthProvider` and `NotifyProvider` (in that order, under `React.StrictMode`) and imports the styles. |
 | `features/` | One folder per screen area: `account`, `admin`, `catalog`, `editor`, `exam`, `imports`, `practice`, `question-form`, `review`, `voice`. |
 
-The other folders have their own READMEs: [app/](app/README.md), [shared/](shared/README.md), [domain/](domain/README.md), [styles/](styles/README.md) and [assets/](assets/README.md). Some features have one too, for example [features/catalog/](features/catalog/README.md), [features/practice/](features/practice/README.md) and [features/exam/](features/exam/README.md).
+The other folders have their own READMEs: [app/](app/README.md), [shared/](shared/README.md), [domain/](domain/README.md), [styles/](styles/README.md) and [assets/](assets/README.md) and [testing/](testing/README.md) (fakes for tests only, outside the four layers). Some features have one too, for example [features/catalog/](features/catalog/README.md), [features/practice/](features/practice/README.md) and [features/exam/](features/exam/README.md).
 
 ## How it works
 
