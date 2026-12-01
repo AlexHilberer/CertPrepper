@@ -6,6 +6,8 @@ run(async () => {
   const { browser, context, page } = await open({ width: 1280, height: 2200 });
   const { api } = makeApi(context);
   const slug = 'az-900';
+  // New accounts list practice questions in a random order, and this check looks for a question on the last page.
+  await api('PATCH', '/api/auth/preferences/', { random_practice: '', mix_practice: '' });
   const exam = (await api('GET', `/api/exams/${slug}/`)).json;
   const area = exam.areas.find(item => item.id !== 'none');
   const make = async stem =>
@@ -82,8 +84,9 @@ run(async () => {
     }
     await route.continue();
   });
-  await card.getByRole('button', { name: 'Delete' }).click();
-  await page.locator('.dialog').getByRole('button', { name: 'Delete', exact: false }).last().click();
+  await card.getByRole('button', { name: 'Hide' }).click();
+  await page.locator('.dialog').getByText('Delete it for everyone').click();
+  await page.locator('.dialog').getByRole('button', { name: 'Delete question' }).click();
   const deleted = await card
     .waitFor({ state: 'hidden', timeout: 900 })
     .then(() => true)
