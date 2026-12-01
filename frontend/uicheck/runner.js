@@ -6,6 +6,8 @@ run(async () => {
   const { browser, context, page } = await open({ width: 1280, height: 1800 });
   const { api } = makeApi(context);
   await api('DELETE', '/api/exams/az-900/progress/');
+  // New accounts start with random order and mixed answers on, and this check starts from both off.
+  await api('PATCH', '/api/auth/preferences/', { random_practice: '', mix_practice: '' });
   const url = '/microsoft/az-900/questions?size=10';
 
   await page.route('**/api/flags/mine/**', async route => {
@@ -117,7 +119,7 @@ run(async () => {
     await page.goto(`${base}${url}&mix=222`);
     await page.waitForSelector('article.question-card');
     const card = page.locator('article.question-card', { has: page.locator('.choice') }).first();
-    const number = (await card.locator('.question-number').innerText()).trim();
+    const number = (await card.getAttribute('id')).replace('question-', '');
     const choice = card.locator('.choice').nth(1);
     const text = (await choice.innerText())
       .replace(/^[A-Z]\)?\s*/, '')
@@ -138,7 +140,7 @@ run(async () => {
   );
   const selectedText = async () => {
     const card = page
-      .locator('article.question-card', { has: page.locator('.question-number', { hasText: picked.number }) })
+      .locator(`article#question-${picked.number}`)
       .first();
     return (
       await card

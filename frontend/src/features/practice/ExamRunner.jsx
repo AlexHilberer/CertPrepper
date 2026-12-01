@@ -99,7 +99,14 @@ export default function ExamRunner() {
     if (focus === null || !isListShown || questions.isLoading) return;
     const card = document.getElementById(`question-${focus}`);
     if (card) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Workaround: the cards above settle while the saved answers show, so the card is aligned again until the person scrolls.
+      const clearance = (document.querySelector('.app-bar')?.offsetHeight ?? 0) + 16;
+      const align = () => window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - clearance });
+      align();
+      const timers = [300, 900].map(delay => setTimeout(align, delay));
+      const stop = () => timers.forEach(clearTimeout);
+      window.addEventListener('wheel', stop, { once: true, passive: true });
+      window.addEventListener('touchstart', stop, { once: true, passive: true });
       card.classList.add('is-focused');
       setTimeout(() => card.classList.remove('is-focused'), 2500);
     }

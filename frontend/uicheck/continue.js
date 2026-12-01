@@ -10,11 +10,11 @@ run(async () => {
     if (status >= 400) throw new Error(`${method} ${path} ${status}`);
   };
   try {
+    await api('PATCH', '/api/auth/preferences/', { random_practice: '', mix_practice: '' });
     await send('DELETE');
     for (const number of [1, 2, 3]) await send('PUT', { number, correct: 1, total: 1 });
     await page.goto(base + '/microsoft/az-900');
-    await page.waitForSelector('.progress-panel');
-    await page.locator('.progress-panel').getByRole('link', { name: 'Continue' }).click();
+    await page.getByRole('link', { name: 'Continue practicing' }).click();
     await page.waitForSelector('#question-4');
     await page.waitForFunction(() => !location.search.includes('focus='));
     await page.waitForTimeout(1500);
