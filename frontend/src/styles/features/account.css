@@ -6,8 +6,6 @@
 
 .login-hint { margin: 0 0 24px; color: var(--color-text-muted); font: 0.85rem var(--font-mono); }
 
-.login-hint::before { content: var(--deco-hash); color: var(--color-primary-text); }
-
 .login-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: var(--border); border-radius: var(--radius); background: var(--color-surface); }
 
 .login-form label { display: flex; flex-direction: column; gap: 6px; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
@@ -41,7 +39,6 @@
 
 .settings-status { color: var(--color-text-muted); font: 0.8rem var(--font-mono); }
 
-.settings-link { align-self: flex-start; text-decoration: none; }
 .switch-row { display: flex; align-items: center; gap: 8px; }
 
 .switch-row .help-tip { margin: 0; }

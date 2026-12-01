@@ -37,13 +37,12 @@
   }
   .practice-options-panel .filter-panel { position: static; width: auto; max-height: none; box-shadow: none; margin-top: 6px; }
 
-  /* the tag picker opens as a sheet above the bottom edge, and the exam scope menu opens in the flow */
+  /* the tag picker opens as a sheet above the bottom edge */
   .tag-panel {
     position: fixed; left: 12px; right: 12px; bottom: 72px; top: auto; width: auto;
     max-height: min(60vh, 420px); max-height: min(60dvh, 420px);
   }
   .tag-control { flex: 1 1 100%; }
-  .exam-scope .filter-panel { position: static; width: auto; max-height: none; box-shadow: none; margin-top: 6px; }
 
   /* the exam timer and Abandon stay in view while the questions scroll */
   .runner-controls.exam-bar { position: sticky; top: var(--app-bar-height); z-index: var(--z-sticky); }

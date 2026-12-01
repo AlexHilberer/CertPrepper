@@ -28,4 +28,3 @@
 
 .export-group legend { margin-bottom: 6px; padding: 0; color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
-.export-group legend::before { content: var(--deco-hash); color: var(--color-primary-text); }

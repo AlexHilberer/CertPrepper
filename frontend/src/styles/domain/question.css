@@ -35,8 +35,6 @@
 
 .panel-heading .panel-title { margin: 0; }
 
-.question-number { color: var(--color-text); font: 600 0.8rem var(--font-mono); }
-
 .question-stem { margin-bottom: 18px; }
 
 .note { padding: 8px 12px; font-size: 0.85rem; }

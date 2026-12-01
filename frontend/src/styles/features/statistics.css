@@ -1,6 +1,6 @@
 /* Study statistics. */
 .stats-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
-.stats-tile { margin: 0; }
+.stats-tile { margin: 0; padding: 14px 16px; }
 .stats-percent { margin: 4px 0 8px; font: 600 1.4rem var(--font-mono); }
 .stats-bar { display: flex; height: 10px; overflow: hidden; border-radius: var(--pill); background: var(--color-surface-3); }
 .stats-bar-good { background: var(--color-success); }
@@ -79,7 +79,6 @@
 .stats-count-delete { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: var(--border); border-radius: 50%; background: var(--color-surface-2); color: var(--color-text); }
 .stats-count-delete:hover { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
 .stats-count-delete svg { width: 14px; height: 14px; }
-.stats-tile { padding: 14px 16px; }
 .stats-tile .panel-title { margin-bottom: 4px; font-size: 0.95rem; }
 .stats-tile .stats-percent { margin: 2px 0 6px; font-size: 1.15rem; }
 .stats-tile .stats-legend { margin: 6px 0; }

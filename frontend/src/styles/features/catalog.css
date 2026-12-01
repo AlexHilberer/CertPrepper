@@ -77,8 +77,6 @@
 
 .hero p { margin: 0 0 28px; color: var(--color-text-muted); font: 0.9rem var(--font-mono); }
 
-.hero p::before { content: var(--deco-hash); color: var(--color-primary-text); }
-
 .exam-search { position: relative; display: flex; align-items: center; max-width: 640px; }
 
 .exam-search input {
@@ -187,17 +185,9 @@
   .exam-hero .provider-logo { width: 48px; height: 48px; padding: 9px; }
 }
 
-.progress-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px; }
-
-.progress-text { flex: 1 1 320px; min-width: 0; }
-
-.progress-text .hint { margin: 4px 0 10px; }
-
 .progress-bar { height: 8px; overflow: hidden; border-radius: var(--pill); background: var(--color-surface-3, var(--color-border)); }
 
 .progress-bar span { display: block; height: 100%; border-radius: var(--pill); background: var(--color-primary-fill); }
-
-.progress-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 
 .about-level { margin-left: 10px; font-size: 0.75rem; vertical-align: middle; }

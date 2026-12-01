@@ -14,7 +14,7 @@
   background: var(--color-primary-soft); color: var(--color-primary-text); font: 600 0.78rem var(--font-mono);
 }
 
-.section-card-title { margin: 0 auto 0 0; font: 600 0.95rem var(--font-mono); }
+.section-card-title { min-width: 0; margin: 0 auto 0 0; overflow-wrap: anywhere; font: 600 0.95rem var(--font-mono); }
 
 .section-card-title::before { content: var(--deco-hash2); color: var(--color-primary-text); }
 
@@ -98,8 +98,6 @@
 .section-card-header .section-card-title:has(+ .help-tip) { margin-right: 0; }
 
 .section-card-header .chip { flex: none; }
-
-.section-card-title { min-width: 0; overflow-wrap: anywhere; }
 
 .helper-section { border: var(--border); border-radius: var(--radius-sm); padding: 10px 14px; }
 

@@ -1,7 +1,5 @@
 .editor-intro { margin: 0 0 24px; color: var(--color-text-muted); font: 0.85rem var(--font-mono); }
 
-.editor-intro::before { content: var(--deco-hash); color: var(--color-primary-text); }
-
 .editor-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 6px; }
 
 .editor-title-row h1 { margin: 0; }

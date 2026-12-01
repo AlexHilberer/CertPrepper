@@ -151,7 +151,13 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 
 .hint { margin: 0 0 8px; color: var(--color-text-muted); font: 0.75rem var(--font-mono); }
 
-.hint::before { content: var(--deco-hash); color: var(--color-primary-text); }
+.hint::before,
+.help-tip-text::before,
+.tip-hash::before,
+.export-group legend::before,
+.login-hint::before,
+.hero p::before,
+.editor-intro::before { content: var(--deco-hash); color: var(--color-primary-text); }
 
 .chip-warning { background: var(--color-warning-soft); color: var(--color-warning); }
 
@@ -237,7 +243,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-bg); box-shadow: var(--shadow);
   color: var(--color-text); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 400; line-height: 1.45; letter-spacing: normal; text-transform: none; white-space: normal;
 }
-.help-tip-text::before { content: var(--deco-hash); color: var(--color-primary-text); }
 .help-tip-text::after {
   content: ''; position: absolute; top: -5px; left: 17px; width: 8px; height: 8px; background: var(--color-bg);
   border-top: 1px solid var(--color-primary); border-left: 1px solid var(--color-primary); translate: -50% 0; rotate: 45deg;
@@ -284,10 +289,10 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
 .markdown-toolbar .markdown-format .icon { width: 15px; height: 15px; margin: 0; }
 .markdown-formats:first-child { margin-left: 0; padding-left: 0; border-left: none; }
 
-.toolbar .help-tip, .check-actions .help-tip, .hint .help-tip, .editor-intro .help-tip, .list-summary .help-tip, .catalog-savebar > span .help-tip { margin: 0 0 0 6px; vertical-align: middle; }
+.toolbar .help-tip, .hint .help-tip, .editor-intro .help-tip, .list-summary .help-tip, .catalog-savebar > span .help-tip { margin: 0 0 0 6px; vertical-align: middle; }
 
 /* Neighbouring tips keep their 40px tap areas apart. */
-.toolbar .help-tip + .help-tip, .check-actions .help-tip + .help-tip, .hint .help-tip + .help-tip, .editor-intro .help-tip + .help-tip, .list-summary .help-tip + .help-tip { margin-left: 22px; }
+.toolbar .help-tip + .help-tip, .hint .help-tip + .help-tip, .editor-intro .help-tip + .help-tip, .list-summary .help-tip + .help-tip { margin-left: 22px; }
 
 /* A tip beside a heading sits level with its text. */
 .with-tip { display: flex; align-items: center; gap: 8px; }
@@ -305,7 +310,6 @@ select:focus, .search:focus { outline: none; border-color: var(--color-primary);
   translate: 0 4px; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 0.12s ease, translate 0.12s ease, visibility 0s linear 0.12s;
 }
-.tip-hash::before { content: var(--deco-hash); color: var(--color-primary-text); }
 .tip-bubble::before {
   content: ''; position: absolute; top: -5px; left: var(--arrow); width: 8px; height: 8px; background: var(--color-bg);
   border-top: 1px solid var(--color-primary); border-left: 1px solid var(--color-primary); translate: -50% 0; rotate: 45deg;

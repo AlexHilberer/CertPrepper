@@ -1,6 +1,6 @@
 .search-select { align-items: center; }
 
-.search-select-wrap { min-width: min(240px, 100%); flex: 1; }
+.search-select-wrap { position: relative; min-width: min(240px, 100%); flex: 1; }
 
 .search-select-trigger { width: 100%; min-height: var(--tap); justify-content: space-between; }
 
@@ -37,7 +37,6 @@
   .search-select-list { max-height: none; flex: 1; }
 }
 
-.search-select-wrap { position: relative; }
 .search-select-clear { position: absolute; top: 50%; right: 30px; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--color-text-muted); }
 .search-select-clear:hover, .search-select-clear:focus-visible { background: var(--color-surface-3); color: var(--color-text); }
 .search-select-clear .icon { width: 14px; height: 14px; margin: 0; }
