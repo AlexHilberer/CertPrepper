@@ -17,17 +17,20 @@ run(async () => {
       `min ${Math.min(...heights)}`,
     );
     if (width === 390) {
-      const before = await page.locator('.activity-list li').allInnerTexts();
-      await page.getByLabel('PDF builds').check();
-      await page.waitForTimeout(1500);
-      const after = await page.locator('.activity-list li').allInnerTexts();
-      check(
-        'toggling PDF builds changes the list',
-        before.join('|') !== after.join('|'),
-        `${before.length} -> ${after.length}`,
-      );
-      await page.getByLabel('PDF builds').uncheck();
-      await page.waitForTimeout(1500);
+      // The local data may hold no PDF builds, so any of the kinds that does have entries may be the one that changes the list.
+      const list = () => page.locator('.activity-list li').allInnerTexts();
+      const kinds = page.locator('.activity-chip input[type=checkbox]');
+      const total = await kinds.count();
+      let changed = false;
+      for (let index = 0; index < total && !changed; index += 1) {
+        const before = await list();
+        await kinds.nth(index).click();
+        await page.waitForTimeout(1500);
+        changed = before.join('|') !== (await list()).join('|');
+        await kinds.nth(index).click();
+        await page.waitForTimeout(1500);
+      }
+      check('toggling a kind of activity changes the list', changed, `${total} kinds tried`);
     }
     await page.screenshot({ path: `${process.env.SHOT_DIR || '.'}/activity-${width}.png`, fullPage: true });
     await browser.close();

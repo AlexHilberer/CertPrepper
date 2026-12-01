@@ -170,7 +170,11 @@ run(async () => {
   await edgeOutPage.route('**/.auth/me', route => route.fulfill({ json: { clientPrincipal: null } }));
   edgeOutPage.on(
     'request',
-    request => new URL(request.url()).pathname.startsWith('/api/') && apiCalls.push(request.url()),
+    request => {
+      const { pathname } = new URL(request.url());
+      // The page itself pings /api/health/ to wake the API while the person signs in.
+      if (pathname.startsWith('/api/') && pathname !== '/api/health/') apiCalls.push(request.url());
+    },
   );
   let overlaySeen = false;
   await edgeOutPage.goto(`${base}/`, { waitUntil: 'commit' });
@@ -185,7 +189,7 @@ run(async () => {
     Date.now() - signInShownAt < 6000,
   );
   check('...without any loading screen', !overlaySeen);
-  check('...and without a single call to the API', apiCalls.length === 0, apiCalls.join(', '));
+  check('...and without a call to the API but the wake-up ping', apiCalls.length === 0, apiCalls.join(', '));
   check(
     '...pointing at the Entra sign-in of Static Web Apps',
     (await edgeOutPage.getByRole('link', { name: 'Sign in with Entra ID' }).getAttribute('href')).startsWith(
