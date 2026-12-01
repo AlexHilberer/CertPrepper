@@ -15,7 +15,7 @@ export const BOX_WEIGHTS = { 0: 3, 1: 8, 2: 4, 3: 2, 4: 1, 5: 0.5 };
 export const MARKED_WEIGHT = 2;
 
 /** `count` as a whole percentage of `total` (0 when there is no total). */
-export const percentOf = (count, total) => (total > 0 ? Math.round((count * 100) / total) : 0);
+export { percentOf } from '../../shared/lib/format.js';
 
 export const memoryOf = (boxes, number) => boxes[String(number)] ?? 0;
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
+import { pause } from '../../shared/lib/polling.js';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
@@ -102,7 +103,7 @@ export default function VoicePractice() {
     } catch (failure) {
       if (!session.current.isActive) return;
       if (!isRetry && body.utterance) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await pause(1000);
         return turn(body, true);
       }
       setError(failure.message);

@@ -29,7 +29,7 @@ export function scoreQuestion(question, response, isSelfGradedCorrect = false) {
 }
 
 // Rounded down so a shown 70 % never fails the pass mark.
-export const percentOf = (points, max) => (max ? Math.floor((points * 100) / max) : 0);
+export const scorePercent = (points, max) => (max ? Math.floor((points * 100) / max) : 0);
 
 export const isPassed = (points, max, passPercent) => max > 0 && points * 100 >= passPercent * max;
 
@@ -66,11 +66,15 @@ export function scoreExam(questions, responses, selfGrades) {
     max += score.max;
   }
   const scopeLast = label => Object.values(SCOPE_LABELS).indexOf(label) + 1;
-  const rows = [...groups].map(([label, group]) => ({ label, ...group, percent: percentOf(group.points, group.max) }));
+  const rows = [...groups].map(([label, group]) => ({
+    label,
+    ...group,
+    percent: scorePercent(group.points, group.max),
+  }));
   rows.sort(
     (first, second) => scopeLast(first.label) - scopeLast(second.label) || first.label.localeCompare(second.label),
   );
-  return { points, max, percent: percentOf(points, max), groups: rows };
+  return { points, max, percent: scorePercent(points, max), groups: rows };
 }
 
 export const remainingSeconds = (deadline, now = Date.now()) => Math.max(0, Math.ceil((deadline - now) / 1000));

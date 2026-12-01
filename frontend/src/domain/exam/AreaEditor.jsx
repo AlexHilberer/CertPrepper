@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useEffect, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { addRow, isChanged, problemWith, questionsLeftWithoutArea, rowsFrom, toBody } from './areaDraft.js';
@@ -52,9 +53,7 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove =
               aria-label={`Area ${index + 1} name`}
               placeholder="Area name"
             />
-            <span className="hint">
-              {row.count} question{row.count === 1 ? '' : 's'}
-            </span>
+            <span className="hint">{pluralize(row.count, 'question')}</span>
             <MoveButtons
               index={index}
               count={rows.length}
@@ -92,9 +91,7 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove =
               <ErrorNote error={save.error} />
             ) : (
               (problem ??
-              (lost
-                ? `Unsaved changes · ${lost} question${lost === 1 ? '' : 's'} will lose their area`
-                : 'Unsaved changes'))
+              (lost ? `Unsaved changes · ${pluralize(lost, 'question')} will lose their area` : 'Unsaved changes'))
             )}
           </span>
           <button
@@ -121,7 +118,7 @@ export default function AreaEditor({ exam, onChanged, onDirtyChange, canRemove =
       {isConfirmingSave && (
         <ConfirmDialog
           title="Save the areas?"
-          message={`${lost} question${lost === 1 ? '' : 's'} will be left without an area.`}
+          message={`${pluralize(lost, 'question')} will be left without an area.`}
           confirmLabel="Save anyway"
           onConfirm={performSave}
           onClose={() => setIsConfirmingSave(false)}

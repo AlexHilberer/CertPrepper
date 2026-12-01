@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { withId, withoutId } from '../lib/optimistic.js';
-import { parsePage } from '../lib/pagination.js';
+import { pageCountOf, parsePage } from '../lib/pagination.js';
 import useClampedPage from './useClampedPage.js';
 import useFetch from './useFetch.js';
 import useIsStale from './useIsStale.js';
 import useUrlParams from './useUrlParams.js';
-
-/** The number of pages for `count` items, at least 1. */
-export const pageCountOf = (count, pageSize) => Math.max(1, Math.ceil((count ?? 0) / pageSize));
 
 /**
  * A server-paged list whose state lives in the query string. `load({ get, getAll, page })` reads the

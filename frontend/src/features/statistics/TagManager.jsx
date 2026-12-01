@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import SectionTitle from './SectionTitle.jsx';
@@ -61,7 +62,7 @@ export default function TagManager({ study, selected, onOpen, onRename, onDelete
                     >
                       {name}
                     </button>{' '}
-                    {count} {count === 1 ? 'question' : 'questions'}
+                    {pluralize(count, 'question')}
                   </span>
                   <span className="stats-tag-actions">
                     <button type="button" className="button button-text" onClick={() => startRename(name)}>

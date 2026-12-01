@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatNumber, formatShortDay, pluralize } from './format.js';
+import { formatDate, formatDateTime, formatNumber, formatShortDay, percentOf, pluralize } from './format.js';
 
 describe('format', () => {
   it('groups thousands', () => {
@@ -24,5 +24,15 @@ describe('format', () => {
     expect(pluralize(0, 'question')).toBe('0 questions');
     expect(pluralize(1, 'question', ['is', 'are'])).toBe('1 question is');
     expect(pluralize(3, 'question', ['has', 'have'])).toBe('3 questions have');
+    expect(pluralize(2, 'entry', undefined, 'entries')).toBe('2 entries');
+    expect(pluralize(1, 'entry', undefined, 'entries')).toBe('1 entry');
+  });
+});
+
+describe('percentOf', () => {
+  it('rounds a share and gives 0 without a total', () => {
+    expect(percentOf(2, 3)).toBe(67);
+    expect(percentOf(5, 0)).toBe(0);
+    expect(percentOf(undefined, undefined)).toBe(0);
   });
 });

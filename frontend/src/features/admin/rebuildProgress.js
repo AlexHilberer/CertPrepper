@@ -1,3 +1,4 @@
+import { percentOf, pluralize } from '../../shared/lib/format.js';
 /** Exams that still have work for a rebuild: everything, or only PDFs that are outdated, missing or failed. */
 export function examsToQueue(rows, mode, onlySlug = null) {
   const needsWork = exam => exam.variants.some(variant => ['outdated', 'missing', 'failed'].includes(variant.state));
@@ -10,7 +11,7 @@ export function examsToQueue(rows, mode, onlySlug = null) {
 export function rebuildProgress(queued, building) {
   const total = Math.max(queued, building);
   const done = total - building;
-  return { total, done, percent: total ? Math.round((done / total) * 100) : 0, isRunning: building > 0 };
+  return { total, done, percent: percentOf(done, total), isRunning: building > 0 };
 }
 
 export const initialRebuild = { queued: 0, queue: null, finished: null };
@@ -39,6 +40,6 @@ export function rebuildReducer(state, action) {
 
 export function finishedMessage({ failed }) {
   return failed
-    ? `Finished. ${failed} PDF${failed === 1 ? ' is' : 's are'} in a failed state; open its exam to see why.`
+    ? `Finished. ${pluralize(failed, 'PDF', ['is', 'are'])} in a failed state; open its exam to see why.`
     : 'Finished. Every PDF is up to date.';
 }

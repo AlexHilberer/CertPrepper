@@ -23,8 +23,11 @@ export function formatShortDay(isoDay) {
   return date ? date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : '';
 }
 
-/** "1 question" or "3 questions"; `verbs` ([singular, plural], such as ['is', 'are']) are appended to the count. */
-export function pluralize(count, noun, verbs) {
-  const text = `${count} ${noun}${count === 1 ? '' : 's'}`;
+/** A share in whole percent, rounded; 0 when `total` is not positive. */
+export const percentOf = (count, total) => (total > 0 ? Math.round((count * 100) / total) : 0);
+
+/** "1 question" or "3 questions"; `verbs` ([singular, plural], such as ['is', 'are']) follow the noun and `plural` replaces the "s" form. */
+export function pluralize(count, noun, verbs, plural = `${noun}s`) {
+  const text = `${count} ${count === 1 ? noun : plural}`;
   return verbs ? `${text} ${verbs[count === 1 ? 0 : 1]}` : text;
 }

@@ -1,4 +1,5 @@
 import { MEMORY_GROUPS, memoryGroupOf } from '../../domain/study/leitner.js';
+import { percentOf } from '../../shared/lib/format.js';
 
 export const MODES = [
   { value: 'practice', label: 'Practice' },
@@ -16,7 +17,7 @@ export const answeredIn = counts => counts[0] + counts[1] + counts[2];
 /** Share of good answers in whole percent; 0 when nothing was answered. */
 export function percentGood(counts) {
   const total = answeredIn(counts);
-  return total === 0 ? 0 : Math.round((counts[0] / total) * 100);
+  return percentOf(counts[0], total);
 }
 
 /** One tile per mode: counts, total, share good and the bar widths (percent of all answers). */

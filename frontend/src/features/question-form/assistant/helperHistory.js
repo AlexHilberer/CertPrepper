@@ -1,3 +1,4 @@
+import { pluralize } from '../../../shared/lib/format.js';
 // The question assistant's conversation lives only in this browser (localStorage), one session per question.
 const PREFIX = 'certprepper.helper.';
 export const MAX_SESSIONS = 50;
@@ -60,7 +61,7 @@ export function pruneSessions(storage, now = Date.now()) {
   }, null);
 }
 
-const pictureNote = count => `[attached ${count} picture${count === 1 ? '' : 's'}]`;
+const pictureNote = count => `[attached ${pluralize(count, 'picture')}]`;
 
 /** The earlier messages as the server wants them: role and text, the last MAX_SENT_TURNS. */
 export function historyForRequest(messages) {

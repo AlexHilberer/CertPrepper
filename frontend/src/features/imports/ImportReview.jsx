@@ -9,7 +9,6 @@ import useAction from '../../shared/hooks/useAction.js';
 import useClampedPage from '../../shared/hooks/useClampedPage.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
-import { pageCountOf } from '../../shared/hooks/usePagedList.js';
 import useUrlParams from '../../shared/hooks/useUrlParams.js';
 import TaskProgress from './TaskProgress.jsx';
 import {
@@ -29,7 +28,8 @@ import {
 } from './importStatus.js';
 import { optimistically } from '../../shared/lib/optimistic.js';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
-import { parsePage, parsePageSize } from '../../shared/lib/pagination.js';
+import { pageCountOf, parsePage, parsePageSize } from '../../shared/lib/pagination.js';
+import PageSizeSelect from '../../shared/ui/PageSizeSelect.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Tabs, { tabPanelProps } from '../../shared/ui/Tabs.jsx';
@@ -232,17 +232,12 @@ export default function ImportReview({ job, reloadJob, onDelete }) {
         />
         <label className="field-inline">
           <span className="hint">Per page</span>
-          <select
+          <PageSizeSelect
+            sizes={PAGE_SIZES}
             value={pageSize}
-            onChange={event => update({ size: event.target.value })}
+            onChange={size => update({ size })}
             aria-label="Questions per page"
-          >
-            {PAGE_SIZES.map(size => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       </div>
       <div {...tabPanelProps('import', filter)}>

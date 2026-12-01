@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { LETTERS } from '../../domain/question/draftConvert.js';
 
 const BLANK_FIELDS = {
@@ -58,8 +59,7 @@ export function problemList(errors) {
 
 /** The chip on a section card: problems win, then done, then optional, then required. */
 export function sectionStatus({ problemCount, isDone, isOptional }) {
-  if (problemCount > 0)
-    return { label: `${problemCount} ${problemCount === 1 ? 'problem' : 'problems'}`, tone: 'danger' };
+  if (problemCount > 0) return { label: pluralize(problemCount, 'problem'), tone: 'danger' };
   if (isDone) return { label: 'Done', tone: 'success' };
   return isOptional ? { label: 'Optional', tone: 'neutral' } : { label: 'Required', tone: 'primary' };
 }

@@ -14,7 +14,7 @@ import ExamRow from './ExamRow.jsx';
 import RenameExamDialog from './RenameExamDialog.jsx';
 import LevelsEditor from './LevelsEditor.jsx';
 import Status from '../../shared/ui/Status.jsx';
-import { formatNumber } from '../../shared/lib/format.js';
+import { formatNumber, pluralize } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { searchExams } from '../../shared/lib/search.js';
 
@@ -179,7 +179,7 @@ export default function CatalogManager({ onChanged }) {
             {save.error ? (
               <span className="field-error">{save.error.message}</span>
             ) : (
-              `${pendingCount} unsaved ${pendingCount === 1 ? 'change' : 'changes'}`
+              `unsaved ${pluralize(pendingCount, 'change')}`
             )}
             <HelpTip label="unsaved changes">{ADMIN_HELP.pendingChanges}</HelpTip>
           </span>

@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { matchBand, matchLabel } from '../../domain/question/similarity.js';
 import { draftToSubmission, questionToDraft } from '../../domain/question/draftConvert.js';
 
@@ -142,7 +143,7 @@ export const canCommit = counts => (counts?.accepted ?? 0) > 0;
 
 export function commitLabel(counts, examCode) {
   const number = counts?.accepted ?? 0;
-  return `Add ${number} ${number === 1 ? 'question' : 'questions'}${examCode ? ` to ${examCode}` : ''}`;
+  return `Add ${pluralize(number, 'question')}${examCode ? ` to ${examCode}` : ''}`;
 }
 
 /** What the processing step says: the worker's stage, or a plain default per status. */

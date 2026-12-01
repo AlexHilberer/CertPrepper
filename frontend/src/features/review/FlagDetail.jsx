@@ -9,13 +9,11 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import { readOnlyQuestion } from '../../domain/question/readOnly.js';
-import { outcomeLabel } from '../../domain/question/flags.js';
+import { OUTCOME_TONES, outcomeLabel } from '../../domain/question/flags.js';
 import AppealCard from './AppealCard.jsx';
 import FlagThread from './FlagThread.jsx';
 import ReplyForm from './ReplyForm.jsx';
 import { loadFailure } from './flagThread.js';
-
-const TONES = { accepted: 'success', denied: 'danger' };
 
 /** One flag: the whole question, the appeal and the conversation with the maintainers. */
 export default function FlagDetail() {
@@ -53,7 +51,7 @@ export default function FlagDetail() {
             <Link to={`/${data.provider_slug}/${data.exam_slug}/questions`} className="exam-code">
               {data.exam_code}
             </Link>
-            <Chip tone={TONES[flag.status]}>{outcomeLabel(flag)}</Chip>
+            <Chip tone={OUTCOME_TONES[flag.status]}>{outcomeLabel(flag)}</Chip>
             {flag.username && !isOwner && <span className="hint">Flagged by {flag.username}</span>}
           </div>
           <div className="flag-layout">

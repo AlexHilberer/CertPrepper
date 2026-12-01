@@ -9,6 +9,9 @@ export function pageNumbers(page, pageCount) {
 export const PAGE_SIZES = [1, 5, 10, 25, 50];
 export const DEFAULT_PAGE_SIZE = 10;
 
+/** The number of pages for `count` items, at least 1. */
+export const pageCountOf = (count, pageSize) => Math.max(1, Math.ceil((count ?? 0) / pageSize));
+
 /** A page number from the URL: a whole number from 1, else the first page. */
 export function parsePage(text) {
   const number = Number(text);

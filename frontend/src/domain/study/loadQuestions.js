@@ -1,3 +1,4 @@
+import { pageCountOf } from '../../shared/lib/pagination.js';
 import { api as defaultApi } from '../../shared/lib/api.js';
 
 const PAGE_SIZE = 50;
@@ -9,7 +10,7 @@ const PAGE_SIZE = 50;
 export async function loadAllQuestions(examSlug, filters, { verifiedOnly = true, api = defaultApi } = {}) {
   const first = await api.questions(examSlug, 1, PAGE_SIZE, filters, verifiedOnly);
   if (!first.next || first.results.length === 0) return first.results;
-  const pages = Math.ceil(first.count / PAGE_SIZE);
+  const pages = pageCountOf(first.count, PAGE_SIZE);
   const rest = await Promise.all(
     Array.from({ length: pages - 1 }, (_, index) =>
       api.questions(examSlug, index + 2, PAGE_SIZE, filters, verifiedOnly),

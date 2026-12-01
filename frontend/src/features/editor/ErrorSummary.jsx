@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useId } from 'react';
 import { focusField } from './focusField.js';
 import usePopover from '../../shared/hooks/usePopover.js';
@@ -8,9 +9,7 @@ export default function ErrorSummary({ problems }) {
   const panelId = useId();
   if (!problems.length) return null;
   const isFormError = problems.length === 1 && problems[0].key === 'form';
-  const label = isFormError
-    ? problems[0].label
-    : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to fix`;
+  const label = isFormError ? problems[0].label : `${pluralize(problems.length, 'problem')} to fix`;
   return (
     <div className="error-summary" ref={popover.container}>
       <button

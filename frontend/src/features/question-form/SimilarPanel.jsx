@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import { StatusChip } from '../../domain/question/StatusChips.jsx';
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
@@ -48,7 +49,7 @@ export default function SimilarPanel({ similar, examCode, draft }) {
   const summary =
     status === 'ready'
       ? results.length
-        ? `${results.length} similar ${results.length === 1 ? 'question' : 'questions'} found` +
+        ? `similar ${pluralize(results.length, 'question')} found` +
           (results.length > top.length ? `, the ${top.length} closest shown` : '')
         : 'No similar questions found.'
       : status === 'unavailable' && reason

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Status from '../../shared/ui/Status.jsx';
-import { formatNumber } from '../../shared/lib/format.js';
+import { formatNumber, percentOf } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import ActivityChart from './ActivityChart.jsx';
 
@@ -30,7 +30,7 @@ function Leaders({ title, rows, unit }) {
 export default function Overview({ version }) {
   const stats = useFetch(api.stats, [version]);
   const data = stats.data;
-  const verifiedShare = data?.questions.total ? Math.round((data.questions.verified / data.questions.total) * 100) : 0;
+  const verifiedShare = percentOf(data?.questions.verified, data?.questions.total);
 
   return (
     <>

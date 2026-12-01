@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
@@ -102,7 +103,7 @@ export default function Statistics() {
             onRemove={(mode, label, count) =>
               setRequest({
                 title: 'Remove difficult marks?',
-                message: `${label.toLowerCase()}: ${count} ${count === 1 ? 'mark is' : 'marks are'} removed. Your results and tags stay.`,
+                message: `${label.toLowerCase()}: ${pluralize(count, 'mark', ['is', 'are'])} removed. Your results and tags stay.`,
                 confirmLabel: 'Remove marks',
                 run: async () => {
                   await api.deleteStudyMarks(examSlug, mode);

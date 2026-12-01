@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
-import Dialog from '../../shared/ui/Dialog.jsx';
-import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import { DialogFooter, Field } from '../../shared/ui/FormBits.jsx';
+import FormDialog from '../../shared/ui/FormDialog.jsx';
+import { Field } from '../../shared/ui/FormBits.jsx';
 
 /** Retires a question, optionally with the reason users will see. */
 export default function RetireDialog({ question, onRetired, onClose }) {
@@ -15,35 +14,31 @@ export default function RetireDialog({ question, onRetired, onClose }) {
   });
 
   return (
-    <Dialog title={`Retire question ${question.number}?`} onClose={onClose} isBusy={retire.isBusy}>
-      <form
-        className="dialog-form"
-        onSubmit={event => {
-          event.preventDefault();
-          retire.run();
-        }}
-      >
-        <div className="dialog-body">
-          <p>
-            Question {question.number}
-            {question.exam_code ? ` of ${question.exam_code}` : ''} stays in the bank but is hidden from practice and
-            exams. You can reactivate it at any time.
-          </p>
-          <Field label="Why is it retired?" hint="Optional.">
-            {control => (
-              <textarea
-                {...control}
-                className="editor-textarea"
-                rows={3}
-                value={reason}
-                onChange={event => setReason(event.target.value)}
-              />
-            )}
-          </Field>
-          <ErrorNote error={retire.error} />
-        </div>
-        <DialogFooter onClose={onClose} isBusy={retire.isBusy} submitLabel="Retire" busyLabel="Retiring…" />
-      </form>
-    </Dialog>
+    <FormDialog
+      title={`Retire question ${question.number}?`}
+      onClose={onClose}
+      onSubmit={retire.run}
+      isBusy={retire.isBusy}
+      error={retire.error}
+      submitLabel="Retire"
+      busyLabel="Retiring…"
+    >
+      <p>
+        Question {question.number}
+        {question.exam_code ? ` of ${question.exam_code}` : ''} stays in the bank but is hidden from practice and exams.
+        You can reactivate it at any time.
+      </p>
+      <Field label="Why is it retired?" hint="Optional.">
+        {control => (
+          <textarea
+            {...control}
+            className="editor-textarea"
+            rows={3}
+            value={reason}
+            onChange={event => setReason(event.target.value)}
+          />
+        )}
+      </Field>
+    </FormDialog>
   );
 }

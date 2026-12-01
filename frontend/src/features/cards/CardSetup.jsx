@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { loadNumbers } from '../../domain/study/questionPool.js';
 import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import StudyOptions from '../../domain/study/StudyOptions.jsx';
@@ -29,9 +30,7 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
       {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
       <StudyOptions mode="cards" />
       <Status error={matching.error} />
-      <p className="hint">
-        {count === undefined ? '\u00a0' : `${count} ${count === 1 ? 'card matches' : 'cards match'}`}
-      </p>
+      <p className="hint">{count === undefined ? '\u00a0' : pluralize(count, 'card', ['matches', 'match'])}</p>
       <Status isLoading={isLoading} />
       <button
         type="button"

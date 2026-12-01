@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { MODES } from './summary.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import SectionTitle from './SectionTitle.jsx';
@@ -20,8 +21,8 @@ export default function MarkManager({ study, onRemove }) {
     <section className="exam-panel" aria-label="Difficult marks">
       <SectionTitle icon="star">Marked as difficult</SectionTitle>
       <p className="hint">
-        You marked {study.marked.length} {study.marked.length === 1 ? 'question' : 'questions'}. A mark belongs to the
-        question, so a mode can only remove it from the questions you answered there.
+        You marked {pluralize(study.marked.length, 'question')}. A mark belongs to the question, so a mode can only
+        remove it from the questions you answered there.
       </p>
       <ul className="stats-mark-list">
         {choices.map(({ mode, label, count }) => (

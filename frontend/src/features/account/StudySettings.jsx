@@ -1,3 +1,4 @@
+import PageSizeSelect from '../../shared/ui/PageSizeSelect.jsx';
 import { useState } from 'react';
 import { useAuth } from '../../shared/session/auth.jsx';
 import { PAGE_SIZES } from '../../shared/lib/pagination.js';
@@ -49,17 +50,12 @@ export default function StudySettings({ save }) {
           <>
             <div className="setting-row">
               <span className="setting-label">Questions per page</span>
-              <select
+              <PageSizeSelect
+                sizes={PAGE_SIZES}
                 value={preferences.page_size}
-                onChange={event => save({ page_size: Number(event.target.value) })}
+                onChange={page_size => save({ page_size })}
                 aria-label="Questions per page"
-              >
-                {PAGE_SIZES.map(size => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <Switch checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>
               Show verified questions only

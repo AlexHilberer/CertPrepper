@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 const UNITS = ['KB', 'MB', 'GB', 'TB'];
 
 /** A byte count as "812 KB", "4.2 MB" or "1.3 GB". */
@@ -30,7 +31,7 @@ export function ageLabel(isoText, now = Date.now()) {
       : minutes < 1440
         ? [Math.floor(minutes / 60), 'hour']
         : [Math.floor(minutes / 1440), 'day'];
-  return `${count} ${noun}${count === 1 ? '' : 's'} ago`;
+  return `${pluralize(count, noun)} ago`;
 }
 
 /** What the backup request is doing: `{ text, tone, isActive }`, or null when there is nothing to say. */

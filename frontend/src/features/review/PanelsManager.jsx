@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
@@ -45,9 +46,7 @@ export default function PanelsManager({ exam }) {
             <div className="panel-admin-head">
               <span className="chip">{PANEL_KIND_LABELS[panel.kind] ?? panel.kind}</span>
               <strong>{panel.title}</strong>
-              <span className="hint">
-                {panel.questions} question{panel.questions === 1 ? '' : 's'}
-              </span>
+              <span className="hint">{pluralize(panel.questions, 'question')}</span>
               <button type="button" className="button" onClick={() => setEditing(panel)}>
                 <Icon name="edit" />
                 Edit

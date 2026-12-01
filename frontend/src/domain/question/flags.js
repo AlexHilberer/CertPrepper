@@ -16,6 +16,8 @@ const MIN_TEXT = 10;
 export const MAX_TEXT = 2000;
 const OUTCOMES = { open: 'Open', accepted: 'Accepted', denied: 'Denied' };
 
+export const OUTCOME_TONES = { accepted: 'success', denied: 'danger' };
+
 export const outcomeLabel = flag =>
   flag.status === 'accepted' && flag.retired_question ? 'Accepted, question retired' : OUTCOMES[flag.status];
 

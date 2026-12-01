@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { summaryRows, verdictLabel, verdictTone } from '../../domain/check/checks.js';
@@ -287,7 +288,7 @@ export default function QuestionsTab({ onChanged }) {
           <span role="status">
             {list.remaining === 0
               ? emptyText(preset, verifierState, isNarrowed)
-              : `${list.remaining} ${list.remaining === 1 ? 'question' : 'questions'}`}
+              : pluralize(list.remaining, 'question')}
           </span>
           {list.remaining > 0 && <HelpTip label="actions on a question">{REVIEW_HELP.actions}</HelpTip>}
           {user.is_admin && allIds.length > 0 && (

@@ -1,3 +1,4 @@
+import PageSizeSelect from '../../shared/ui/PageSizeSelect.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
@@ -22,7 +23,7 @@ import useRunnerParams from './useRunnerParams.js';
 import { withId, withoutId } from '../../shared/lib/optimistic.js';
 import { useNotify } from '../../shared/session/notify.jsx';
 import { useAuth } from '../../shared/session/auth.jsx';
-import { PAGE_SIZES } from '../../shared/lib/pagination.js';
+import { PAGE_SIZES, pageCountOf } from '../../shared/lib/pagination.js';
 import { fromStoredResponse, shuffleQuestion, toStoredResponse } from '../../domain/question/shuffleOptions.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import BackToExam from './BackToExam.jsx';
@@ -77,7 +78,7 @@ export default function ExamRunner() {
   const flags = useQuestionFlags(examSlug);
   useEffect(() => setHidden(new Set()), [questions.data]);
   const total = Math.max(0, (questions.data?.count ?? 0) - hidden.size);
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const pageCount = pageCountOf(total, pageSize);
   const firstShown = total ? (page - 1) * pageSize + 1 : 0;
   const lastShown = Math.min(page * pageSize, total);
 
@@ -134,13 +135,7 @@ export default function ExamRunner() {
         <div className="toolbar">
           <label className="field">
             Questions per page
-            <select value={pageSize} onChange={event => goTo({ page: 1, size: Number(event.target.value) })}>
-              {PAGE_SIZES.map(size => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
+            <PageSizeSelect sizes={PAGE_SIZES} value={pageSize} onChange={size => goTo({ page: 1, size })} />
           </label>
           <PracticeOptions
             groups={groups}

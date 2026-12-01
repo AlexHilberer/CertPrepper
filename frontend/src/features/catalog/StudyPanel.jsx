@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { analytics } from '../../shared/lib/usageEvents.js';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -144,7 +145,7 @@ export default function StudyPanel({ exam, providerSlug, user, progress }) {
             text={
               average === null
                 ? 'A timed mock exam with a pass mark. You see the solutions at the end.'
-                : `Average score over ${attempts.data.length} ${attempts.data.length === 1 ? 'exam' : 'exams'}`
+                : `Average score over ${pluralize(attempts.data.length, 'exam')}`
             }
             to={modeUrl(examUrl, 'exam')}
             action={loadSession(user.id, exam.slug) ? 'Resume exam' : 'Start exam'}

@@ -7,10 +7,8 @@ import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { preview } from '../../shared/lib/textPreview.js';
-import { flagKindLabel, outcomeLabel } from '../../domain/question/flags.js';
+import { OUTCOME_TONES, flagKindLabel, outcomeLabel } from '../../domain/question/flags.js';
 import { activityText, groupFlags } from './flagThread.js';
-
-const TONES = { accepted: 'success', denied: 'danger' };
 
 /** A person's own flags as cards that open the conversation; new answers and open flags come first. */
 export default function MyFlags() {
@@ -46,7 +44,7 @@ export default function MyFlags() {
                   <span className="flag-item-head">
                     <span className="exam-code">{flag.exam_code}</span>
                     <strong>Question {flag.number}</strong>
-                    <Chip tone={TONES[flag.status]}>{outcomeLabel(flag)}</Chip>
+                    <Chip tone={OUTCOME_TONES[flag.status]}>{outcomeLabel(flag)}</Chip>
                     {!flag.seen && <Chip tone="warning">New answer</Chip>}
                   </span>
                   <span className="flag-card-stem">{preview(flag.stem)}</span>

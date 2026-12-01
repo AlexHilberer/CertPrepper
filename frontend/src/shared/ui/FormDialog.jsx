@@ -3,7 +3,7 @@ import ErrorNote from './ErrorNote.jsx';
 import { DialogFooter } from './FormBits.jsx';
 
 /**
- * A dialog around one form: `children` are the fields, `error` (an Error) shows under them, and the
+ * A dialog around one form: `children` are the fields, `error` (an Error or a message) shows under them, and the
  * footer is Cancel plus a submit button that calls `onSubmit`. `footerExtra` are buttons before Cancel.
  */
 export default function FormDialog({
@@ -16,6 +16,7 @@ export default function FormDialog({
   submitLabel,
   busyLabel = 'Saving…',
   isDisabled = false,
+  tone,
   footerExtra,
   children,
 }) {
@@ -39,6 +40,7 @@ export default function FormDialog({
           submitLabel={submitLabel}
           busyLabel={busyLabel}
           isDisabled={isDisabled}
+          tone={tone}
         >
           {footerExtra}
         </DialogFooter>

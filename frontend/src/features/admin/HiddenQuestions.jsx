@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
-import { formatDateTime } from '../../shared/lib/format.js';
+import { formatDateTime, pluralize } from '../../shared/lib/format.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import { preview } from '../../shared/lib/textPreview.js';
 import Status from '../../shared/ui/Status.jsx';
@@ -47,7 +47,7 @@ export default function HiddenQuestions() {
               </select>
             </label>
             <p className="hint" role="status">
-              {rows.length} {rows.length === 1 ? 'question' : 'questions'}
+              {pluralize(rows.length, 'question')}
               {hidden.data.count > results.length && ` (the ${results.length} most hidden of ${hidden.data.count})`}
             </p>
           </div>
@@ -69,7 +69,7 @@ export default function HiddenQuestions() {
                   </div>
                   <p className="hidden-text">{preview(item.text, 160)}</p>
                   <details>
-                    <summary>Hidden by {item.count === 1 ? '1 person' : `${item.count} people`}</summary>
+                    <summary>Hidden by {pluralize(item.count, 'person', undefined, 'people')}</summary>
                     <ul className="hidden-users">
                       {item.users.map(user => (
                         <li key={`${user.name}${user.at}`}>

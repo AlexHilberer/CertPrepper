@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Chip from '../../shared/ui/Chip.jsx';
@@ -10,6 +10,7 @@ import ImportSteps from './ImportSteps.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import useAction from '../../shared/hooks/useAction.js';
 import useFetch from '../../shared/hooks/useFetch.js';
+import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
 import { examLabel, isBudgetPause, isRunning, progressText, STATUS_LABELS, STATUS_TONES } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
@@ -31,11 +32,7 @@ export default function ImportJob() {
     },
   );
 
-  useEffect(() => {
-    if (!data || !isRunning(data)) return undefined;
-    const timer = setTimeout(job.reload, POLL_MS);
-    return () => clearTimeout(timer);
-  }, [data, job.error, job.reload]);
+  usePollWhile(Boolean(data) && isRunning(data), job.reload, POLL_MS);
 
   const isReviewing = data?.status === 'review' || data?.status === 'done';
 

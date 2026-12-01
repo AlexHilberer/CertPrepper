@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import { useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { PANEL_KIND_LABELS } from '../../domain/question/questionTypes.js';
@@ -35,8 +36,8 @@ export default function PanelEditDialog({ exam, panel, onSaved, onClose }) {
       isDisabled={!title.trim() || !text.trim()}
     >
       <p className="hint">
-        {panel.questions} question{panel.questions === 1 ? '' : 's'} use this {panel.kind.replace('_', ' ')}; they stay
-        linked whatever you change here.
+        {pluralize(panel.questions, 'question')} use this {panel.kind.replace('_', ' ')}; they stay linked whatever you
+        change here.
       </p>
       <Field id="panel-title" label="Title" isRequired>
         {control => (

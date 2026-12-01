@@ -1,3 +1,4 @@
+import { pageCountOf } from '../../shared/lib/pagination.js';
 import { memoryGroupOf } from '../../domain/study/leitner.js';
 import { MODES, countsOf } from './summary.js';
 
@@ -74,6 +75,6 @@ export function filterRows(rows, memory, tagText) {
   });
 }
 
-export const pageCount = (count, size = PAGE_SIZE) => Math.max(Math.ceil(count / size), 1);
+export const pageCount = (count, size = PAGE_SIZE) => pageCountOf(count, size);
 
 export const pageOf = (rows, page, size = PAGE_SIZE) => rows.slice((page - 1) * size, page * size);

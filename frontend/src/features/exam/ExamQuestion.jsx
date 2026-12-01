@@ -1,3 +1,4 @@
+import { pluralize } from '../../shared/lib/format.js';
 import ContextPanel from '../../domain/question/ContextPanel.jsx';
 import RichText from '../../shared/ui/RichText.jsx';
 import { RENDERERS } from '../../domain/question/renderers/renderers.js';
@@ -10,9 +11,7 @@ export default function ExamQuestion({ question, response, onChange, study, isUn
   return (
     <article className="question-card">
       <header className="question-header">
-        <span className="chip">
-          {points} {points === 1 ? 'point' : 'points'}
-        </span>
+        <span className="chip">{pluralize(points, 'point')}</span>
         {isUnseen && (
           <span className="chip chip-primary" title="You have not answered this question in any mode yet">
             Not seen

@@ -1,3 +1,4 @@
+import { percentOf } from '../../shared/lib/format.js';
 import { megabytesText } from './importStatus.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import ProgressBar from '../../shared/ui/ProgressBar.jsx';
@@ -10,7 +11,7 @@ const ACCEPT = '.zip,.pdf,application/zip,application/pdf';
  */
 export default function DropZone({ isDragging, onDraggingChange, onFiles, upload, progress, onCancel }) {
   if (upload.isBusy) {
-    const percent = progress.total ? Math.min(100, Math.round((progress.sent / progress.total) * 100)) : 0;
+    const percent = Math.min(100, percentOf(progress.sent, progress.total));
     return (
       <section className="upload-card" aria-label="Upload in progress">
         <div className="upload-card-head">

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { ACTIVITY_KINDS, DEFAULT_ACTIVITY_KINDS, PAGE, groupByDay, toggleKind } from './activityKinds.js';
 import { api } from '../../shared/lib/api.js';
 import Status from '../../shared/ui/Status.jsx';
-import { formatDate } from '../../shared/lib/format.js';
+import { formatDate, pluralize } from '../../shared/lib/format.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
@@ -71,7 +71,7 @@ export default function ActivityLog() {
         </div>
       </fieldset>
       <p className="hint" role="status">
-        {data ? `${data.count} ${data.count === 1 ? 'entry' : 'entries'}` : ''}
+        {data ? pluralize(data.count, 'entry', undefined, 'entries') : ''}
       </p>
       <Status isLoading={(log.isLoading && !log.data) || isSwitching} error={log.error} />
       {data && entries.length === 0 && <p className="message">Nothing happened yet.</p>}
