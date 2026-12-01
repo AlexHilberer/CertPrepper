@@ -38,8 +38,8 @@ run(async () => {
     const opened = await page.evaluate(() => ({
       expanded: document.querySelector('.check-title').getAttribute('aria-expanded'),
       card: Boolean(document.querySelector('.review-row .question-card, .review-row article')),
-      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
+    opened.over = (await overflow(page)).over;
     check(
       `${width}px: a row opens to the whole question without widening the page`,
       opened.expanded === 'true' && opened.card && opened.over <= 0,

@@ -34,7 +34,7 @@ flowchart LR
 - `exams.questions.verification.save_result` normalises the verdict and stores it in `qchecks`. A question that cannot be checked is stored as `failed`. When the model call is refused by the monthly cost control (HTTP 429, `Budget exceeded for cost control` or `budget_exceeded` in the error), the question is stored as `failed` with a reset hint and the rest of the batch is not sent to the model, so those questions stay pending.
 - A question edited while the model worked is judged again on its new text without applying a correction; if it changes a second time it counts as `changed` and is skipped.
 - The agent instructions (verdict meanings, citation and correction rules) are in `prompt.md` next to `main.py`.
-- The image comes from `deployment/azure/agent.Dockerfile` with `AGENT=verify_agent`; `deploy.sh agents verify` builds it, creates the agent `certprepper-verify` and grants its identity the storage data roles and Cognitive Services OpenAI User. The dispatcher is disabled while `verify_agent_url` is empty in Terraform.
+- Build and deployment (`deploy.sh agents verify`, agent `certprepper-verify`) are in the [deploy README](../../README.md). The dispatcher is disabled while `verify_agent_url` is empty in Terraform.
 
 ## Interfaces
 

@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # Runs the job and backup steps of deployment/azure/data.sh against stub `az`, `terraform`, `python3` and `sleep` commands that record their arguments; nothing touches Azure.
 set -euo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-mkdir "$work/bin" "$work/repo"
-export LOG="$work/log"
-: > "$LOG"
+source "$(dirname "$0")/stubs.sh"
 
 cat > "$work/bin/az" <<'STUB'
 #!/usr/bin/env bash
@@ -37,13 +32,8 @@ echo "python3 $*" >> "$LOG"
 [ "${NO_DJANGO:-}" = 1 ] && [ "$1" = -c ] && exit 1
 exit 0
 STUB
-cat > "$work/bin/sleep" <<'STUB'
-#!/usr/bin/env bash
-STUB
-chmod +x "$work/bin/"*
-export PATH="$work/bin:$PATH"
+use_stubs
 
-fail() { echo "FAIL: $*" >&2; echo "--- log" >&2; cat "$LOG" >&2; exit 1; }
 starts() { grep "^az containerapp job start" "$LOG" | sed 's/.*MANAGE_ARGS=\(.*\) --command sh.*/\1/'; }
 
 cd "$work/repo"

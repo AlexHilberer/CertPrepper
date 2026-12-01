@@ -1,7 +1,7 @@
 // The Previsionz loading screen: shown on every full page load until the sign-in and the start page data are in, the full
 // animation first, never again on in-app navigation, scaled to phones (also in landscape), and the start-up calls run at once.
 const { chromium } = require('playwright');
-const { base, check, finish, run, login, sleep } = require('./lib');
+const { base, check, finish, run, login, fits, sleep } = require('./lib');
 
 const overlay = page => page.locator('.pzl-overlay');
 const isShown = page =>
@@ -150,7 +150,7 @@ run(async () => {
       );
       check(
         `${label}: the page does not scroll sideways under it`,
-        await phone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        await fits(phone.page),
       );
       const colours = await phone.page.evaluate(() => [
         getComputedStyle(document.querySelector('.pzl-overlay')).backgroundColor,

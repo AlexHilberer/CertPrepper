@@ -1,12 +1,8 @@
 // After the server did not answer, the sign-in page's Retry shows the spinner again, not the loading screen (it is only for the start of the page). Takes about 70 s.
-const { chromium } = require('playwright');
-const { base, check, finish, run, login, sleep } = require('./lib');
+const { base, check, finish, run, open, sleep } = require('./lib');
 
 run(async () => {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  await login(page);
+  const { browser, page } = await open({ width: 1000, height: 700 });
   let isDown = true;
   await page.route('**/api/auth/me/', route =>
     isDown ? route.fulfill({ status: 502, body: 'gateway' }) : route.continue(),

@@ -1,6 +1,6 @@
 // A question the verifier changed: the note in the Questions tab, the side-by-side dialog fits the screen, restoring works.
 // Seed first: manage.py shell -c "from exams.questions import verification; ..." (see the README).
-const { base, check, finish, run, open } = require('./lib');
+const { base, check, finish, run, open, overflow } = require('./lib');
 const width = Number(process.env.WIDTH || 390);
 
 run(async () => {
@@ -21,12 +21,12 @@ run(async () => {
     const box = document.querySelector('.dialog').getBoundingClientRect();
     return {
       sections: document.querySelectorAll('.compare-dialog-grid section').length,
-      over: document.documentElement.scrollWidth - w,
       dialogRight: Math.round(box.right),
       width: w,
       hint: document.querySelector('.dialog .hint').textContent,
     };
   });
+  dialog.over = (await overflow(page)).over;
   check(
     `${width}px: two versions side by side, inside the screen`,
     dialog.sections === 2 && dialog.over <= 0 && dialog.dialogRight <= dialog.width + 1,

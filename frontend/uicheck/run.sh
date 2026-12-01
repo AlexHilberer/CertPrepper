@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export COMPOSE_FILE=deployment/local/docker-compose.yml
-script="${1:?usage: frontend/uicheck/run.sh review_flows|crop|crop_import|format|editor|runner|admin|exports|imports|maintenance|review_layout|help_tips|mobile|mobile_widths|helper|import_dialog|visual}"
+script="${1:?usage: frontend/uicheck/run.sh <script name without .js, see frontend/uicheck/README.md>}"
 # A throwaway user can be given as TEST_USER_USERNAME and TEST_USER_PASSWORD.
 [ -n "${TEST_USER_USERNAME:-}" ] || source <(grep -E "^TEST_USER_(USERNAME|PASSWORD)=" deployment/local/.env | sed 's/^/export /')
 if [ "$script" = admin ]; then

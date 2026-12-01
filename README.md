@@ -162,7 +162,7 @@ deployment/azure/deploy.sh static      # API and frontend only
 deployment/azure/deploy.sh agents      # the hosted import and verify agents
 ```
 
-It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `deployment/azure/.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deploy/README.md`](deployment/azure/README.md).
+It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `deployment/azure/.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deployment/azure/README.md`](deployment/azure/README.md).
 
 ## Backup and restore
 
@@ -171,15 +171,12 @@ All tables (except import state and sign-in tokens) and all pictures are written
 ```bash
 deployment/azure/deploy.sh backup                       # write a backup now (a weekly job does it too)
 deployment/azure/deploy.sh restore                      # read the latest backup into the current, empty system
-deployment/azure/deploy.sh snapshot                     # back up now, then read that backup back completely
-deployment/azure/deploy.sh restore-check [stamp]        # verify a backup without writing
-deployment/azure/deploy.sh bank-export [dir]            # write the question bank as portable v2 packages
 deployment/azure/deploy.sh redeploy                     # clean new instance: up + restore
 ```
 
 To use an archive in a self-hosted installation, download it and put it in `deployment/local/backups/` (see [`deployment/local/`](deployment/local/README.md)); an empty system restores it on start.
 
-`deploy.sh up` takes a snapshot first when a deployment exists (`SKIP_SNAPSHOT=1` skips it). What a backup holds and the step-by-step recovery are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
+`snapshot`, `restore-check` and `bank-export` are described in [`docs/runbook-recovery.md`](docs/runbook-recovery.md), which also holds what a backup holds and the step-by-step recovery; `up` snapshots first ([`deployment/azure/README.md`](deployment/azure/README.md)); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
 
 ## License
 

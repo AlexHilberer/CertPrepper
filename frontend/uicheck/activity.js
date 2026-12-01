@@ -1,13 +1,13 @@
 // Admin > Activity at phone widths: no sideways overflow, filter controls are tall enough, toggling a kind changes the list.
-const { base, check, finish, run, open } = require('./lib');
+const { base, check, finish, run, open, overflow } = require('./lib');
 
 run(async () => {
   for (const width of [320, 360, 390]) {
     const { browser, page } = await open({ width, height: 844, mobile: true });
     await page.goto(base + '/admin?tab=activity');
     await page.locator('.activity-list li').first().waitFor();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check(`${width}px: no sideways overflow`, overflow <= 0, `${overflow}px`);
+    const { over } = await overflow(page);
+    check(`${width}px: no sideways overflow`, over <= 0, `${over}px`);
     const heights = await page
       .locator('.activity-chip, .activity-filter-actions .button')
       .evaluateAll(items => items.map(item => item.getBoundingClientRect().height));

@@ -1,7 +1,6 @@
 // Admin > Backups at 320 and 1280 px with mocked endpoints: list, Newest mark, Archive tier, start, status, delete, 409. Run: see frontend/uicheck/README.md.
-const { base, check, finish, run, open } = require('./lib');
+const { base, check, finish, run, open, fits } = require('./lib');
 
-const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const json = (route, status, body) =>
   route.fulfill({ status, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
 

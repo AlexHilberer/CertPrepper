@@ -15,7 +15,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | File | What it does |
 |------|--------------|
 | `run.sh` | Runs one script in the Playwright image against http://localhost:5173 (as the `TEST_USER_*` of `deployment/local/.env`, or as the user given in those variables) and optionally copies the screenshots out. |
-| `lib.js` | Shared by every script: `check`, `finish` (closes the browser, prints `ALL PASSED` or `SOME FAILED`, sets the exit code), `run` (exit code 2 on an error), `login`, `open` (browser, context and page logged in as the test user), `makeApi` (`api` and `csrf`), `importJob` (example ZIP upload, start, wait for review), `overflow` (sideways overflow and the widest offenders), `until`, `sleep`. |
+| `lib.js` | Shared by every script: `check`, `finish` (closes the browser, prints `ALL PASSED` or `SOME FAILED`, sets the exit code), `run` (exit code 2 on an error), `login`, `open` (browser, context and page logged in as the test user), `makeApi` (`api(method, path, data, headers)` and `csrf`), `importJob` (example ZIP upload, start, wait for review), `overflow` (sideways overflow and the widest offenders), `fits` (no sideways overflow), `until`, `sleep`. |
 | `visual.js` | Screenshots of about 20 screens at desktop (1280x900) and phone (390x844) width for before/after comparison. |
 | `compare_screens.py` | Compares two folders of `visual.js` screenshots pixel by pixel. |
 | `review_flows.js` | Exam maintenance and import review with delayed and failing requests: verify, delete, review decisions, queued bulk and commit. |
@@ -25,8 +25,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `maintenance.js` | The Questions tab of Exam maintenance: the 3-character rule across exams, search by word and number, the count, the Areas tab, and one problem badge per row (closed and opened). |
 | `review_layout.js` | Import review layout: matches and source pages beside the question, the compare dialog side by side, stacking on a phone. |
 | `editor_footer.js` | The editor's sticky footer at 320 to 412 px: the user button must not cover Cancel, Save or Save as unverified; in review mode the bar is at most 120 px tall, its buttons do not overlap and the problem count sits outside it. |
-| `help_tips_all.js` | Every "?" tip on every screen (`WIDTH`, default 360): a real touch tap opens the popover fully on screen and on top (nothing covers or clips it), changes nothing else, and an outside tap closes it. |
-| `help_tips.js` | The "?" tips at 320 px on Exam maintenance, Users, Imports: small "?" with a 40px tap area, opens on tap, stays on screen, closes on Escape and outside tap. |
+| `help_tips_all.js` | Every "?" tip on every screen (`WIDTH`, default 360): small "?" with a 40px tap area, a real touch tap opens the popover fully on screen and on top (nothing covers or clips it), changes nothing else, and an outside tap or Escape closes it. |
 | `checks_tab.js` | The Questions tab of Exam maintenance (all exams) at 320 to 390 px: fits the screen, previews and tap-sized checkboxes on every row, a row opens to the whole question, select all, search. |
 | `previous_version.js` | A question the verifier changed: the chip and note on the opened row, the side-by-side dialog inside the screen at 320 and 390 px, restoring. Needs a question changed by `verification.apply_proposal` (seed it with `manage.py shell`). |
 | `users_picker.js` | Admin > Users with a maintainer who has many long-titled exams at 320 to 390 px: the table fits and the exam list opens inside the screen. Seed a user `uicheck-many` first (role maintainer, several google exams). |

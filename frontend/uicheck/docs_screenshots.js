@@ -7,15 +7,14 @@ const DEMO = { provider_name: 'Northwind Learning', code: 'DEMO-101', title: 'Da
 const slugs = { provider: 'northwind-learning', exam: 'demo-101' };
 const out = name => `${process.env.SHOT_DIR}/${name}.png`;
 
-async function ensureDemo(api, csrf, context) {
+async function ensureDemo(api, context) {
   const verifyAll = async () => {
     const listed = (await api('GET', `/api/exams/${slugs.exam}/questions/?page_size=50`)).json.results;
     for (const question of listed) {
-      const response = await context.request.fetch(`${base}/api/questions/${question.id}/verify/`, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'If-Match': question.version },
+      const response = await api('POST', `/api/questions/${question.id}/verify/`, undefined, {
+        'If-Match': question.version,
       });
-      if (response.status() >= 400) console.log('VERIFY', response.status());
+      if (response.status >= 400) console.log('VERIFY', response.status);
     }
   };
   if ((await api('GET', `/api/exams/${slugs.exam}/`)).status === 200) return verifyAll();
@@ -74,8 +73,8 @@ async function run1(browser, { theme, width, height, mobile }) {
 run(async () => {
   const first = await open({ ...SIZE, theme: 'dark' });
   const { browser, context, page } = first;
-  const { api, csrf } = makeApi(context);
-  await ensureDemo(api, csrf, context);
+  const { api } = makeApi(context);
+  await ensureDemo(api, context);
   await onlyDemo(page);
   const exam = `/${slugs.provider}/${slugs.exam}`;
   const home = p => p.getByText('Northwind Learning').first().waitFor();

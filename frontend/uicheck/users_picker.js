@@ -17,11 +17,11 @@ run(async () => {
         const p = document.querySelector('.exam-picker-panel');
         const b = p ? p.getBoundingClientRect() : null;
         return {
-          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           panel: b && [Math.round(b.left), Math.round(b.right), Math.round(b.top), Math.round(b.bottom)],
           W: document.documentElement.clientWidth,
         };
       });
+      o.over = (await overflow(page)).over;
       check(
         `${w}px: the exam list opens inside the screen`,
         o.over <= 0 && o.panel[0] >= 0 && o.panel[1] <= o.W && o.panel[3] <= 844,

@@ -1,6 +1,6 @@
 # Runbook: backups and recovery
 
-This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a new instance back. Run commands from the repository root; `deployment/azure/deploy.sh` needs `az login` and `.env` (see the [deploy README](../deploy/README.md)).
+This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a new instance back. Run commands from the repository root; `deployment/azure/deploy.sh` needs `az login` and `.env` (see the [deploy README](../deployment/azure/README.md)).
 
 ## Decision flow
 
@@ -31,7 +31,7 @@ The archive format is in [`backend/exams/backup/README.md`](../backend/exams/bac
 - Container `backups` of the app's storage account, or of the other account when `backup_storage_account_id` is set or `create_backup_account = true` (a separate GRS account with shared keys off, versioning and 30-day soft delete). The Terraform output `backup_location` names it. A backup in the main account is lost with the resource group, so use the separate account to survive that.
 - The weekly job (`backup_enabled`, Saturdays 03:00 UTC) keeps the newest 8 archives (`[backup] keep` in `system.toml`); archives from `deploy.sh up` and `snapshot` count towards the 8.
 - The admin Backups tab lists, downloads and deletes archives. Back up now queues a request on `backup-requests`, handled by the job `job-certprepper-bkreq-<suffix>`; the archive lands in the same container.
-- A lifecycle rule moves archives to Cool after 30 days, to Archive after 90 and deletes them after 365 (`backup_cool_after_days`, `backup_archive_after_days`, `backup_delete_after_days`; `0` disables a step; see the [Terraform README](../deploy/terraform/README.md)). Deleting an archive is safe: nothing points to it. Deleted blobs are recoverable for 14 days in the main account and 30 days in the separate account.
+- A lifecycle rule moves archives to Cool after 30 days, to Archive after 90 and deletes them after 365 (`backup_cool_after_days`, `backup_archive_after_days`, `backup_delete_after_days`; `0` disables a step; see the [Terraform README](../deployment/azure/terraform/README.md)). Deleting an archive is safe: nothing points to it. Deleted blobs are recoverable for 14 days in the main account and 30 days in the separate account.
 - Bank packages are written by `bank-export` to `exam_questions_backup/` on the machine that runs it; store them yourself.
 
 ## Inspecting and checking a backup
@@ -45,7 +45,7 @@ deployment/azure/deploy.sh snapshot                   # back up now, then verify
 
 - To read a table without restoring, download and unzip the blob, then `duckdb -c "select * from 'tables/questions.parquet' limit 10"`. Embedding vectors are bytes; a column of mixed values is JSON text.
 - `restore_data --verify` reads every table file and image completely, writes nothing and exits non-zero on any problem. A failing check means the backup cannot be trusted: fix the cause and run `snapshot` again.
-- `deploy.sh up` takes a snapshot first when a deployment exists (`SKIP_SNAPSHOT=1` skips it; a failed snapshot stops `up`).
+- `deploy.sh up` snapshots first: see the [deploy README](../deployment/azure/README.md).
 
 ### Archive tier
 

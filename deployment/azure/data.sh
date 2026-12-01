@@ -28,7 +28,7 @@ run_manage_command() {
   image="$(az containerapp job show --resource-group "$group" --name "$job" --query 'properties.template.containers[0].image' -o tsv)"
   env="$(az containerapp job show --resource-group "$group" --name "$job" --query "properties.template.containers[0].env[].join('=', [name, secretRef && join('', ['secretref:', secretRef]) || value])" -o tsv | tr '\n' ' ')"
   # shellcheck disable=SC2086
-  # Workaround: az passes no argument that starts with a dash, so the flags travel in MANAGE_ARGS to run_manage.sh. See deploy/README.md
+  # Workaround: az passes no argument that starts with a dash, so the flags travel in MANAGE_ARGS to run_manage.sh. See deployment/azure/README.md
   run_import_job --container-name importer --image "$image" --env-vars $env "MANAGE_ARGS=$*" --command sh --args run_manage.sh
 }
 

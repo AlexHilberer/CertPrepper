@@ -60,10 +60,10 @@ const csrfOf = async context => (await context.cookies()).find(cookie => cookie.
 
 function makeApi(context) {
   const csrf = () => csrfOf(context);
-  const api = async (method, path, data) => {
+  const api = async (method, path, data, headers = {}) => {
     const response = await context.request.fetch(base + path, {
       method,
-      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json' },
+      headers: { 'X-CSRFToken': await csrf(), 'X-Requested-With': 'CertPrepper', 'Content-Type': 'application/json', ...headers },
       data: data ? JSON.stringify(data) : undefined,
     });
     return { status: response.status(), json: await response.json().catch(() => null) };
@@ -113,4 +113,6 @@ async function overflow(page) {
   });
 }
 
-module.exports = { base, check, finish, run, login, open, makeApi, importJob, overflow, until, sleep };
+const fits = async page => (await overflow(page)).over <= 0;
+
+module.exports = { base, check, finish, run, login, open, makeApi, importJob, overflow, fits, until, sleep };

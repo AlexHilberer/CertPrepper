@@ -1,6 +1,5 @@
 // Browser check of the PDF export UIs: the exam's Export PDF dialog and the Admin PDFs tab fit at 320 and 1280 px. Run: see frontend/uicheck/README.md.
-const { base, check, finish, run, open } = require('./lib');
-const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const { base, check, finish, run, open, fits } = require('./lib');
 
 run(async () => {
   for (const width of [320, 1280]) {

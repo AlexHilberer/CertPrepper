@@ -1,5 +1,5 @@
 // Browser check of the formatting buttons above question text fields (needs AUTH_MODE=local and TEST_USER_*).
-const { base, check, finish, run, open } = require('./lib');
+const { base, check, finish, run, open, fits } = require('./lib');
 
 async function scenario(width) {
   const { browser, page } = await open({ width, height: 900 });
@@ -28,8 +28,7 @@ async function scenario(width) {
   check(`${width}px: a second click turns it off`, (await stem.inputValue()) === 'one\ntwo');
 
   const bar = await page.locator('.editor-main .markdown-toolbar').first().boundingBox();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  check(`${width}px: the toolbar fits the screen`, !overflow, `toolbar ${Math.round(bar.width)}px`);
+  check(`${width}px: the toolbar fits the screen`, await fits(page), `toolbar ${Math.round(bar.width)}px`);
   await browser.close();
 }
 

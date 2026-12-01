@@ -39,7 +39,7 @@ sequenceDiagram
 - The Function deletes the queue message once the dispatcher call succeeds. If the call fails, the queue trigger retries it and then poisons the message. A crash after the agent accepted the request is covered by the resilient background mode.
 - The dispatchers are disabled while `import_agent_url` is empty in Terraform.
 - Foundry rejects `FOUNDRY_*` and `AGENT_*` environment variables on a hosted agent, so the model settings reach the backend as `MODEL_*` (the `agent_environment` Terraform output).
-- The image comes from `deployment/azure/agent.Dockerfile` with `AGENT=import_agent` (backend, poppler, pinned packages); `deploy.sh agents import` builds it, creates the agent `certprepper-import` and grants its identity the storage data roles and Cognitive Services OpenAI User.
+- Build and deployment (`deploy.sh agents import`, agent `certprepper-import`) are in the [deploy README](../../README.md).
 
 ## Interfaces
 

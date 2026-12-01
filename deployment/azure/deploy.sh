@@ -35,7 +35,7 @@ up() {
   [ -z "${IMPORTER_BUILT:-}" ] || importer_step=true
   in_parallel \
     'acr_build "certprepper-exporter:$tag" exporter.Dockerfile backend exporter' \
-    'acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend exporter' \
+    'acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend' \
     "$importer_step"
   TF_VAR_image_tag="$tag" $terraform apply $approve
   drop_stray_webjobs_setting
@@ -45,7 +45,7 @@ up() {
   migrate_layout
 }
 
-# Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deploy/README.md
+# Workaround: an apply or deployment can leave an AzureWebJobsStorage connection string with an empty key that overrides the identity settings and silences every queue trigger. See deployment/azure/README.md
 drop_stray_webjobs_setting() {
   az functionapp config appsettings delete --resource-group "$(output resource_group_name)" --name "$(output function_app_name)" --setting-names AzureWebJobsStorage >/dev/null
 }
@@ -180,7 +180,7 @@ case "${1:-}" in
   images) build_importer; run_manage_command convert_images "${@:2}" ;;
   archive) build_importer; run_manage_command archive_pdfs ;;
   resume-budget) build_importer; run_manage_command resume_budget_jobs "${@:2}" ;;
-  all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deploy/README.md)" ;;
+  all) up && echo "Open $(output site_url) and sign in with Entra ID; load the questions with manage.py upload_packages (see deployment/azure/README.md)" ;;
   destroy) $terraform destroy $approve ;;
   *) echo "usage: $0 plan|up|apply|api|frontend|static|migrate|agents|report|embed|similar|images|archive|resume-budget|backup|restore|snapshot|restore-check|bank-export|redeploy|all|destroy (BANK=latest|<backup name>|packages:<dir>|none for up and redeploy)" >&2; exit 2 ;;
 esac

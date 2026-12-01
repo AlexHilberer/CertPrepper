@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # Runs the helpers of deployment/azure/lib.sh against stub `az`, `curl` and `sleep` commands that record their arguments; nothing touches Azure.
 set -euo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-mkdir "$work/bin" "$work/repo"
-export LOG="$work/log"
-: > "$LOG"
+source "$(dirname "$0")/stubs.sh"
 
 cat > "$work/bin/az" <<'STUB'
 #!/usr/bin/env bash
@@ -22,14 +17,8 @@ cat > "$work/bin/curl" <<'STUB'
 echo "curl $*" >> "$LOG"
 printf '%s' "${CURL_BODY:-}"
 STUB
-cat > "$work/bin/sleep" <<'STUB'
-#!/usr/bin/env bash
-echo "sleep $*" >> "$LOG"
-STUB
-chmod +x "$work/bin/"*
-export PATH="$work/bin:$PATH"
+use_stubs
 
-fail() { echo "FAIL: $*" >&2; echo "--- log" >&2; cat "$LOG" >&2; exit 1; }
 expect() { grep -qxF -- "$1" "$LOG" || fail "missing log line: $1"; }
 count() { grep -c -- "$1" "$LOG" || true; }
 

@@ -1,5 +1,5 @@
 // Pinning an exam: the pin button on the exam page, the pinned section and the shortcuts on the start page, at several widths.
-const { base, check, finish, run, open } = require('./lib');
+const { base, check, finish, run, open, overflow } = require('./lib');
 
 run(async () => {
   for (const [width, theme] of [
@@ -17,7 +17,6 @@ run(async () => {
     await page.goto(base + '/');
     await page.waitForSelector('.pinned-card');
     const home = await page.evaluate(() => {
-      const w = document.documentElement.clientWidth;
       const actions = [...document.querySelectorAll('.quick-actions .button')].map(el => el.textContent.trim());
       const small = [...document.querySelectorAll('.quick-actions .button, .pin-toggle')].filter(
         el => el.getBoundingClientRect().height < 40,
@@ -25,13 +24,13 @@ run(async () => {
       const card = document.querySelector('.pinned-card .card').getBoundingClientRect();
       const pin = document.querySelector('.pin-toggle').getBoundingClientRect();
       return {
-        over: document.documentElement.scrollWidth - w,
         actions,
         small,
         pinned: document.querySelectorAll('.pinned-card').length,
         pinInsideCard: pin.right <= card.right + 8 && pin.left >= card.left,
       };
     });
+    home.over = (await overflow(page)).over;
     check(
       `${width}px ${theme}: the start page fits and shows the pinned exam and the shortcuts`,
       home.over <= 0 &&

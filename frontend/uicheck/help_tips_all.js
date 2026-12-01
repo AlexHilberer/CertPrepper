@@ -68,12 +68,20 @@ run(async () => {
       await page.waitForTimeout(150);
       const before = await state(page);
       const spot = await button.boundingBox();
+      const reach = await button.evaluate(
+        (node, [dx, dy]) => {
+          const rect = node.getBoundingClientRect();
+          return document.elementFromPoint(rect.left + rect.width / 2 + dx, rect.top + rect.height / 2 + dy) === node;
+        },
+        [12, 12],
+      );
       await page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
       await page.waitForTimeout(150);
       const popover = button.locator('xpath=following-sibling::*[@role="tooltip"]');
       const name = `${path} tip ${i + 1}`;
       const box = await popover.boundingBox().catch(() => null);
       tested += 1;
+      check(`${name}: small "?" with a 40px tap area`, spot.width <= 22 && reach, `${Math.round(spot.width)}px wide`);
       if (!box) {
         check(`${name}: opens`, false);
         continue;
@@ -113,6 +121,9 @@ run(async () => {
       await page.mouse.click(2, 2);
       await page.waitForTimeout(100);
       check(`${name}: an outside tap closes`, !(await popover.isVisible()));
+      await page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
+      await page.keyboard.press('Escape');
+      check(`${name}: Escape closes`, !(await popover.isVisible()));
     }
   }
   check('some tips were tested', tested >= 20, `${tested} tips`);
