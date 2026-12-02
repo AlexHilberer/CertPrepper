@@ -11,7 +11,7 @@ export default function KnowledgeBoxes({ study, questionCount }) {
           Every question sits in one of five boxes, and a question you never answered is New. A right answer moves it up
           one box, a partly right one keeps its box and a wrong one sends it back to box 1. Boxes 1 and 2 are Poor, box
           3 is Medium, boxes 4 and 5 are Good. Index cards draw questions from the low boxes much more often, and a
-          question marked as difficult counts double.
+          question you marked as difficult is drawn twice as often. The mark never changes the box.
         </HelpTip>
       </SectionTitle>
       <p className="hint">
