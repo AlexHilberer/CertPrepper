@@ -50,7 +50,7 @@ run(async () => {
   check(
     'the options open in a panel with filter, switches and both shuffles',
     (await panel.isVisible()) &&
-      (await panel.getByText('Verified only').isVisible()) &&
+      (await panel.getByText('My own unverified questions').isVisible()) &&
       (await panel.getByText('Show solutions immediately').isVisible()) &&
       (await panel.getByText('Random question order').isVisible()) &&
       (await panel.getByText('Mix answer options').isVisible()),

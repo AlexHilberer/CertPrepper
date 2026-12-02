@@ -5,6 +5,7 @@ import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
+import { NUMBER_HELP, OWN_UNVERIFIED_HELP, SOLUTIONS_HELP } from '../../domain/study/studyHelp.js';
 
 function ShuffleSetting({ name, label, help, againLabel, value, onShuffle }) {
   return (
@@ -34,7 +35,7 @@ export default function PracticeOptions({
   filters,
   retired,
   retiredCount,
-  isVerifiedOnly,
+  isOwnUnverified,
   isRevealed,
   random,
   mix,
@@ -45,7 +46,7 @@ export default function PracticeOptions({
   onNumberChange,
 }) {
   const { isOpen, toggle, container } = usePopover();
-  const active = activeOptionCount({ filters, retired, isVerifiedOnly, isRevealed, random, mix });
+  const active = activeOptionCount({ filters, retired, isOwnUnverified, isRevealed, random, mix });
   const shuffle = (key, isOn, isAgain = false) => {
     if (isOn && !isAgain) analytics.trackEvent(key === 'random' ? 'random_practice_started' : 'mixed_practice_started');
     const seed = isOn ? newSeed() : '';
@@ -100,12 +101,10 @@ export default function PracticeOptions({
               </div>
             )}
             <div className="setting-row">
-              <Switch checked={isVerifiedOnly} onChange={verifiedOnly => onChange({ verifiedOnly })}>
-                Verified only
+              <Switch checked={isOwnUnverified} onChange={ownUnverified => onChange({ ownUnverified })}>
+                My own unverified questions
               </Switch>
-              <HelpTip label="Verified only">
-                Leave out questions that no maintainer has checked yet, so they may still contain mistakes.
-              </HelpTip>
+              <HelpTip label="My own unverified questions">{OWN_UNVERIFIED_HELP}</HelpTip>
             </div>
           </section>
           <section className="settings-group" aria-label="Order">
@@ -133,13 +132,14 @@ export default function PracticeOptions({
               <Switch checked={isRevealed} onChange={onRevealChange}>
                 Show solutions immediately
               </Switch>
-              <HelpTip label="Show solutions immediately">
-                Show the correct answer and the explanation with every question without checking first.
-              </HelpTip>
+              <HelpTip label="Show solutions immediately">{SOLUTIONS_HELP}</HelpTip>
             </div>
-            <Switch checked={Boolean(showNumber)} onChange={onNumberChange}>
-              Show question number
-            </Switch>
+            <div className="setting-row">
+              <Switch checked={Boolean(showNumber)} onChange={onNumberChange}>
+                Show question number
+              </Switch>
+              <HelpTip label="Show question number">{NUMBER_HELP}</HelpTip>
+            </div>
           </section>
         </div>
       )}

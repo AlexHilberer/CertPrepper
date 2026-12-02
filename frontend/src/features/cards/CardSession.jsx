@@ -25,12 +25,12 @@ export default function CardSession({ numbers: poolNumbers, studied, examUrl, ex
   const {
     random_cards: isRandom,
     mix_cards: mixSeed,
-    unverified_cards: includeUnverified,
+    own_unverified_cards: includeOwn,
     show_number_cards: showNumber,
   } = useAuth().user.preferences;
   const [pool] = useState(() =>
     createQuestionPool(examSlug, {
-      verifiedOnly: !includeUnverified,
+      verifiedOnly: includeOwn ? 'own' : true,
       prepare: item => (mixSeed ? shuffleQuestion(item, mixSeed) : item),
     }),
   );

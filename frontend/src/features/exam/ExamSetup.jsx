@@ -27,8 +27,8 @@ function BoostSelect({ label, count, value, onChange }) {
 }
 
 export default function ExamSetup({ exam, study, onStarted }) {
-  const includeUnverified = useAuth().user.preferences.unverified_exam;
-  const available = exam.status_counts.Verified + (includeUnverified ? exam.status_counts.Unverified : 0);
+  const includeOwn = useAuth().user.preferences.own_unverified_exam;
+  const available = exam.status_counts.Verified + (includeOwn ? exam.own_unverified_count : 0);
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
   const [weights, setWeights] = useState({});
@@ -55,7 +55,7 @@ export default function ExamSetup({ exam, study, onStarted }) {
     return starting.run(async () => {
       const body = {
         count,
-        include_unverified: includeUnverified,
+        own_unverified: includeOwn,
         ...(boost.weak > 1 || boost.marked > 1 ? { boost } : {}),
         ...(weightsBody(weights) ? { weights: weightsBody(weights) } : {}),
       };

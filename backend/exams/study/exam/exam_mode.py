@@ -67,9 +67,9 @@ def spread_over_areas(rows, slots, weights, rng, favour=None):
     return [row for area in areas for row in pick(by_area[area], counts[area], favour, rng)]
 
 
-def build_exam(rows, count, weights=None, rng=random, include_unverified=False, favour=None):
+def build_exam(rows, count, weights=None, rng=random, own="", favour=None):
     """Question numbers of one exam and its group sizes: one case study first, a random middle, one scenario last."""
-    candidates = rows if include_unverified else verified_rows(rows)
+    candidates = verified_rows(rows, own)
     count = min(count, len(candidates))
     case_groups = by_panel(candidates, "case_study")
     case = []

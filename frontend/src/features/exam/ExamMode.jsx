@@ -22,9 +22,10 @@ function SetupHistory({ examSlug }) {
 }
 
 function ExamModePage({ providerSlug, examSlug }) {
-  const includeUnverified = useAuth().user.preferences.unverified_exam;
-  usePrimeOverview(examSlug, { parts: ['exam', 'study', 'attempts'], examVerifiedOnly: !includeUnverified });
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
+  const includeOwn = useAuth().user.preferences.own_unverified_exam;
+  const scope = includeOwn ? 'own' : true;
+  usePrimeOverview(examSlug, { parts: ['exam', 'study', 'attempts'], examVerifiedOnly: scope });
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: scope }), [examSlug, scope]);
   const flow = useExamSession(examSlug);
   const studied = useStudy(examSlug);
   const { session, phase } = flow;
@@ -72,7 +73,7 @@ function ExamModePage({ providerSlug, examSlug }) {
       {exam.data && (
         <>
           <PageTitle to={examUrl}>Exam mode · {exam.data.code}</PageTitle>
-          {exam.data.status_counts.Verified + (includeUnverified ? exam.data.status_counts.Unverified : 0) === 0 ? (
+          {exam.data.status_counts.Verified + (includeOwn ? exam.data.own_unverified_count : 0) === 0 ? (
             <p className="message">This exam has no verified questions yet.</p>
           ) : (
             <>

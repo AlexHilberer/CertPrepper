@@ -50,14 +50,15 @@ class PreferenceTests(StorageTestCase):
         self.assertEqual(response.status_code, 200)
         preferences = self.client.get("/api/auth/me/").json()["preferences"]
         self.assertEqual(
-            (preferences["page_size"], preferences["reveal_solutions"], preferences["verified_only"]), (10, True, True)
+            (preferences["page_size"], preferences["reveal_solutions"], preferences["own_unverified_practice"]),
+            (10, True, False),
         )
 
     def test_invalid_preferences_are_rejected(self):
         errors = self.patch(
-            {"page_size": 7, "verified_only": "chaos", "reveal_solutions": "yes", "theme": "pink"}
+            {"page_size": 7, "own_unverified_exam": "chaos", "reveal_solutions": "yes", "theme": "pink"}
         ).json()
-        self.assertEqual(set(errors), {"page_size", "verified_only", "reveal_solutions", "theme"})
+        self.assertEqual(set(errors), {"page_size", "own_unverified_exam", "reveal_solutions", "theme"})
         self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"], self.own_defaults())
 
     def test_pinned_exams_are_saved_per_user_and_come_back_in_me(self):

@@ -59,7 +59,8 @@ def retired_mode(request):
 
 def filtered(request, slug, rows):
     if request.query_params.get("verified_only") == "1":
-        rows = verified_rows(rows)
+        own = request.user.username if request.query_params.get("own_unverified") == "1" else ""
+        rows = verified_rows(rows, own)
     for name, build in [("area", area_filter), ("context", context_filter), ("type", type_filter)]:
         values = request.query_params.getlist(name)
         if values:

@@ -94,6 +94,12 @@ class ProgressTests(StorageTestCase):
         scoped = self.get("?verified_only=1")
         self.assertEqual((scoped["total"], scoped["answered"]), (10, 1))
 
+    def test_my_own_unverified_questions_can_be_counted_with_the_verified_ones(self):
+        self.change_question("demo-100", 1, status="Unverified", created_by="someone-else")
+        self.change_question("demo-100", 2, status="Unverified", created_by=self.user.username)
+        self.assertEqual(self.get("?verified_only=1")["total"], 8)
+        self.assertEqual(self.get("?verified_only=1&own_unverified=1")["total"], 9)
+
     def test_tracking_off_stores_nothing_and_says_so(self):
         self.client.patch("/api/auth/preferences/", {"track_practice": False}, content_type="application/json")
         self.assertEqual(self.record(1).status_code, 204)

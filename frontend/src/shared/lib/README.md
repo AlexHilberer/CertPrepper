@@ -43,6 +43,8 @@ Part of `shared/`; it imports only other files of `shared/`. Hooks, components, 
 
 ### API client (`api.js`, `apiErrors.js`)
 
+`verifiedOnly` of the exam, progress, overview and question calls is `false` (every question), `true` (verified ones) or `'own'` (verified ones plus the unverified ones the person created).
+
 ```mermaid
 flowchart TD
   R["api.method()"] --> Q{"cacheable GET?"}

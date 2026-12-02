@@ -73,10 +73,15 @@ function request(path, options) {
   return readsInFlight.get(path).then(data => structuredClone(data));
 }
 
+/** `verifiedOnly` is false (every question), true (verified ones) or 'own' (verified ones plus the unverified ones the person created). */
+const scopeOf = (verifiedOnly, prefix = '') => ({
+  [`${prefix}verified_only`]: verifiedOnly && 1,
+  [`${prefix}own_unverified`]: verifiedOnly === 'own' && 1,
+});
 const examPath = (examSlug, { verifiedOnly = false } = {}) =>
-  `/api/exams/${examSlug}/${queryString({ verified_only: verifiedOnly && 1 })}`;
+  `/api/exams/${examSlug}/${queryString(scopeOf(verifiedOnly))}`;
 const progressPath = (examSlug, { size, verifiedOnly, seed }) =>
-  `/api/exams/${examSlug}/progress/${queryString({ size, verified_only: verifiedOnly && 1, seed })}`;
+  `/api/exams/${examSlug}/progress/${queryString({ size, ...scopeOf(verifiedOnly), seed })}`;
 
 const overviewsInFlight = new Map();
 const OVERVIEW_PARTS = ['exam', 'progress', 'study', 'attempts'];
@@ -85,9 +90,9 @@ const OVERVIEW_PARTS = ['exam', 'progress', 'study', 'attempts'];
 function examOverview(examSlug, { size, verifiedOnly, seed, examVerifiedOnly = false, parts = OVERVIEW_PARTS } = {}) {
   const path = `/api/exams/${examSlug}/overview/${queryString({
     size,
-    verified_only: verifiedOnly && 1,
+    ...scopeOf(verifiedOnly),
     seed,
-    exam_verified_only: examVerifiedOnly && 1,
+    ...scopeOf(examVerifiedOnly, 'exam_'),
     parts: parts.length < OVERVIEW_PARTS.length && parts.join(','),
   })}`;
   if (!overviewsInFlight.has(path)) {
@@ -229,7 +234,7 @@ export const api = {
       `/api/exams/${examSlug}/questions/${queryString({
         page,
         page_size: pageSize,
-        verified_only: verifiedOnly && 1,
+        ...scopeOf(verifiedOnly),
         area: filters.area,
         context: filters.context,
         tag: filters.tag,

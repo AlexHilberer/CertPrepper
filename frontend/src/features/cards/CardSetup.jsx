@@ -10,12 +10,12 @@ export function activeFilters(groups, selected) {
   return Object.fromEntries(Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length));
 }
 
-export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading, includeUnverified }) {
+export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading, scope }) {
   const groups = filterGroups(exam, study);
   const filters = activeFilters(groups, selected);
   const matching = useFetch(
-    () => loadNumbers(exam.slug, filters, { verifiedOnly: !includeUnverified }),
-    [exam.slug, JSON.stringify(filters), includeUnverified],
+    () => loadNumbers(exam.slug, filters, { verifiedOnly: scope }),
+    [exam.slug, JSON.stringify(filters), scope],
   );
   const count = matching.data?.length;
 

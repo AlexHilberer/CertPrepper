@@ -104,8 +104,9 @@ def group_by_exam(rows):
     return groups
 
 
-def verified_rows(rows):
-    return [row for row in rows if row["status"] == STATUS_VERIFIED]
+def verified_rows(rows, own=""):
+    """The verified questions, and the unverified ones `own` (a username) created."""
+    return [row for row in rows if row["status"] == STATUS_VERIFIED or (own and row["created_by"] == own)]
 
 
 def cards_of(rows, exams, permissions, build):

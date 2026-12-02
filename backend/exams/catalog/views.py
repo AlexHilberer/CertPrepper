@@ -93,7 +93,7 @@ class ExamList(AdminOnlyForWrites, APIView):
         return Response({**exam_summary(exam), "provider": exam.provider}, status=201)
 
 
-def exam_payload(user, slug, verified_only, rows=None):
+def exam_payload(user, slug, verified_only, rows=None, own_unverified=False):
     """One exam with its provider, counts and areas; `rows` are its scanned questions when the caller has them already."""
     exam = load_exam(slug)
     provider = load_provider(exam.provider)
@@ -105,12 +105,20 @@ def exam_payload(user, slug, verified_only, rows=None):
         panel_store.list_panel_summaries(slug),
         Permissions(user),
         verified_only,
+        user.username if own_unverified else "",
     )
 
 
 class ExamDetail(APIView):
     def get(self, request, slug):
-        return Response(exam_payload(request.user, slug, request.query_params.get("verified_only") == "1"))
+        return Response(
+            exam_payload(
+                request.user,
+                slug,
+                request.query_params.get("verified_only") == "1",
+                own_unverified=request.query_params.get("own_unverified") == "1",
+            )
+        )
 
     def patch(self, request, slug):
         exam = load_exam(slug)

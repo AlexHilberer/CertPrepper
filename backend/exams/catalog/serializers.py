@@ -55,8 +55,12 @@ def exam_filter_list(exams, counts, with_areas=True):
     ]
 
 
-def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verified_only):
-    scoped = [row for row in rows if not verified_only or row["status"] == STATUS_VERIFIED]
+def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verified_only, own=""):
+    scoped = [
+        row
+        for row in rows
+        if not verified_only or row["status"] == STATUS_VERIFIED or (own and row["created_by"] == own)
+    ]
     area_counts = count_by(scoped, "area_id")
     areas = area_list(exam, area_counts)
     if area_counts.get(0):
@@ -70,6 +74,9 @@ def exam_detail(exam, provider, provider_exams, rows, panels, permissions, verif
         "description": exam.description,
         "official_url": exam.official_url,
         "question_count": len(scoped),
+        "own_unverified_count": sum(
+            row["status"] != STATUS_VERIFIED and row["created_by"] == permissions.user.username for row in rows
+        ),
         "retired_count": exam.counts.get("retired", 0),
         "is_retired": exam.is_retired,
         "level": exam.level,

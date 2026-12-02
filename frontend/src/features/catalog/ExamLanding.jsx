@@ -45,7 +45,7 @@ export default function ExamLanding() {
   const { preferences } = user;
   const order = {
     size: preferences.page_size,
-    verifiedOnly: preferences.verified_only,
+    verifiedOnly: preferences.own_unverified_practice ? 'own' : true,
     seed: preferences.random_practice,
   };
   usePrimeOverview(examSlug, order);

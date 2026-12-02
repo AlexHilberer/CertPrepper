@@ -71,8 +71,8 @@ class ExamStartView(APIView):
         saved = study_store.get_study(request.user.id, slug)
         rows = scope.without_hidden(questions.scan(slug, cached=True), saved)
         boost = parse_boost(data.get("boost"))
-        include_unverified = data.get("include_unverified") is True
-        available = len(rows if include_unverified else verified_rows(rows))
+        own = request.user.username if data.get("own_unverified") is True else ""
+        available = len(verified_rows(rows, own))
         count = data.get("count", min(exam_mode.DEFAULT_COUNT, available))
         if not is_whole(count) or not 1 <= count <= available:
             raise ValidationError({"count": f"Choose a whole number from 1 to {available}."})
@@ -80,7 +80,7 @@ class ExamStartView(APIView):
             rows,
             count,
             parse_weights(data.get("weights"), exam),
-            include_unverified=include_unverified,
+            own=own,
             favour=favoured(rows, saved, boost),
         )
         found = exam_questions(exam, numbers, Permissions(request.user))

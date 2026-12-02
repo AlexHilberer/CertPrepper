@@ -25,6 +25,17 @@ describe('query builders', () => {
     );
   });
 
+  it('asks for the verified questions plus the own unverified ones with "own"', async () => {
+    const fetch = vi.fn(async () => reply(200, { results: [] }));
+    vi.stubGlobal('fetch', fetch);
+    await api.questions('az-900', 1, 10, {}, 'own');
+    await api.exam('az-900', { verifiedOnly: 'own' });
+    expect(fetch.mock.calls[0][0]).toBe(
+      '/api/exams/az-900/questions/?page=1&page_size=10&verified_only=1&own_unverified=1',
+    );
+    expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/?verified_only=1&own_unverified=1');
+  });
+
   it('browses questions with repeated filters and leaves out empty ones', async () => {
     const fetch = vi.fn(async () => reply(200, { results: [] }));
     vi.stubGlobal('fetch', fetch);

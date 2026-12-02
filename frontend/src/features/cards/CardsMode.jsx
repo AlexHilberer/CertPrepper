@@ -19,9 +19,10 @@ import Summary from './Summary.jsx';
 
 function CardsPage({ providerSlug, examSlug }) {
   const { user } = useAuth();
-  const includeUnverified = user.preferences.unverified_cards;
-  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: !includeUnverified });
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: !includeUnverified }), [examSlug, includeUnverified]);
+  const includeOwn = user.preferences.own_unverified_cards;
+  const scope = includeOwn ? 'own' : true;
+  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: scope });
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: scope }), [examSlug, scope]);
   const studied = useStudy(examSlug);
   const [searchParams, setSearchParams] = useSearchParams();
   const [saved] = useState(() => (searchParams.get('resume') ? cardsStore.load(user.id, examSlug) : null));
@@ -37,7 +38,7 @@ function CardsPage({ providerSlug, examSlug }) {
     setPhase('loading');
     setLoadError(null);
     try {
-      const loaded = known ?? (await loadNumbers(examSlug, filters, { verifiedOnly: !includeUnverified }));
+      const loaded = known ?? (await loadNumbers(examSlug, filters, { verifiedOnly: scope }));
       setNumbers(loaded);
       if (loaded.length === 0) return setPhase('setup');
       if (!resumed) {
@@ -70,7 +71,7 @@ function CardsPage({ providerSlug, examSlug }) {
 
   const ready = exam.data && studied.study;
   const available = exam.data
-    ? exam.data.status_counts.Verified + (includeUnverified ? exam.data.status_counts.Unverified : 0)
+    ? exam.data.status_counts.Verified + (includeOwn ? exam.data.own_unverified_count : 0)
     : 0;
   return (
     <>
@@ -91,7 +92,7 @@ function CardsPage({ providerSlug, examSlug }) {
                 onSelect={(key, values) => setSelected(current => ({ ...current, [key]: values }))}
                 onStart={start}
                 isLoading={phase === 'loading'}
-                includeUnverified={includeUnverified}
+                scope={scope}
               />
             </>
           )}

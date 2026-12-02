@@ -6,8 +6,15 @@ from django.test import SimpleTestCase
 from exams.study.exam import exam_mode
 
 
-def row(number, area=1, kind="", panel="", status="Verified"):
-    return {"number": number, "area_id": area, "panel_kind": kind, "panel_id": panel, "status": status}
+def row(number, area=1, kind="", panel="", status="Verified", created_by=""):
+    return {
+        "number": number,
+        "area_id": area,
+        "panel_kind": kind,
+        "panel_id": panel,
+        "status": status,
+        "created_by": created_by,
+    }
 
 
 def plain(count, area=1, start=1):
@@ -79,10 +86,10 @@ class ComposeExamTests(SimpleTestCase):
         numbers, _ = self.build(rows, 30)
         self.assertEqual(sorted(numbers), [1, 2, 3, 4, 5])
 
-    def test_unverified_questions_are_used_when_asked_for(self):
-        rows = plain(5) + [row(50 + i, status="Unverified") for i in range(20)]
-        numbers, _ = exam_mode.build_exam(rows, 25, None, random.Random(1), include_unverified=True)
-        self.assertEqual(len(numbers), 25)
+    def test_only_the_unverified_questions_of_the_asker_are_used(self):
+        rows = plain(5) + [row(50 + i, status="Unverified", created_by="me" if i < 3 else "you") for i in range(20)]
+        numbers, _ = exam_mode.build_exam(rows, 25, None, random.Random(1), own="me")
+        self.assertEqual(sorted(numbers), [1, 2, 3, 4, 5, 50, 51, 52])
 
     def test_favoured_questions_are_picked_more_often(self):
         rows = plain(40)

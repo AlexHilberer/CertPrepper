@@ -144,6 +144,14 @@ class ApiTests(StorageTestCase):
         self.assertEqual([area["name"] for area in exam["areas"] if area["count"]], ["Compute", ""])
         self.assertEqual(exam["contexts"][-1], {"kind": "none", "count": 0})
 
+    def test_own_unverified_questions_are_kept_with_the_verified_ones(self):
+        self.change_question("demo-100", 2, status="Unverified", created_by="someone-else")
+        self.change_question("demo-100", 3, status="Unverified", created_by="tester")
+        self.assertEqual(self.numbers("verified_only=1"), [1])
+        self.assertEqual(self.numbers("verified_only=1&own_unverified=1"), [1, 3])
+        exam = self.client.get("/api/exams/demo-100/?verified_only=1&own_unverified=1").json()
+        self.assertEqual((exam["question_count"], exam["own_unverified_count"]), (2, 1))
+
     def test_questions_can_be_filtered_by_type(self):
         self.assertEqual(self.numbers("type=statements"), [2])
         self.assertEqual(self.numbers("type=statements&type=answer_reveal"), [2, 3])

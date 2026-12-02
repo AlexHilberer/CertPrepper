@@ -75,7 +75,7 @@ run(async () => {
   created.push(await make('UICHECK delete one'));
   const listing = (await api('GET', `/api/exams/${slug}/questions/?page_size=10`)).json;
   const lastPage = Math.ceil(listing.count / 10);
-  await page.goto(`${base}/${exam.provider.slug}/${slug}/questions?page=${lastPage}&size=10&verified=0`);
+  await page.goto(`${base}/${exam.provider.slug}/${slug}/questions?page=${lastPage}&size=10&own=1`);
   const card = page.locator('article.question-card', { hasText: 'UICHECK delete one' });
   await card.waitFor();
   await page.route('**/api/questions/*/', async route => {

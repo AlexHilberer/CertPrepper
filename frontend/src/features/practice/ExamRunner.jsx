@@ -35,7 +35,7 @@ export default function ExamRunner() {
     page,
     pageSize,
     filters: urlFilters,
-    isVerifiedOnly,
+    isOwnUnverified,
     retired,
     random,
     mix,
@@ -47,12 +47,13 @@ export default function ExamRunner() {
   const banners = useNotify();
   useFocusZone();
   const { savePreferences } = useAuth();
+  const scope = isOwnUnverified ? 'own' : true;
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: isVerifiedOnly });
-  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: isVerifiedOnly }), [examSlug, isVerifiedOnly]);
+  usePrimeOverview(examSlug, { parts: ['exam', 'study'], examVerifiedOnly: scope });
+  const exam = useFetch(() => api.exam(examSlug, { verifiedOnly: scope }), [examSlug, scope]);
   const studied = useStudy(examSlug);
   const groups = exam.data && studied.study ? filterGroups(exam.data, studied.study) : null;
   const emptyFilters = Object.fromEntries(FILTER_KEYS.map(key => [key, []]));
@@ -64,11 +65,11 @@ export default function ExamRunner() {
     if (preferences.mix_practice && !mix) wanted.mix = preferences.mix_practice;
     if (Object.keys(wanted).length > 0) goTo({ ...wanted, focus }, { replace: true, scroll: false });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random, onlyQuestion]);
+  const queryKey = JSON.stringify([examSlug, page, pageSize, filters, scope, retired, random, onlyQuestion]);
   const questions = useFetch(
     () =>
       onlyQuestion === null
-        ? api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random)
+        ? api.questions(examSlug, page, pageSize, filters, scope, retired, random)
         : api.questions(examSlug, 1, 1, { ...emptyFilters, includeHidden: true }, false, 'show', '', {
             only: [onlyQuestion],
           }),
@@ -163,7 +164,7 @@ export default function ExamRunner() {
             filters={filters}
             retired={retired}
             retiredCount={exam.data?.retired_count ?? 0}
-            isVerifiedOnly={isVerifiedOnly}
+            isOwnUnverified={isOwnUnverified}
             isRevealed={isRevealedByDefault}
             random={random}
             mix={mix}

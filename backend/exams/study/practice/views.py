@@ -56,14 +56,14 @@ def page_size(request, name="size"):
     return clamped_size(request, name, DEFAULT_SIZE, MAX_SIZE)
 
 
-def progress_payload(user, slug, size, verified_only, rows=None, seed_request=None):
+def progress_payload(user, slug, size, verified_only, rows=None, seed_request=None, own_unverified=False):
     """How far the person is through the practice list, in the order of `?seed=` on `seed_request` (the random order the runner shows); `rows` are the exam's scanned questions when known."""
     saved = progress_store.get_progress(user.id, slug)
     rows = scope.without_hidden(
         questions.scan(slug, cached=True) if rows is None else rows, study_store.get_study(user.id, slug)
     )
     if verified_only:
-        rows = verified_rows(rows)
+        rows = verified_rows(rows, user.username if own_unverified else "")
     rows = rows if seed_request is None else seeded(seed_request, rows)
     numbers = [row["number"] for row in rows]
     results = [saved.results[str(number)] for number in numbers if str(number) in saved.results]
@@ -85,7 +85,12 @@ class ProgressView(APIView):
         size = page_size(request)
         return Response(
             progress_payload(
-                request.user, slug, size, request.query_params.get("verified_only") == "1", seed_request=request
+                request.user,
+                slug,
+                size,
+                request.query_params.get("verified_only") == "1",
+                seed_request=request,
+                own_unverified=request.query_params.get("own_unverified") == "1",
             )
         )
 
