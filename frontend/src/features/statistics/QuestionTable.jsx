@@ -94,16 +94,18 @@ export default function QuestionTable({ questions, study, examUrl, onDelete }) {
                   {row.area && <span className="chip">{row.area}</span>}
                   <span className="stats-preview">{row.preview}</span>
                 </td>
-                {MODES.map(({ value, label }) => (
-                  <td key={value} className="number stats-count" data-label={label}>
-                    <span className="stats-count-cell">
-                      {row.cells[value].join('/')}
-                      {row.cells[value].some(Boolean) && (
+                {MODES.map(({ value, label }) => {
+                  const hasResults = row.cells[value].some(Boolean);
+                  return (
+                    <td key={value} className="number stats-count" data-label={label}>
+                      <span className="stats-count-cell">
+                        {row.cells[value].join('/')}
                         <button
                           type="button"
                           className="stats-count-delete"
+                          disabled={!hasResults}
                           aria-label={`Delete the ${label.toLowerCase()} results of question ${row.number}`}
-                          title={`Delete the ${label.toLowerCase()} results only`}
+                          title={hasResults ? `Delete the ${label.toLowerCase()} results only` : 'No results to delete'}
                           onClick={() =>
                             onDelete(
                               `Delete the ${label.toLowerCase()} results of question ${row.number}?`,
@@ -115,10 +117,10 @@ export default function QuestionTable({ questions, study, examUrl, onDelete }) {
                         >
                           <Icon name="close" />
                         </button>
-                      )}
-                    </span>
-                  </td>
-                ))}
+                      </span>
+                    </td>
+                  );
+                })}
                 <td data-label="Memory">
                   {labelOfGroup(row.group)} · box {row.box}
                 </td>
