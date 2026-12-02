@@ -5,7 +5,7 @@ import { parseFocus, parseRetired, parseSeed, runnerQuery, runnerSettings } from
 
 /**
  * The runner's page, size, filters, shuffle seeds (`random` orders the questions, `mix` mixes the
- * answer options) and flags and the question to `focus` as read from the URL (validated), with `goTo` to change them.
+ * answer options) and flags, the question to `focus` and the one `question` to show alone, as read from the URL (validated), with `goTo` to change them.
  */
 export default function useRunnerParams() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,12 +16,13 @@ export default function useRunnerParams() {
   const random = parseSeed(searchParams.get('random'));
   const mix = parseSeed(searchParams.get('mix'));
   const focus = parseFocus(searchParams.get('focus'));
-  const current = { page, size: pageSize, filters, verifiedOnly: isVerifiedOnly, retired, random, mix };
+  const question = parseFocus(searchParams.get('question'));
+  const current = { page, size: pageSize, filters, verifiedOnly: isVerifiedOnly, retired, random, mix, question };
 
   function goTo(changes, { replace = false, scroll = true } = {}) {
     setSearchParams(runnerQuery({ ...current, ...changes }, preferences), { replace });
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  return { page, pageSize, filters, isVerifiedOnly, retired, random, mix, focus, goTo, preferences };
+  return { page, pageSize, filters, isVerifiedOnly, retired, random, mix, focus, question, goTo, preferences };
 }

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
-import { MEMORY_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst } from './rows.js';
+import { MEMORY_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst, viewUrl } from './rows.js';
 import { MEMORY_GROUPS } from '../../domain/study/leitner.js';
 
 const labelOfGroup = value => MEMORY_GROUPS.find(group => group.value === value).label;
 
-export default function QuestionTable({ questions, study, onDelete }) {
+export default function QuestionTable({ questions, study, examUrl, onDelete }) {
   const [memory, setMemory] = useState('all');
   const [tagText, setTagText] = useState('');
   const [page, setPage] = useState(1);
@@ -123,6 +124,9 @@ export default function QuestionTable({ questions, study, onDelete }) {
                 </td>
                 <td data-label="Tags">{row.tags.length > 0 ? row.tags.join(', ') : '–'}</td>
                 <td className="catalog-actions">
+                  <Link to={viewUrl(examUrl, row.number)} className="card-action">
+                    View
+                  </Link>
                   {row.hasResults && (
                     <button
                       type="button"

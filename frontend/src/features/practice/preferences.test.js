@@ -62,6 +62,11 @@ describe('runnerQuery', () => {
     expect(runnerQuery({ ...base, focus: 21 }, PREFERENCES).toString()).toBe('page=2&size=10&focus=21');
     expect(runnerQuery(base, PREFERENCES).toString()).toBe('page=2&size=10');
   });
+
+  it('keeps the single question that is shown alone', () => {
+    const base = { page: 1, size: 10, filters: { area: [] }, verifiedOnly: false, retired: 'hide' };
+    expect(runnerQuery({ ...base, question: 7 }, PREFERENCES).toString()).toBe('page=1&size=10&question=7');
+  });
 });
 
 describe('parseRetired', () => {

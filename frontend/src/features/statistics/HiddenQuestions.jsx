@@ -1,8 +1,10 @@
 import { stemPreview } from './rows.js';
+import { Link } from 'react-router-dom';
 import Icon from '../../shared/ui/Icon.jsx';
+import { viewUrl } from './rows.js';
 
 /** The questions the person hid for themselves, each with a button that brings it back. */
-export default function HiddenQuestions({ questions, study, onRestore }) {
+export default function HiddenQuestions({ questions, study, examUrl, onRestore }) {
   const shown = questions.filter(question => study.hidden.includes(question.number));
   return (
     <>
@@ -16,6 +18,9 @@ export default function HiddenQuestions({ questions, study, onRestore }) {
               <span className="stats-preview">{stemPreview(question.stem)}</span>
             </div>
             <div className="stats-tag-row-actions">
+              <Link to={viewUrl(examUrl, question.number)} className="card-action">
+                View question
+              </Link>
               <button type="button" className="card-action" onClick={() => onRestore(question.number)}>
                 <Icon name="undo" />
                 Restore

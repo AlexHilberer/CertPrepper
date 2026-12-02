@@ -40,6 +40,7 @@ export default function ExamRunner() {
     random,
     mix,
     focus,
+    question: onlyQuestion,
     goTo,
     preferences,
   } = useRunnerParams();
@@ -63,9 +64,14 @@ export default function ExamRunner() {
     if (preferences.mix_practice && !mix) wanted.mix = preferences.mix_practice;
     if (Object.keys(wanted).length > 0) goTo({ ...wanted, focus }, { replace: true, scroll: false });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random]);
+  const queryKey = JSON.stringify([examSlug, page, pageSize, filters, isVerifiedOnly, retired, random, onlyQuestion]);
   const questions = useFetch(
-    () => api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random),
+    () =>
+      onlyQuestion === null
+        ? api.questions(examSlug, page, pageSize, filters, isVerifiedOnly, retired, random)
+        : api.questions(examSlug, 1, 1, { ...emptyFilters, includeHidden: true }, false, 'show', '', {
+            only: [onlyQuestion],
+          }),
     [queryKey],
   );
   const isSwitching = useIsStale(questions.data, queryKey);
@@ -137,6 +143,14 @@ export default function ExamRunner() {
             <PageTitle to={`/${providerSlug}/${examSlug}`}>{exam.data.title}</PageTitle>
           </div>
         </section>
+      )}
+      {onlyQuestion !== null && (
+        <p className="message">
+          Showing question {onlyQuestion} only.{' '}
+          <button type="button" className="button button-text" onClick={() => goTo({ question: null, page: 1 })}>
+            Show all questions
+          </button>
+        </p>
       )}
       <div className="runner-controls">
         <div className="toolbar">

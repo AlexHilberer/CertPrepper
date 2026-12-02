@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import TagControl from '../../domain/study/TagControl.jsx';
-import { stemPreview } from './rows.js';
+import { stemPreview, viewUrl } from './rows.js';
 
 /**
  * The questions that carry one of the person's tags, each with the tag control, so tags can be added, changed
@@ -39,6 +39,9 @@ export default function TagQuestions({ name, questions, study, forQuestion, exam
                 <span className="stats-preview">{stemPreview(question.stem)}</span>
               </div>
               <div className="stats-tag-row-actions">
+                <Link to={viewUrl(examUrl, question.number)} className="card-action">
+                  View question
+                </Link>
                 {control && <TagControl study={control} />}
                 {question.can_edit && (
                   <Link
