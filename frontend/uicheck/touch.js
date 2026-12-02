@@ -60,7 +60,7 @@ run(async () => {
     closes.length > 0 && closes.every(([w, h]) => w >= 40 && h >= 40),
     JSON.stringify(closes),
   );
-  await page.getByRole('button', { name: 'Abandon' }).last().click();
+  await page.getByRole('button', { name: 'Leave and forfeit' }).click();
 
   await page.goto(base + '/review?preset=all');
   await page.waitForSelector('.review-row', { timeout: 60000 });

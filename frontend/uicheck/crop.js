@@ -42,6 +42,8 @@ async function scenario(width, height) {
   const applyBefore = await page.getByRole('button', { name: 'Apply' }).isDisabled();
   check(`${width}px: Apply is off until something is selected`, applyBefore);
 
+  // The click that opened the cropper can leave the picture behind the sticky app bar, which would take the drag.
+  await page.evaluate(() => document.querySelector('.crop-stage').scrollIntoView({ block: 'center' }));
   const stage = await page.locator('.crop-stage img').boundingBox();
   await page.mouse.move(stage.x + stage.width * 0.5, stage.y + stage.height * 0.1);
   await page.mouse.down();
