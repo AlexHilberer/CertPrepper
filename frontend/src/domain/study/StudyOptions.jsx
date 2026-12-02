@@ -15,7 +15,7 @@ const MIX_HELP =
  */
 const OPTIONS = {
   practice: [
-    { key: 'own_unverified_practice', label: 'Include my own unverified questions', help: OWN_UNVERIFIED_HELP },
+    { key: 'own_unverified_practice', label: 'Include unverified by me', help: OWN_UNVERIFIED_HELP },
     {
       key: 'random_practice',
       label: 'Random order',
@@ -27,7 +27,7 @@ const OPTIONS = {
     { key: 'show_number_practice', label: 'Show question number', help: NUMBER_HELP },
   ],
   cards: [
-    { key: 'own_unverified_cards', label: 'Include my own unverified questions', help: OWN_UNVERIFIED_HELP },
+    { key: 'own_unverified_cards', label: 'Include unverified by me', help: OWN_UNVERIFIED_HELP },
     {
       key: 'random_cards',
       label: 'Random order, weak cards more often',
@@ -37,7 +37,7 @@ const OPTIONS = {
     { key: 'show_number_cards', label: 'Show question number', help: NUMBER_HELP },
   ],
   exam: [
-    { key: 'own_unverified_exam', label: 'Include my own unverified questions', help: OWN_UNVERIFIED_HELP },
+    { key: 'own_unverified_exam', label: 'Include unverified by me', help: OWN_UNVERIFIED_HELP },
     { key: 'mix_exam', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' },
     { key: 'show_number_exam', label: 'Show question number', help: NUMBER_HELP },
   ],

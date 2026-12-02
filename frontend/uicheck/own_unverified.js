@@ -28,14 +28,14 @@ run(async () => {
   await page.goto(`${base}/settings`);
   for (const tab of ['Practice', 'Exam', 'Index cards']) {
     await page.getByRole('tab', { name: tab }).click();
-    const row = page.locator('.setting-row', { hasText: 'Include my own unverified questions' });
+    const row = page.locator('.setting-row', { hasText: 'Include unverified by me' });
     check(
       `settings ${tab}: switch with a ? tip`,
-      (await row.count()) === 1 && (await row.locator('.help-tip, button[aria-label*="own unverified"]').count()) > 0,
+      (await row.count()) === 1 && (await row.locator('.help-tip, button[aria-label*="unverified by me"]').count()) > 0,
     );
   }
   await page.getByRole('tab', { name: 'Practice' }).click();
-  await page.locator('label.switch', { hasText: 'Include my own unverified questions' }).click();
+  await page.locator('label.switch', { hasText: 'Include unverified by me' }).click();
   await page.waitForTimeout(800);
   check(
     'settings: the practice switch is saved',
@@ -53,7 +53,7 @@ run(async () => {
       .locator('.setting-row', { hasText: label })
       .locator('button[aria-label*="' + label + '"]')
       .count()) > 0;
-  check('popover: ? tip on the own-unverified switch', await tipFor('My own unverified questions'));
+  check('popover: ? tip on the own-unverified switch', await tipFor('Include unverified by me'));
   check('popover: ? tip on the question number switch', await tipFor('Show question number'));
   await page.keyboard.press('Escape');
 

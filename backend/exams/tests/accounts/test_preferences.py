@@ -29,6 +29,9 @@ class PreferenceTests(StorageTestCase):
         for key in SEEDS:
             self.assertRegex(preferences[key], r"^\d{1,9}$", key)
         self.assertTrue(preferences["random_cards"])
+        self.assertTrue(
+            all(preferences[key] for key in ("own_unverified_practice", "own_unverified_exam", "own_unverified_cards"))
+        )
         self.assertTrue(all(preferences[key] for key in ("track_practice", "track_exam", "track_cards")))
 
     def test_the_question_number_is_hidden_until_a_person_asks_for_it(self):
@@ -51,7 +54,7 @@ class PreferenceTests(StorageTestCase):
         preferences = self.client.get("/api/auth/me/").json()["preferences"]
         self.assertEqual(
             (preferences["page_size"], preferences["reveal_solutions"], preferences["own_unverified_practice"]),
-            (10, True, False),
+            (10, True, True),
         )
 
     def test_invalid_preferences_are_rejected(self):

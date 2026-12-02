@@ -1,6 +1,7 @@
 import { isSessionExpired, failureOf, readJson } from './apiErrors.js';
 import { queryString } from './query.js';
 import { createCache, createPrimed, invalidates, isCacheable } from './requestCache.js';
+import { rememberExamCodes } from './examCodes.js';
 
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
 const cache = createCache();
@@ -132,8 +133,8 @@ export const api = {
   stats: () => request('/api/admin/stats/'),
   deleteUser: id => request(`/api/users/${id}/`, { method: 'DELETE' }),
   updateUser: (id, body) => request(`/api/users/${id}/`, { method: 'PATCH', body }),
-  allExams: () => request('/api/exams/'),
-  exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`),
+  allExams: () => request('/api/exams/').then(rememberExamCodes),
+  exams: providerSlug => request(`/api/providers/${providerSlug}/exams/`).then(rememberExamCodes),
   question: id => request(`/api/questions/${id}/`),
   updateQuestion: (id, body, version) =>
     request(`/api/questions/${id}/`, { method: 'PATCH', body, headers: seen(version) }),
@@ -228,7 +229,7 @@ export const api = {
   deleteBackup: stamp => request(`/api/admin/backups/${encodeURIComponent(stamp)}/`, { method: 'DELETE' }),
   backupDownloadUrl: stamp => `/api/admin/backups/${encodeURIComponent(stamp)}/download/`,
   refreshExports: body => request('/api/admin/exports/refresh/', { method: 'POST', body }),
-  exam: (examSlug, options) => request(examPath(examSlug, options)),
+  exam: (examSlug, options) => request(examPath(examSlug, options)).then(rememberExamCodes),
   questions: (examSlug, page, pageSize, filters, verifiedOnly, retired = 'hide', seed = '', { numbers, only } = {}) =>
     request(
       `/api/exams/${examSlug}/questions/${queryString({

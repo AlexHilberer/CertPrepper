@@ -33,6 +33,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `touch.js` | Touch phone at 360 px: the exam bar stays below the app bar after scrolling, the practice settings fit their sheet, card actions, dialog close buttons and the Questions tab's presets, filters and row controls are at least 40px. Starts and abandons an az-900 exam. |
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `own_unverified.js` | The own-unverified switches: only the person's own unverified questions come in, the help tips are there. Needs az-900 questions 9001 (own) and 9002 (another person's), unverified. |
+| `breadcrumb_code.js` | The breadcrumb shows the exam code, never the slug, while the exam loads. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `question_number.js` | The optional question number: off by default, switched on in Settings and the popover, shown in practice, exam and cards. |
 | `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |

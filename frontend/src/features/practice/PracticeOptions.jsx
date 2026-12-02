@@ -102,9 +102,9 @@ export default function PracticeOptions({
             )}
             <div className="setting-row">
               <Switch checked={isOwnUnverified} onChange={ownUnverified => onChange({ ownUnverified })}>
-                My own unverified questions
+                Include unverified by me
               </Switch>
-              <HelpTip label="My own unverified questions">{OWN_UNVERIFIED_HELP}</HelpTip>
+              <HelpTip label="Include unverified by me">{OWN_UNVERIFIED_HELP}</HelpTip>
             </div>
           </section>
           <section className="settings-group" aria-label="Order">
