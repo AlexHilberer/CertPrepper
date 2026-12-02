@@ -26,6 +26,7 @@ export default function CardSession({ numbers: poolNumbers, studied, examUrl, ex
     random_cards: isRandom,
     mix_cards: mixSeed,
     unverified_cards: includeUnverified,
+    show_number_cards: showNumber,
   } = useAuth().user.preferences;
   const [pool] = useState(() =>
     createQuestionPool(examSlug, {
@@ -124,6 +125,7 @@ export default function CardSession({ numbers: poolNumbers, studied, examUrl, ex
           key={draw.id}
           question={question}
           isRevealedByDefault={false}
+          showNumber={showNumber}
           study={forQuestion(question.number)}
           editUrl={`${examUrl}/questions/${question.id}/edit`}
           returnTo={`${examUrl}/cards?resume=1`}

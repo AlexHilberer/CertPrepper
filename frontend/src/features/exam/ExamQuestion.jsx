@@ -5,12 +5,13 @@ import { RENDERERS } from '../../domain/question/renderers/renderers.js';
 import { maxPoints } from '../../domain/exam/examMode.js';
 import TagControl from '../../domain/study/TagControl.jsx';
 
-export default function ExamQuestion({ question, response, onChange, study, isUnseen = false }) {
+export default function ExamQuestion({ question, response, onChange, study, isUnseen = false, showNumber = false }) {
   const Renderer = RENDERERS[question.type];
   const points = maxPoints(question);
   return (
     <article className="question-card">
       <header className="question-header">
+        {showNumber && <span className="question-number">{question.number}</span>}
         <span className="chip">{pluralize(points, 'point')}</span>
         {isUnseen && (
           <span className="chip chip-primary" title="You have not answered this question in any mode yet">

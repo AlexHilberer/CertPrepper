@@ -40,6 +40,7 @@ export default function QuestionCard({
   onRetireChange,
   study,
   onRevealChange,
+  showNumber = false,
 }) {
   const location = useLocation();
   const [response, setResponse] = useState(() => initialResponse ?? emptyResponse(question));
@@ -94,6 +95,7 @@ export default function QuestionCard({
   return (
     <article className="question-card" id={`question-${question.number}`}>
       <header className="question-header">
+        {showNumber && <span className="question-number">{question.number}</span>}
         {question.area && (
           <span className="chip" title={question.area}>
             {question.area}

@@ -33,6 +33,7 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `touch.js` | Touch phone at 360 px: the exam bar stays below the app bar after scrolling, the practice settings fit their sheet, card actions, dialog close buttons and the Questions tab's presets, filters and row controls are at least 40px. Starts and abandons an az-900 exam. |
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
+| `question_number.js` | The optional question number: off by default, switched on in Settings and the popover, shown in practice, exam and cards. |
 | `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |
 | `exam_rename.js` | Admin > Catalog at 320 and 1280 px: Rename opens a dialog, a code another exam has is refused with the reason, a new title shows in the row and the address stays, renaming back restores it. |
 | `no_underline.js` | Links that look like buttons (start page shortcuts, exam page buttons) are not underlined on hover and the secondary ones change colour instead; ordinary text links still get their underline. |

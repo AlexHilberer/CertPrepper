@@ -18,7 +18,7 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 | `ExamRunner.jsx`      | The page: loads the exam and one page of questions, restores saved answers, renders a `QuestionCard` per question, pagination, export and flag dialogs.                     |
 | `useRunnerParams.js`  | Reads page, size, filters, `retired`, `random` and `mix` from the URL (validated) and returns `goTo` to change them.                                                        |
 | `preferences.js`      | Pure logic: URL parameters against saved preferences (`runnerSettings`, `runnerQuery`), seed and focus parsing (one digit rule) and seed creation, count of active options. |
-| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip (the two shuffles share `ShuffleSetting`).       |
+| `PracticeOptions.jsx` | The "Practice settings" popover (bottom sheet on phones): which questions, order and answers, each setting with a help tip, including the question number switch (the two shuffles share `ShuffleSetting`).       |
 
 ## How it works
 

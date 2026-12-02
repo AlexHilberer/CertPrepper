@@ -16,11 +16,13 @@ import QuestionNav from './QuestionNav.jsx';
 import ScenarioWarning from './ScenarioWarning.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import { pluralize } from '../../shared/lib/format.js';
+import { useAuth } from '../../shared/session/auth.jsx';
 
 const LOW_TIME_SECONDS = 300;
 
 /** The exam while the clock runs: one question at a time, or the overview of all of them. */
 export default function ExamRunning({ session, now, actions, studied, onLeave }) {
+  const { show_number_exam: showNumber } = useAuth().user.preferences;
   const [confirming, setConfirming] = useState(null);
   const [leavesPage, setLeavesPage] = useState(false);
   const closeDialog = () => {
@@ -134,6 +136,7 @@ export default function ExamRunning({ session, now, actions, studied, onLeave })
             response={responseOf(session, question)}
             onChange={next => actions.answer(question, next)}
             study={studied.forQuestion(question.number) ?? undefined}
+            showNumber={showNumber}
             isUnseen={Boolean(studied.study) && isUnseen(studied.study, question.number)}
           />
         </>

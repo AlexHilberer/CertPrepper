@@ -170,6 +170,8 @@ export default function ExamRunner() {
             onChange={changes => goTo({ page: 1, ...changes })}
             onRemember={(key, value) => savePreferences({ [key]: value }).catch(() => {})}
             onRevealChange={setIsRevealedByDefault}
+            showNumber={preferences.show_number_practice}
+            onNumberChange={checked => savePreferences({ show_number_practice: checked }).catch(() => {})}
           />
           <button type="button" className="button button-text toolbar-export" onClick={() => setIsExportOpen(true)}>
             <Icon name="download" />
@@ -202,6 +204,7 @@ export default function ExamRunner() {
                   question={question}
                   initialResponse={fromStoredResponse(question, savedAnswers.current[question.number])}
                   isRevealedByDefault={isRevealedByDefault}
+                  showNumber={preferences.show_number_practice}
                   editUrl={`/${providerSlug}/${examSlug}/questions/${question.id}/edit`}
                   returnTo={returnUrl(location, question.number)}
                   onDeleting={() => setHidden(previous => withId(previous, question.id))}

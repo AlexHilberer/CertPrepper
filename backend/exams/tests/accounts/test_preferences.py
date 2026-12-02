@@ -31,6 +31,15 @@ class PreferenceTests(StorageTestCase):
         self.assertTrue(preferences["random_cards"])
         self.assertTrue(all(preferences[key] for key in ("track_practice", "track_exam", "track_cards")))
 
+    def test_the_question_number_is_hidden_until_a_person_asks_for_it(self):
+        keys = ("show_number_practice", "show_number_exam", "show_number_cards")
+        preferences = self.client.get("/api/auth/me/").json()["preferences"]
+        self.assertEqual([preferences[key] for key in keys], [False, False, False])
+        self.assertEqual(self.patch({"show_number_exam": True}).status_code, 200)
+        preferences = self.client.get("/api/auth/me/").json()["preferences"]
+        self.assertEqual([preferences[key] for key in keys], [False, True, False])
+        self.assertIn("show_number_cards", self.patch({"show_number_cards": "yes"}).json())
+
     def test_the_default_seed_is_stable_and_personal(self):
         self.assertEqual(default_seed("a", "mix_exam"), default_seed("a", "mix_exam"))
         self.assertNotEqual(default_seed("a", "mix_exam"), default_seed("b", "mix_exam"))

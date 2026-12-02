@@ -30,7 +30,7 @@ A feature folder of the frontend. It imports only `shared/` (the `auth` session,
 - Auth modes: `shared/session/auth.jsx` reads `auth_mode` from `GET /api/auth/config/`.
   - `azure`: the sign-in is a plain link to `/.auth/login/aad`. The Static Web App adds the identity as a header to API calls, and the app reads the person's name from `/.auth/me`.
   - `local`: the form posts to `/api/auth/login/`.
-- Preferences are saved on every change with `PATCH /api/auth/preferences/` (`page_size`, `verified_only`, `reveal_solutions`, `track_practice`, `track_exam`, `track_cards`) and updated in the session; practice and exam mode read them. Turning off remembered progress stops answers and exam attempts from being stored.
+- Preferences are saved on every change with `PATCH /api/auth/preferences/` (`page_size`, `verified_only`, `reveal_solutions`, `track_practice`, `track_exam`, `track_cards`, `show_number_practice`, `show_number_exam`, `show_number_cards`) and updated in the session; practice and exam mode read them. Turning off remembered progress stops answers and exam attempts from being stored.
 - The theme is handled by `shared/hooks/useTheme.js`: Auto follows the system setting; Auto, Dark and Light are remembered in the browser only.
 - Assistants: `GET /api/auth/assistants/` returns the connector URL and the connections; `DELETE /api/auth/assistants/<id>/` disconnects one.
 

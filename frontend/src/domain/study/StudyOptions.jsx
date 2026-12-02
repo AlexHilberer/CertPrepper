@@ -8,6 +8,8 @@ import Switch from '../../shared/ui/Switch.jsx';
 const MIX_HELP =
   'Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. The same mix comes back every time until you mix again.';
 
+const NUMBER_HELP = 'Show the number of each question at the top left of its card.';
+
 const UNVERIFIED_HELP =
   'Also use questions no maintainer has verified yet. They may contain mistakes. Off: only verified questions.';
 
@@ -25,6 +27,7 @@ const OPTIONS = {
       againLabel: 'Shuffle again',
     },
     { key: 'mix_practice', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' },
+    { key: 'show_number_practice', label: 'Show question number', help: NUMBER_HELP },
   ],
   cards: [
     { key: 'unverified_cards', label: 'Include unverified questions', help: UNVERIFIED_HELP },
@@ -34,10 +37,12 @@ const OPTIONS = {
       help: 'The next card is drawn at random, and the ones you know less well come up more often. Off: the cards come in question order.',
     },
     { key: 'mix_cards', label: 'Mix answer options', help: MIX_HELP, isSeed: true },
+    { key: 'show_number_cards', label: 'Show question number', help: NUMBER_HELP },
   ],
   exam: [
     { key: 'unverified_exam', label: 'Include unverified questions', help: UNVERIFIED_HELP },
     { key: 'mix_exam', label: 'Mix answer options', help: MIX_HELP, isSeed: true, againLabel: 'Mix again' },
+    { key: 'show_number_exam', label: 'Show question number', help: NUMBER_HELP },
   ],
 };
 

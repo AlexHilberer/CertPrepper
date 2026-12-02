@@ -41,6 +41,8 @@ export default function PracticeOptions({
   onChange,
   onRemember,
   onRevealChange,
+  showNumber,
+  onNumberChange,
 }) {
   const { isOpen, toggle, container } = usePopover();
   const active = activeOptionCount({ filters, retired, isVerifiedOnly, isRevealed, random, mix });
@@ -135,6 +137,9 @@ export default function PracticeOptions({
                 Show the correct answer and the explanation with every question without checking first.
               </HelpTip>
             </div>
+            <Switch checked={Boolean(showNumber)} onChange={onNumberChange}>
+              Show question number
+            </Switch>
           </section>
         </div>
       )}

@@ -17,6 +17,9 @@ CHOICES = {
     "track_practice": [True, False],
     "track_exam": [True, False],
     "track_cards": [True, False],
+    "show_number_practice": [False, True],
+    "show_number_exam": [False, True],
+    "show_number_cards": [False, True],
 }
 # Shuffle seeds: digits when the shuffle is on (the same seed gives the same order again), empty when it is off.
 # A person who never chose gets the shuffle on, with a seed that is theirs and stays the same until they change it.

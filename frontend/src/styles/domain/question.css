@@ -25,6 +25,8 @@
 
 .question-header-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
 
+.question-number { flex: none; color: var(--color-text-muted); font: 600 0.8rem var(--font-mono); }
+
 .provenance { color: var(--color-text-muted); font: 0.72rem var(--font-mono); }
 
 .review-item { display: flex; flex-direction: column; gap: 8px; }
