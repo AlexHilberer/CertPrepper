@@ -79,7 +79,8 @@ run(async () => {
       await route.fulfill({ response, json: data });
     });
     await page.route(/\/api\/uploads\/sources\//, route => route.fulfill({ body: PNG, contentType: 'image/png' }));
-    await page.goto(`${base}/review`);
+    // The default tab lists only questions that need review, which the local data may not hold.
+    await page.goto(`${base}/review?preset=all`);
     const reviewItem = page.locator('.review-row').first();
     await reviewItem.locator('.check-title').click({ timeout: 60000 });
     await reviewItem.locator('.import-side').waitFor();
