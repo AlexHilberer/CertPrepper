@@ -7,6 +7,7 @@ import Notice from '../../shared/ui/Notice.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import ProviderLogo from './ProviderLogo.jsx';
 import RetiredChip from './RetiredChip.jsx';
+import { practiceScope } from '../../domain/study/scope.js';
 import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import Status from '../../shared/ui/Status.jsx';
 import ExportDialog from '../../domain/exam/ExportDialog.jsx';
@@ -45,7 +46,10 @@ export default function ExamLanding() {
   const { preferences } = user;
   const order = {
     size: preferences.page_size,
-    verifiedOnly: preferences.own_unverified_practice ? 'own' : true,
+    verifiedOnly: practiceScope({
+      isVerifiedOnly: preferences.verified_only,
+      isOwnUnverified: preferences.own_unverified_practice,
+    }),
     seed: preferences.random_practice,
   };
   usePrimeOverview(examSlug, order);

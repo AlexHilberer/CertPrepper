@@ -6,7 +6,7 @@ import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
-import { SOLUTIONS_HELP } from '../../domain/study/studyHelp.js';
+import { SOLUTIONS_HELP, VERIFIED_HELP } from '../../domain/study/studyHelp.js';
 import { SETTINGS_HELP } from './settingsHelp.js';
 
 const MODES = [
@@ -57,6 +57,12 @@ export default function StudySettings({ save }) {
                 onChange={page_size => save({ page_size })}
                 aria-label="Questions per page"
               />
+            </div>
+            <div className="setting-row">
+              <Switch checked={preferences.verified_only} onChange={verified_only => save({ verified_only })}>
+                Verified only
+              </Switch>
+              <HelpTip label="Verified only">{VERIFIED_HELP}</HelpTip>
             </div>
             <div className="setting-row">
               <Switch checked={preferences.reveal_solutions} onChange={reveal_solutions => save({ reveal_solutions })}>

@@ -53,7 +53,7 @@ class PreferenceTests(StorageTestCase):
         self.assertEqual(response.status_code, 200)
         preferences = self.client.get("/api/auth/me/").json()["preferences"]
         self.assertEqual(
-            (preferences["page_size"], preferences["reveal_solutions"], preferences["own_unverified_practice"]),
+            (preferences["page_size"], preferences["reveal_solutions"], preferences["verified_only"]),
             (10, True, True),
         )
 

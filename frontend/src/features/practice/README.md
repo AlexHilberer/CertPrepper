@@ -25,14 +25,14 @@ A feature folder of the frontend. It imports only `shared/` (`api`, `Breadcrumbs
 ```mermaid
 flowchart LR
   url["URL: page, size, area, context, retired, random, mix"] --> params[useRunnerParams]
-  prefs["preferences: page_size, own_unverified_practice"] --> params
+  prefs["preferences: page_size, verified_only, own_unverified_practice"] --> params
   params --> load["GET exam questions (seed from random)"]
   load --> mix["shuffleQuestion (seed from mix)"]
   mix --> cards[QuestionCard per question]
   cards -->|"onChecked"| save["PUT progress"]
 ```
 
-- The URL is the state: `page`, `size`, repeated `area`, `context`, `tag`, `marked` and `memory` (the filters are built by [`domain/study`](../../domain/study/README.md)), `own` (own unverified questions in), `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `own_unverified_practice`) are left out. Filters not offered by the exam are removed from the URL.
+- The URL is the state: `page`, `size`, repeated `area`, `context`, `tag`, `marked` and `memory` (the filters are built by [`domain/study`](../../domain/study/README.md)), `verified` (only verified questions), `own` (own unverified questions in, while verified-only is on), `retired` (`hide`, `show`, `only`), `random` and `mix`. Values equal to the saved preferences (`page_size`, `verified_only`, `own_unverified_practice`) are left out. Filters not offered by the exam are removed from the URL.
 - Random order and mixed options are remembered per person as their seeds (`random_practice`, `mix_practice`; empty when off): switching one on or "again" saves the new seed, and returning to practice without a seed in the address uses the saved ones, so the same order and mix come back. Two shuffles are independent. `random=<seed>` is sent to the API as `?seed=` and orders the filtered questions on the server. `mix=<seed>` mixes answer options in the browser (`shuffleQuestion`) for multiple choice, dropdown options, drag and drop items and statements rows; a multiple choice with "all of the above" style options stays unshuffled. "Shuffle again" and "Mix again" create a new seed.
 - Continue: `?focus=<number>` (from the landing page's Continue) scrolls that card into view once the page is loaded, outlines it briefly and is then removed from the URL with a replace; `runnerQuery` writes it only when a caller passes it (the mount effect that adds the saved seeds does), so the person's own page changes drop it.
 - Single question: `?question=<number>` (from the statistics page's View links) shows that one question alone, whether hidden or not, with a "Show all questions" button that removes it; `runnerQuery` keeps it through setting changes.

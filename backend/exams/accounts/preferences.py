@@ -9,6 +9,7 @@ from exams.store import catalog
 # Allowed values per preference; the first entry of each is the default.
 CHOICES = {
     "page_size": [25, 1, 5, 10, 50],
+    "verified_only": [True, False],
     "own_unverified_practice": [True, False],
     "own_unverified_exam": [True, False],
     "own_unverified_cards": [True, False],

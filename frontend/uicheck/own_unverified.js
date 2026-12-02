@@ -55,6 +55,23 @@ run(async () => {
       .count()) > 0;
   check('popover: ? tip on the own-unverified switch', await tipFor('Include unverified by me'));
   check('popover: ? tip on the question number switch', await tipFor('Show question number'));
+  check('popover: ? tip on the verified-only switch', await tipFor('Verified only'));
+  const verifiedSwitch = page.locator('label.switch', { hasText: 'Verified only' });
+  const ownSwitch = page.locator('label.switch', { hasText: 'Include unverified by me' }).locator('input');
+  check(
+    'popover: verified only is on by default and the own switch is usable',
+    (await verifiedSwitch.locator('input').isChecked()) && (await ownSwitch.isEnabled()),
+  );
+  await verifiedSwitch.click();
+  await page.waitForSelector('article.question-card');
+  await page.waitForTimeout(800);
+  check('popover: verified only off greys out the own switch', await ownSwitch.isDisabled());
+  check('popover: verified only off is kept in the URL', page.url().includes('verified=0'));
+  const all = (await api('GET', `/api/exams/az-900/questions/?verified_only=0&numbers=1&page_size=1`)).json.numbers;
+  check(
+    'API: verified_only=0 lists the unverified questions of other people too',
+    all.includes(OTHER) && all.includes(OWN),
+  );
   await page.keyboard.press('Escape');
 
   await api('PATCH', '/api/auth/preferences/', { own_unverified_practice: false });

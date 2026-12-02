@@ -5,7 +5,7 @@ import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
-import { NUMBER_HELP, OWN_UNVERIFIED_HELP, SOLUTIONS_HELP } from '../../domain/study/studyHelp.js';
+import { NUMBER_HELP, OWN_UNVERIFIED_HELP, SOLUTIONS_HELP, VERIFIED_HELP } from '../../domain/study/studyHelp.js';
 
 function ShuffleSetting({ name, label, help, againLabel, value, onShuffle }) {
   return (
@@ -35,6 +35,7 @@ export default function PracticeOptions({
   filters,
   retired,
   retiredCount,
+  isVerifiedOnly,
   isOwnUnverified,
   isRevealed,
   random,
@@ -46,7 +47,7 @@ export default function PracticeOptions({
   onNumberChange,
 }) {
   const { isOpen, toggle, container } = usePopover();
-  const active = activeOptionCount({ filters, retired, isOwnUnverified, isRevealed, random, mix });
+  const active = activeOptionCount({ filters, retired, isVerifiedOnly, isOwnUnverified, isRevealed, random, mix });
   const shuffle = (key, isOn, isAgain = false) => {
     if (isOn && !isAgain) analytics.trackEvent(key === 'random' ? 'random_practice_started' : 'mixed_practice_started');
     const seed = isOn ? newSeed() : '';
@@ -101,7 +102,17 @@ export default function PracticeOptions({
               </div>
             )}
             <div className="setting-row">
-              <Switch checked={isOwnUnverified} onChange={ownUnverified => onChange({ ownUnverified })}>
+              <Switch checked={isVerifiedOnly} onChange={verifiedOnly => onChange({ verifiedOnly })}>
+                Verified only
+              </Switch>
+              <HelpTip label="Verified only">{VERIFIED_HELP}</HelpTip>
+            </div>
+            <div className="setting-row">
+              <Switch
+                checked={isOwnUnverified}
+                disabled={!isVerifiedOnly}
+                onChange={ownUnverified => onChange({ ownUnverified })}
+              >
                 Include unverified by me
               </Switch>
               <HelpTip label="Include unverified by me">{OWN_UNVERIFIED_HELP}</HelpTip>

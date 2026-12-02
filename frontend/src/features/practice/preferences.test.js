@@ -9,21 +9,23 @@ import {
   runnerSettings,
 } from './preferences.js';
 
-const PREFERENCES = { page_size: 10, own_unverified_practice: false, reveal_solutions: true };
+const PREFERENCES = { page_size: 10, verified_only: true, own_unverified_practice: false, reveal_solutions: true };
 
 describe('runnerSettings', () => {
   it('falls back to the saved practice defaults', () => {
     expect(runnerSettings(new URLSearchParams(''), PREFERENCES)).toEqual({
       page: 1,
       pageSize: 10,
+      isVerifiedOnly: true,
       isOwnUnverified: false,
     });
   });
 
   it('lets the URL override the defaults', () => {
-    expect(runnerSettings(new URLSearchParams('page=3&size=50&own=1'), PREFERENCES)).toEqual({
+    expect(runnerSettings(new URLSearchParams('page=3&size=50&own=1&verified=0'), PREFERENCES)).toEqual({
       page: 3,
       pageSize: 50,
+      isVerifiedOnly: false,
       isOwnUnverified: true,
     });
     expect(
@@ -47,6 +49,7 @@ describe('runnerQuery', () => {
         page: 2,
         size: 25,
         filters: { area: ['1', '3'], context: ['scenario'] },
+        verifiedOnly: true,
         ownUnverified: false,
         retired: 'hide',
       },
@@ -57,20 +60,41 @@ describe('runnerQuery', () => {
 
   it('only writes own-unverified and retired when they differ from the defaults', () => {
     const query = runnerQuery(
-      { page: 1, size: 10, filters: { area: [], context: [] }, ownUnverified: true, retired: 'only' },
+      {
+        page: 1,
+        size: 10,
+        filters: { area: [], context: [] },
+        verifiedOnly: true,
+        ownUnverified: true,
+        retired: 'only',
+      },
       PREFERENCES,
     );
     expect(query.toString()).toBe('page=1&size=10&own=1&retired=only');
   });
 
   it('keeps the question to focus on when it is given', () => {
-    const base = { page: 2, size: 10, filters: { area: [] }, ownUnverified: false, retired: 'hide' };
+    const base = {
+      page: 2,
+      size: 10,
+      filters: { area: [] },
+      verifiedOnly: true,
+      ownUnverified: false,
+      retired: 'hide',
+    };
     expect(runnerQuery({ ...base, focus: 21 }, PREFERENCES).toString()).toBe('page=2&size=10&focus=21');
     expect(runnerQuery(base, PREFERENCES).toString()).toBe('page=2&size=10');
   });
 
   it('keeps the single question that is shown alone', () => {
-    const base = { page: 1, size: 10, filters: { area: [] }, ownUnverified: false, retired: 'hide' };
+    const base = {
+      page: 1,
+      size: 10,
+      filters: { area: [] },
+      verifiedOnly: true,
+      ownUnverified: false,
+      retired: 'hide',
+    };
     expect(runnerQuery({ ...base, question: 7 }, PREFERENCES).toString()).toBe('page=1&size=10&question=7');
   });
 });
@@ -93,6 +117,7 @@ describe('the two shuffles', () => {
         page: 1,
         size: 10,
         filters: { area: [], context: [] },
+        verifiedOnly: true,
         ownUnverified: false,
         retired: 'hide',
         random: '',

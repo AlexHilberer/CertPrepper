@@ -20,6 +20,7 @@ import useFocusZone from '../../shared/hooks/useFocusZone.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
 import useRunnerParams from './useRunnerParams.js';
+import { practiceScope } from '../../domain/study/scope.js';
 import { withId, withoutId } from '../../shared/lib/optimistic.js';
 import { useNotify } from '../../shared/session/notify.jsx';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -35,6 +36,7 @@ export default function ExamRunner() {
     page,
     pageSize,
     filters: urlFilters,
+    isVerifiedOnly,
     isOwnUnverified,
     retired,
     random,
@@ -47,7 +49,7 @@ export default function ExamRunner() {
   const banners = useNotify();
   useFocusZone();
   const { savePreferences } = useAuth();
-  const scope = isOwnUnverified ? 'own' : true;
+  const scope = practiceScope({ isVerifiedOnly, isOwnUnverified });
   const savedAnswers = useRef({});
   const [hidden, setHidden] = useState(() => new Set());
   const [isRevealedByDefault, setIsRevealedByDefault] = useState(preferences.reveal_solutions);
@@ -164,6 +166,7 @@ export default function ExamRunner() {
             filters={filters}
             retired={retired}
             retiredCount={exam.data?.retired_count ?? 0}
+            isVerifiedOnly={isVerifiedOnly}
             isOwnUnverified={isOwnUnverified}
             isRevealed={isRevealedByDefault}
             random={random}
