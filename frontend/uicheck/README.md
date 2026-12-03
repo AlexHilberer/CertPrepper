@@ -34,6 +34,8 @@ Developer tooling next to the frontend. Nothing in the app imports it and it is 
 | `editor.js` | Question editor layout, tooltips and the example offered for each chosen answer option. |
 | `own_unverified.js` | The own-unverified switches: only the person's own unverified questions come in, the help tips are there. Needs az-900 questions 9001 (own) and 9002 (another person's), unverified. |
 | `breadcrumb_code.js` | The breadcrumb shows the exam code, never the slug, while the exam loads. |
+| `export_dialog.js` | The PDF dialog: the unverified choice (none, only mine, all), the build note and Build button; builds nothing. |
+| `export_own.js` | The own-unverified PDF end to end through the exporter worker: build, download, outdated after the own question changed. Needs the worker and az-900 question 9001 (own, unverified, area 1, choices with labels). |
 | `runner.js` | Practice runner: settings popover, the two separate shuffles, answers saved or not. |
 | `question_number.js` | The optional question number: off by default, switched on in Settings and the popover, shown in practice, exam and cards. |
 | `exports.js` | PDF export UIs at 320 and 1280 px: the exam's Export PDF dialog and the Admin PDFs tab fit, show a download action and variant rows, build buttons are at least 40px. Screenshots `exports-*.png`. |

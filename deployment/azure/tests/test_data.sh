@@ -149,9 +149,9 @@ grep -q "^python3 manage.py upload_packages $work/repo/pk --auto-approve --no-ma
 status=0; bank=packages:nope load_bank 2>/dev/null || status=$?
 [ "$status" -ne 0 ] || fail "missing package folder accepted"
 
-# migrate_layout: builds the importer image unless it was just built, then runs index_users once; a failure fails it
+# migrate_layout: builds the importer image unless it was just built, then runs index_users and index_content_hashes once each; a failure fails it
 : > "$LOG"; IMPORTER_BUILT= migrate_layout >/dev/null
-[ "$(starts)" = "index_users" ] || fail "migrate_layout: $(starts)"
+[ "$(starts)" = "$(printf 'index_users\nindex_content_hashes')" ] || fail "migrate_layout: $(starts)"
 grep -q "^az acr build" "$LOG" || fail "migrate_layout did not build the importer image"
 : > "$LOG"; IMPORTER_BUILT=1 migrate_layout >/dev/null
 grep -q "^az acr build" "$LOG" && fail "migrate_layout built the image again"

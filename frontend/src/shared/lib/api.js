@@ -220,8 +220,8 @@ export const api = {
   deleteAttempt: (examSlug, attemptId) =>
     request(`/api/exams/${examSlug}/attempts/${attemptId}/`, { method: 'DELETE' }),
   clearAttempts: examSlug => request(`/api/exams/${examSlug}/attempts/`, { method: 'DELETE' }),
-  exportList: (examSlug, { unverified = false } = {}) =>
-    request(`/api/exams/${examSlug}/exports/${queryString({ unverified: unverified && 1 })}`),
+  exportList: (examSlug, { unverified } = {}) =>
+    request(`/api/exams/${examSlug}/exports/${queryString({ unverified })}`),
   buildExport: (examSlug, key) => request(`/api/exams/${examSlug}/exports/`, { method: 'POST', body: { key } }),
   adminExports: () => request('/api/admin/exports/'),
   adminBackups: () => request('/api/admin/backups/'),

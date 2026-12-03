@@ -36,6 +36,19 @@ describe('query builders', () => {
     expect(fetch.mock.calls[1][0]).toBe('/api/exams/az-900/?verified_only=1&own_unverified=1');
   });
 
+  it('asks for the exports with the own or all unverified questions', async () => {
+    const fetch = vi.fn(async () => reply(200, { variants: [] }));
+    vi.stubGlobal('fetch', fetch);
+    await api.exportList('az-900', { unverified: 'own' });
+    await api.exportList('az-900', { unverified: '1' });
+    await api.exportList('az-900');
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([
+      '/api/exams/az-900/exports/?unverified=own',
+      '/api/exams/az-900/exports/?unverified=1',
+      '/api/exams/az-900/exports/',
+    ]);
+  });
+
   it('browses questions with repeated filters and leaves out empty ones', async () => {
     const fetch = vi.fn(async () => reply(200, { results: [] }));
     vi.stubGlobal('fetch', fetch);

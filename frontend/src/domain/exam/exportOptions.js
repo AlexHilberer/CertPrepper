@@ -52,3 +52,15 @@ export function summaryStates(variants) {
     .filter(state => counts[state])
     .map(state => [state, counts[state]]);
 }
+
+export const UNVERIFIED_MODES = [
+  ['none', 'None'],
+  ['own', 'Only mine'],
+  ['all', 'All'],
+];
+
+/** The `unverified` query value of the exports list for a mode (none is the default and sends nothing). */
+export const unverifiedQuery = mode => ({ own: 'own', all: '1' })[mode];
+
+/** PDFs with unverified questions are built when someone asks, not ahead of time. */
+export const isBuiltOnRequest = mode => mode !== 'none';

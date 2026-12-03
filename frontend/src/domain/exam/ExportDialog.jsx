@@ -4,7 +4,7 @@ import Dialog from '../../shared/ui/Dialog.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 import useAction from '../../shared/hooks/useAction.js';
-import { findVariant } from './exportOptions.js';
+import { findVariant, isBuiltOnRequest, UNVERIFIED_MODES, unverifiedQuery } from './exportOptions.js';
 import StateChip from './StateChip.jsx';
 import useBuildPolling from './useBuildPolling.js';
 import { formatDateTime } from '../../shared/lib/format.js';
@@ -30,14 +30,15 @@ export default function ExportDialog({ exam, onClose }) {
   const [choice, setChoice] = useState({
     solutions: true,
     explanations: false,
-    unverified: false,
+    unverified: 'none',
     caseStudies: 'appendix',
     scenarios: 'inline',
   });
   const list = useFetch(
-    () => api.exportList(exam.slug, { unverified: choice.unverified }),
+    () => api.exportList(exam.slug, { unverified: unverifiedQuery(choice.unverified) }),
     [exam.slug, choice.unverified],
   );
+  const buildsOnRequest = isBuiltOnRequest(choice.unverified);
   const variants = list.data?.variants ?? [];
   const hasCaseStudies = variants.some(variant => variant.case_studies);
   const hasScenarios = variants.some(variant => variant.scenarios);
@@ -69,15 +70,21 @@ export default function ExportDialog({ exam, onClose }) {
           >
             …with explanations
           </Switch>
-          <Switch checked={choice.unverified} onChange={unverified => update({ unverified })}>
-            Include unverified questions
-          </Switch>
         </div>
-        {choice.unverified && (
+        <fieldset className="export-group">
+          <legend>Unverified questions</legend>
+          <Segmented
+            label="Unverified questions"
+            options={UNVERIFIED_MODES}
+            value={choice.unverified}
+            onChange={unverified => update({ unverified })}
+          />
+        </fieldset>
+        {buildsOnRequest && (
           <p className="note">
-            PDFs with unverified questions are not built ahead of time. They are built when you ask, which can take a
-            while (usually a few minutes), and are kept for the next time. You can close this window; the PDF will be
-            here when it is ready.
+            {choice.unverified === 'own' ? 'PDFs with your own unverified questions' : 'PDFs with unverified questions'}{' '}
+            are not built ahead of time. They are built when you ask, which can take a while (usually a few minutes),
+            and are kept for the next time. You can close this window; the PDF will be here when it is ready.
           </p>
         )}
         {(hasCaseStudies || hasScenarios) && (
@@ -115,7 +122,7 @@ export default function ExportDialog({ exam, onClose }) {
               )}
               {formatDateTime(selected.generated_at)}
             </>
-          ) : choice.unverified ? (
+          ) : buildsOnRequest ? (
             'This PDF has not been built yet.'
           ) : (
             'This PDF has not been built yet. Ask an admin to build it.'
@@ -130,7 +137,7 @@ export default function ExportDialog({ exam, onClose }) {
             Download PDF
           </a>
         )}
-        {selected && choice.unverified && selected.state !== 'building' && (
+        {selected && buildsOnRequest && selected.state !== 'building' && (
           <button
             type="button"
             className={`button ${selected.url ? 'button-text' : 'button-primary'}`}
@@ -140,7 +147,7 @@ export default function ExportDialog({ exam, onClose }) {
             {selected.url ? 'Rebuild' : 'Build this PDF'}
           </button>
         )}
-        {!selected?.url && !(selected && choice.unverified && selected.state !== 'building') && (
+        {!selected?.url && !(selected && buildsOnRequest && selected.state !== 'building') && (
           <button type="button" className="button button-primary" disabled>
             {selected?.state === 'building' ? 'Building…' : 'Download PDF'}
           </button>

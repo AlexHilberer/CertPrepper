@@ -47,10 +47,11 @@ snapshot_before_change() {
   snapshot || { echo "Nothing was changed. Fix the backup, or rerun with SKIP_SNAPSHOT=1." >&2; exit 1; }
 }
 
-# migrate_layout: brings the stored rows to the layout the code reads fastest (the user name column); safe to repeat, and the code gives the same answers before it ran.
+# migrate_layout: brings the stored rows to the layout the code reads fastest (the user name column and the question content hashes the PDF fingerprints read); safe to repeat, and the code gives the same answers before it ran.
 migrate_layout() {
   [ -n "${IMPORTER_BUILT:-}" ] || build_importer
   run_manage_command index_users
+  run_manage_command index_content_hashes
 }
 
 # restore_check [stamp]: reads the latest or the named backup completely without writing.

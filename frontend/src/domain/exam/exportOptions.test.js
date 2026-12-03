@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countStates, findVariant, isBuilding, placementNotes, summaryStates } from './exportOptions.js';
+import {
+  countStates,
+  findVariant,
+  isBuilding,
+  isBuiltOnRequest,
+  placementNotes,
+  summaryStates,
+  unverifiedQuery,
+} from './exportOptions.js';
 
 describe('placementNotes', () => {
   it('names the placement of each kind the exam has', () => {
@@ -66,5 +74,15 @@ describe('summaryStates', () => {
 
   it('is empty when everything is up to date', () => {
     expect(summaryStates([{ state: 'ready' }])).toEqual([]);
+  });
+});
+
+describe('unverified modes', () => {
+  it('sends nothing for none, own for only mine and 1 for all', () => {
+    expect(['none', 'own', 'all'].map(unverifiedQuery)).toEqual([undefined, 'own', '1']);
+  });
+
+  it('builds everything but none on request', () => {
+    expect(['none', 'own', 'all'].map(isBuiltOnRequest)).toEqual([false, true, true]);
   });
 });
