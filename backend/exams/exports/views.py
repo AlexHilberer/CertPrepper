@@ -51,7 +51,9 @@ class ExamExports(APIView):
             ):
                 raise PermissionDenied("Only admins can build the ready-made PDFs.")
             raise ValidationError({"key": "Not one of this exam's PDFs."})
-        exports.request_export(exam, exports.normalized(variant), force=is_admin)
+        options = exports.normalized(variant)
+        exports.drop_superseded(exam, options)
+        exports.request_export(exam, options, force=is_admin, rebuild=exports.is_on_request(options))
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
 
 
@@ -102,8 +104,9 @@ class AdminExports(APIView):
 
 
 class AdminExportsRefresh(APIView):
-    """`{"mode": "outdated"}` queues what is missing, outdated or failed; `{"mode": "all"}` rebuilds
-    everything; `exam` limits it to one exam.
+    """`{"mode": "outdated"}` queues what is missing, outdated or failed and removes the PDFs with unverified
+    questions that were built more than 30 days ago; `{"mode": "all"}` rebuilds everything; `exam` limits it
+    to one exam.
     """
 
     permission_classes = [IsAuthenticated, IsAppAdmin]
@@ -114,9 +117,10 @@ class AdminExportsRefresh(APIView):
         if mode not in ("outdated", "all"):
             raise ValidationError({"mode": "Mode must be 'outdated' or 'all'."})
         queued = 0
+        purged = exports.purge_expired(data.get("exam")) if mode == "outdated" else 0
         records = export_store.all_exports()
         for exam in catalog.list_exams():
             if data.get("exam") not in (None, exam.slug):
                 continue
             queued += exports.queue_exports(exam, records, only_stale=mode == "outdated")
-        return Response({"queued": queued}, status=202)
+        return Response({"queued": queued, "purged": purged}, status=202)

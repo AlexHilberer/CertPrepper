@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from exams.core.clock import utc_now
 from exams.exports.fingerprint import fingerprint
+from exams.store import catalog, files
 from exams.store import exports as export_store
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
@@ -30,6 +31,8 @@ STANDARD_VARIANTS = [
     },
 ]
 STALE_REQUEST = timedelta(hours=2)
+# PDFs built on request (with unverified questions) are removed this long after they were built.
+ON_REQUEST_KEEP = timedelta(days=30)
 CONTEXTS = [*PANEL_KINDS, "none"]
 
 
@@ -87,12 +90,21 @@ def state_of(exam, record):
     return "ready" if record.source_version == fingerprint(exam, record.options) else "outdated"
 
 
-def request_export(exam, options, force=False):
-    """Queue a build unless a current one exists or is already under way."""
+def is_on_request(options):
+    """Whether a PDF holds unverified questions: it is built when someone asks, every time, and not ahead of time."""
+    return bool(options.get("unverified") or options.get("owner"))
+
+
+def request_export(exam, options, force=False, rebuild=False):
+    """Queue a build unless a current one exists or is already under way; `rebuild` builds again even when
+    the current one is ready (never twice at once), `force` also while one is under way.
+    """
     key = key_of(options)
     record = export_store.get_export(exam.slug, key)
     state = state_of(exam, record)
-    if state in ("ready", "building") and not force:
+    if state == "building" and not force:
+        return key, state
+    if state == "ready" and not (force or rebuild):
         return key, state
     queued = ExportRecord(
         exam=exam.slug,
@@ -215,3 +227,49 @@ def variant_status(exam, variant, records=None):
         "error": record.error if fields["state"] == "failed" else "",
         "size": record.size if has_file else 0,
     }
+
+
+def drop_superseded(exam, options):
+    """A person keeps one PDF of their own unverified questions per exam: the others they built before, with
+    other options, go (one still being built stays until it finishes).
+    """
+    owner = options.get("owner")
+    if not owner:
+        return 0
+    current, dropped = key_of(options), 0
+    for (slug, key), record in export_store.all_exports().items():
+        if (
+            slug == exam.slug
+            and key != current
+            and record.options.get("owner") == owner
+            and record.status in ("ready", "failed")
+        ):
+            remove_export(exam, record)
+            dropped += 1
+    return dropped
+
+
+def remove_export(exam, record):
+    files.delete("exports", export_store.pdf_name(exam.provider, exam.slug, record.key))
+    export_store.delete_export(exam.slug, record.key)
+
+
+def purge_expired(only_exam=None, now=None):
+    """Remove the PDFs built on request that are older than `ON_REQUEST_KEEP` (of one exam when given); the number removed."""
+    cutoff = (now or utc_now()) - ON_REQUEST_KEEP
+    removed = 0
+    for (slug, _), record in export_store.all_exports().items():
+        if only_exam not in (None, slug):
+            continue
+        exam = catalog.get_exam(slug, include_deleted=True)
+        stamp = record.generated_at or record.requested_at
+        if (
+            exam
+            and is_on_request(record.options)
+            and record.status in ("ready", "failed")
+            and stamp
+            and datetime.fromisoformat(stamp) < cutoff
+        ):
+            remove_export(exam, record)
+            removed += 1
+    return removed

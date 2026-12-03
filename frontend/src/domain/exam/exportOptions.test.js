@@ -4,6 +4,7 @@ import {
   findVariant,
   isBuilding,
   isBuiltOnRequest,
+  onRequestAction,
   placementNotes,
   summaryStates,
   unverifiedQuery,
@@ -84,5 +85,16 @@ describe('unverified modes', () => {
 
   it('builds everything but none on request', () => {
     expect(['none', 'own', 'all'].map(isBuiltOnRequest)).toEqual([false, true, true]);
+  });
+});
+
+describe('onRequestAction', () => {
+  it('waits while building, downloads a current file, exports again when outdated and builds the first one', () => {
+    expect(onRequestAction(undefined)).toBe('none');
+    expect(onRequestAction({ state: 'building', url: '/x.pdf' })).toBe('building');
+    expect(onRequestAction({ state: 'ready', url: '/x.pdf' })).toBe('download');
+    expect(onRequestAction({ state: 'outdated', url: '/x.pdf' })).toBe('rebuild');
+    expect(onRequestAction({ state: 'missing', url: null })).toBe('build');
+    expect(onRequestAction({ state: 'failed', url: null })).toBe('build');
   });
 });

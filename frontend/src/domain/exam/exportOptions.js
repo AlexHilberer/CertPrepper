@@ -64,3 +64,14 @@ export const unverifiedQuery = mode => ({ own: 'own', all: '1' })[mode];
 
 /** PDFs with unverified questions are built when someone asks, not ahead of time. */
 export const isBuiltOnRequest = mode => mode !== 'none';
+
+/**
+ * What a PDF built on request offers: wait while it is built, download a current one (exporting again is
+ * secondary), export again when the file is outdated (the earlier build stays downloadable) or export the first one.
+ */
+export function onRequestAction(variant) {
+  if (!variant) return 'none';
+  if (variant.state === 'building') return 'building';
+  if (variant.url && variant.state === 'ready') return 'download';
+  return variant.url ? 'rebuild' : 'build';
+}

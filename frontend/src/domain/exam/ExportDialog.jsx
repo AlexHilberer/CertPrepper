@@ -4,7 +4,7 @@ import Dialog from '../../shared/ui/Dialog.jsx';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import Switch from '../../shared/ui/Switch.jsx';
 import useAction from '../../shared/hooks/useAction.js';
-import { findVariant, isBuiltOnRequest, UNVERIFIED_MODES, unverifiedQuery } from './exportOptions.js';
+import { findVariant, isBuiltOnRequest, onRequestAction, UNVERIFIED_MODES, unverifiedQuery } from './exportOptions.js';
 import StateChip from './StateChip.jsx';
 import useBuildPolling from './useBuildPolling.js';
 import { formatDateTime } from '../../shared/lib/format.js';
@@ -43,6 +43,7 @@ export default function ExportDialog({ exam, onClose }) {
   const hasCaseStudies = variants.some(variant => variant.case_studies);
   const hasScenarios = variants.some(variant => variant.scenarios);
   const selected = findVariant(variants, choice);
+  const action = onRequestAction(selected);
   const update = patch => setChoice(current => ({ ...current, ...patch }));
 
   const build = useAction(
@@ -82,9 +83,11 @@ export default function ExportDialog({ exam, onClose }) {
         </fieldset>
         {buildsOnRequest && (
           <p className="note">
-            {choice.unverified === 'own' ? 'PDFs with your own unverified questions' : 'PDFs with unverified questions'}{' '}
-            are not built ahead of time. They are built when you ask, which can take a while (usually a few minutes),
-            and are kept for the next time. You can close this window; the PDF will be here when it is ready.
+            {choice.unverified === 'own'
+              ? 'A PDF with your own unverified questions'
+              : 'A PDF with unverified questions'}{' '}
+            is built every time you export, which can take a few minutes. You can close this window: it stays here for
+            30 days{choice.unverified === 'own' ? ', until you export another PDF of this exam' : ''}.
           </p>
         )}
         {(hasCaseStudies || hasScenarios) && (
@@ -115,12 +118,13 @@ export default function ExportDialog({ exam, onClose }) {
             'Building this PDF… this can take a while. You can close this window.'
           ) : selected.url ? (
             <>
-              {selected.state !== 'outdated' && (
+              {(selected.state !== 'outdated' || buildsOnRequest) && (
                 <>
                   <StateChip state={selected.state} />{' '}
                 </>
               )}
               {formatDateTime(selected.generated_at)}
+              {buildsOnRequest && selected.state === 'outdated' && ' · questions changed since'}
             </>
           ) : buildsOnRequest ? (
             'This PDF has not been built yet.'
@@ -131,23 +135,42 @@ export default function ExportDialog({ exam, onClose }) {
         <button type="button" className="button button-text" onClick={onClose}>
           Close
         </button>
-        {selected?.url && (
+        {buildsOnRequest ? (
+          <>
+            {action === 'download' && (
+              <button type="button" className="button button-text" onClick={build.run} disabled={build.isBusy}>
+                Export again
+              </button>
+            )}
+            {action === 'rebuild' && (
+              <a className="button button-text" href={selected.url}>
+                <Icon name="download" />
+                Download earlier build
+              </a>
+            )}
+            {action === 'download' && (
+              <a className="button button-primary" href={selected.url}>
+                <Icon name="download" />
+                Download PDF
+              </a>
+            )}
+            {['rebuild', 'build'].includes(action) && (
+              <button type="button" className="button button-primary" onClick={build.run} disabled={build.isBusy}>
+                {action === 'rebuild' ? 'Export again' : 'Export PDF'}
+              </button>
+            )}
+            {action === 'building' && (
+              <button type="button" className="button button-primary" disabled>
+                Building…
+              </button>
+            )}
+          </>
+        ) : selected?.url ? (
           <a className="button button-primary" href={selected.url}>
             <Icon name="download" />
             Download PDF
           </a>
-        )}
-        {selected && buildsOnRequest && selected.state !== 'building' && (
-          <button
-            type="button"
-            className={`button ${selected.url ? 'button-text' : 'button-primary'}`}
-            onClick={build.run}
-            disabled={build.isBusy}
-          >
-            {selected.url ? 'Rebuild' : 'Build this PDF'}
-          </button>
-        )}
-        {!selected?.url && !(selected && buildsOnRequest && selected.state !== 'building') && (
+        ) : (
           <button type="button" className="button button-primary" disabled>
             {selected?.state === 'building' ? 'Building…' : 'Download PDF'}
           </button>

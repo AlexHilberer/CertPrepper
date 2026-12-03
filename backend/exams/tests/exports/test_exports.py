@@ -161,16 +161,70 @@ class ExportApiTests(StorageTestCase):
         again = self.client.get("/api/exams/demo-100/exports/?unverified=1").json()["variants"]
         self.assertEqual([variant["state"] for variant in again].count("building"), 1)
 
-    def test_an_outdated_unverified_pdf_is_rebuilt_on_request_and_a_ready_one_is_not(self):
+    def test_every_request_for_an_unverified_pdf_builds_it_again_but_never_twice_at_once(self):
         exam = catalog.get_exam("demo-100")
         variant = exports.variants_for(exam, True)[0]
         options, key = exports.normalize(variant["options"]), self.key_of(variant)
         self.mark_ready(key, options)
-        self.assertEqual(self.post({"key": key}).json()["state"], "ready")
-        self.assertEqual(queued_messages(), [])
-        self.change_question("demo-100", 1, stem="Reworded?")
         self.assertEqual(self.post({"key": key}).json()["state"], "building")
         self.assertEqual(len(queued_messages()), 1)
+        self.assertEqual(self.post({"key": key}).json()["state"], "building")
+        self.assertEqual(queued_messages(), [])
+
+    def test_a_ready_made_pdf_is_not_built_again_by_a_request(self):
+        key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
+        self.mark_ready(key, exports.normalize({}))
+        self.login(self.admin)
+        self.assertEqual(self.client.get("/api/exams/demo-100/exports/").status_code, 200)
+        self.assertEqual(queued_messages(), [])
+
+    def test_a_person_keeps_one_own_unverified_pdf_per_exam_and_builds_other_exams_in_parallel(self):
+        self.add_exam("other-100")
+        mine = exports.variants_for(catalog.get_exam("demo-100"), owner="tester")
+        first, second = (self.key_of(item) for item in mine[:2])
+        self.mark_ready(first, exports.normalize(mine[0]["options"], owner="tester"))
+        self.assertEqual(self.post({"key": second}).status_code, 202)
+        self.assertIsNone(export_store.get_export("demo-100", first))
+        self.assertIsNotNone(export_store.get_export("demo-100", second))
+        self.assertFalse(files.names("exports", export_store.pdf_name("microsoft", "demo-100", first)))
+        other = exports.variants_for(catalog.get_exam("other-100"), owner="tester")[0]
+        self.assertEqual(
+            self.client.post(
+                "/api/exams/other-100/exports/", {"key": self.key_of(other)}, content_type="application/json"
+            ).status_code,
+            202,
+        )
+        self.assertIsNotNone(export_store.get_export("demo-100", second))
+        self.assertEqual(len(queued_messages()), 2)
+
+    def test_the_weekly_job_removes_pdfs_built_on_request_after_thirty_days_and_keeps_the_rest(self):
+        old = exports.variants_for(catalog.get_exam("demo-100"), True)[0]
+        fresh = exports.variants_for(catalog.get_exam("demo-100"), True)[1]
+        ready_made = exports.variants_for(catalog.get_exam("demo-100"))[0]
+        for item, stamp in (
+            (old, "2026-01-01T00:00:00+00:00"),
+            (fresh, now_iso()),
+            (ready_made, "2026-01-01T00:00:00+00:00"),
+        ):
+            options = exports.normalize(item["options"])
+            self.mark_ready(self.key_of(item), options)
+            record = export_store.get_export("demo-100", self.key_of(item))
+            record.generated_at = stamp
+            export_store.save_export(record)
+        self.login(self.admin)
+        body = self.client.post(
+            "/api/admin/exports/refresh/", {"mode": "outdated"}, content_type="application/json"
+        ).json()
+        self.assertEqual(body["purged"], 1)
+        self.assertIsNone(export_store.get_export("demo-100", self.key_of(old)))
+        self.assertIsNotNone(export_store.get_export("demo-100", self.key_of(fresh)))
+        self.assertIsNotNone(export_store.get_export("demo-100", self.key_of(ready_made)))
+        self.assertEqual(
+            self.client.post("/api/admin/exports/refresh/", {"mode": "all"}, content_type="application/json").json()[
+                "purged"
+            ],
+            0,
+        )
 
     def test_a_pdf_only_goes_outdated_when_something_it_shows_changes(self):
         key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])

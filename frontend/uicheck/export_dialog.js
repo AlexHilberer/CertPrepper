@@ -17,13 +17,13 @@ run(async () => {
     'only mine: the note names the own unverified questions',
     /your own unverified/.test(await dialog.locator('.note').innerText()),
   );
-  const build = dialog.getByRole('button', { name: /Build this PDF|Rebuild/ });
+  const build = dialog.getByRole('button', { name: /Export PDF|Export again/ });
   await build.waitFor({ timeout: 15000 }).catch(() => {});
-  check('only mine: Build this PDF is offered', await build.isVisible());
+  check('only mine: Export PDF is offered', await build.isVisible());
   await dialog.getByText('All', { exact: true }).click();
   check(
     'all: the note is about unverified questions',
-    /PDFs with unverified questions/.test(await dialog.locator('.note').innerText()),
+    /A PDF with unverified questions/.test(await dialog.locator('.note').innerText()),
   );
   await dialog.getByText('None', { exact: true }).click();
   check('none: the note is gone', (await dialog.locator('.note').count()) === 0);
