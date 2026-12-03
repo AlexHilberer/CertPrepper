@@ -44,7 +44,7 @@ flowchart LR
 | Module | Role |
 |--------|------|
 | `worker.py` | Takes one queue message, marks the record `building`, builds the PDF, uploads it and writes `ready` or `failed`. |
-| `weekly.py` | Posts `{mode: "outdated", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each); exits 1 when an exam failed. |
+| `weekly.py` | Posts `{mode: "outdated", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each), which also removes that exam's PDFs with unverified questions built more than 30 days ago; exits 1 when an exam failed. |
 | `builder.py` | `build_pdf`: merges options with defaults, drives fetch, model, render and compile; derives the random-order seed from the options. |
 | `fetch.py` | API client: the exam, every page of questions (50 per page), image downloads (up to 3,000, 10 MB each), retries on 5xx. |
 | `convert.py` | Markdown or HTML to LaTeX with one pandoc run per kind; `tidy` adapts the output. |
