@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from exams.store import attempts, checks, embeddings, exports, files, flags, panels, progress, questions, study
 from exams.store.catalog import (
     get_exam,
@@ -8,7 +11,7 @@ from exams.store.catalog import (
     save_provider,
     update_exam,
 )
-from exams.store.records import now_iso
+from exams.store.records import STATUS_VERIFIED, now_iso
 from exams.store.tables import delete_partition
 from exams.store.users import list_users, update_user
 
@@ -86,9 +89,29 @@ def delete_exam(slug):
     remove_exam(slug)
 
 
+def content_digest(rows, panel_list):
+    """Hashes of what the PDFs show: the verified questions, all questions and the case studies. Empty when a
+    question has no content hash yet (the fingerprints then read the questions themselves).
+    """
+    live = [row for row in rows if not row["retired"]]
+    if any(not row["content_hash"] for row in live):
+        return {}
+
+    def hashed(value):
+        return hashlib.sha1(json.dumps(value).encode()).hexdigest()[:16]
+
+    pairs = [(row["number"], row["status"], row["content_hash"]) for row in live]
+    return {
+        "verified": hashed([pair for pair in pairs if pair[1] == STATUS_VERIFIED]),
+        "all": hashed(pairs),
+        "panels": hashed([[p.id, p.kind, p.title, p.html, p.markdown] for p in sorted(panel_list, key=lambda p: p.id)]),
+    }
+
+
 def recount(exam_slug, content_changed=True):
-    """Refresh the question counts kept on the exam and mark its content as changed (that is what
-    triggers a new PDF); the counts are computed again whenever a competing write forces a retry.
+    """Refresh the question counts and the content digest kept on the exam, and mark its content as changed;
+    they are computed again whenever a competing write forces a retry. A PDF is outdated when its fingerprint
+    (which reads the digest) differs, not when the version does.
     """
 
     def change(exam):
@@ -97,6 +120,7 @@ def recount(exam_slug, content_changed=True):
             **questions.counts_of([row for row in rows if not row["retired"]]),
             "retired": sum(bool(row["retired"]) for row in rows),
         }
+        exam.digest = content_digest(rows, panels.list_panels(exam_slug))
         if content_changed:
             exam.version = now_iso()
 

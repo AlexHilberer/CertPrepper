@@ -196,6 +196,20 @@ class ExportApiTests(StorageTestCase):
         with patch.object(fingerprints, "DESIGN_VERSION", "next-design"):
             self.assertEqual(state(), "outdated")
 
+    def test_the_fingerprint_without_a_digest_reads_the_questions_and_agrees_on_changes(self):
+        exam = catalog.get_exam("demo-100")
+        self.assertTrue(exam.digest)
+        options = exports.normalize({})
+        digested = fingerprints.fingerprint(exam, options)
+        exam.digest = {}
+        scanned = fingerprints.fingerprint(exam, options)
+        self.change_question("demo-100", 1, stem="Reworded and verified")
+        reworded = catalog.get_exam("demo-100")
+        self.assertEqual(fingerprints.fingerprint(reworded, options), fingerprints.fingerprint(reworded, options))
+        self.assertNotEqual(fingerprints.fingerprint(reworded, options), digested)
+        reworded.digest = {}
+        self.assertNotEqual(fingerprints.fingerprint(reworded, options), scanned)
+
     def post_state(self, key):
         return next(
             variant["state"]

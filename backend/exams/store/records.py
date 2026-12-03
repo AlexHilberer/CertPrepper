@@ -66,6 +66,9 @@ class Exam(Record):
     last_area_id: int = 0  # the highest area id ever given out, so a removed area's id is never reused
     counts: dict = field(default_factory=lambda: {"questions": 0, STATUS_VERIFIED: 0, STATUS_UNVERIFIED: 0})
     version: str = ""
+    digest: dict = field(
+        default_factory=dict
+    )  # hashes of the questions and case studies, kept by recount for the PDF fingerprints
     source_hash: str = ""  # of the source files at the last full import, to skip importing the same files again
     deleted_at: str = ""
 
