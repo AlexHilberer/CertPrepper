@@ -1,23 +1,17 @@
 import { pluralize } from '../../shared/lib/format.js';
-import { loadNumbers } from '../../domain/study/questionPool.js';
 import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
-import Status from '../../shared/ui/Status.jsx';
-import useFetch from '../../shared/hooks/useFetch.js';
 
 export function activeFilters(groups, selected) {
   return Object.fromEntries(Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length));
 }
 
-export default function CardSetup({ exam, study, selected, onSelect, onStart, isLoading, scope }) {
+/** The scope screen: nothing is requested here; Start asks for the matching cards and the page shows a spinner then. */
+export default function CardSetup({ exam, study, selected, onSelect, onStart, available, notice }) {
   const groups = filterGroups(exam, study);
   const filters = activeFilters(groups, selected);
-  const matching = useFetch(
-    () => loadNumbers(exam.slug, filters, { verifiedOnly: scope }),
-    [exam.slug, JSON.stringify(filters), scope],
-  );
-  const count = matching.data?.length;
+  const hasFilters = Object.keys(filters).length > 0;
 
   return (
     <section className="exam-panel cards-setup">
@@ -29,15 +23,9 @@ export default function CardSetup({ exam, study, selected, onSelect, onStart, is
       )}
       {groups.length > 0 && <FilterMenu groups={groups} selected={selected} onChange={onSelect} />}
       <StudyOptions mode="cards" />
-      <Status error={matching.error} />
-      <p className="hint">{count === undefined ? '\u00a0' : pluralize(count, 'card', ['matches', 'match'])}</p>
-      <Status isLoading={isLoading} />
-      <button
-        type="button"
-        className="button button-primary"
-        disabled={!count || matching.isLoading || isLoading}
-        onClick={() => onStart(filters, matching.data)}
-      >
+      {notice && <p className="message">{notice}</p>}
+      <p className="hint">{hasFilters ? '\u00a0' : pluralize(available, 'card')}</p>
+      <button type="button" className="button button-primary" onClick={() => onStart(filters)}>
         Start
       </button>
     </section>

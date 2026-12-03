@@ -31,16 +31,21 @@ function CardsPage({ providerSlug, examSlug }) {
   const [numbers, setNumbers] = useState([]);
   const [counts, setCounts] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [notice, setNotice] = useState('');
   useFocusZone(phase === 'running');
   const examUrl = `/${providerSlug}/${examSlug}`;
 
-  async function start(filters, known = null, resumed = null) {
+  async function start(filters, resumed = null) {
     setPhase('loading');
     setLoadError(null);
+    setNotice('');
     try {
-      const loaded = known ?? (await loadNumbers(examSlug, filters, { verifiedOnly: scope }));
+      const loaded = await loadNumbers(examSlug, filters, { verifiedOnly: scope });
       setNumbers(loaded);
-      if (loaded.length === 0) return setPhase('setup');
+      if (loaded.length === 0) {
+        setNotice('No card matches these filters.');
+        return setPhase('setup');
+      }
       if (!resumed) {
         cardsStore.save(user.id, examSlug, { selected: filters, number: null, answered: false, counts: EMPTY_COUNTS });
         setSearchParams({ resume: '1' }, { replace: true });
@@ -54,7 +59,7 @@ function CardsPage({ providerSlug, examSlug }) {
 
   // Coming back from editing a question continues the saved session.
   useEffect(() => {
-    if (saved) start(saved.selected, null, saved);
+    if (saved) start(saved.selected, saved);
   }, []);
 
   function remember(progress) {
@@ -82,7 +87,8 @@ function CardsPage({ providerSlug, examSlug }) {
         <>
           <PageTitle to={examUrl}>Index cards · {exam.data.code}</PageTitle>
           {available === 0 && <p className="message">This exam has no verified questions yet.</p>}
-          {available > 0 && (phase === 'setup' || phase === 'loading') && (
+          {available > 0 && phase === 'loading' && <Status isLoading />}
+          {available > 0 && phase === 'setup' && (
             <>
               <Status error={loadError} />
               <CardSetup
@@ -91,8 +97,8 @@ function CardsPage({ providerSlug, examSlug }) {
                 selected={selected}
                 onSelect={(key, values) => setSelected(current => ({ ...current, [key]: values }))}
                 onStart={start}
-                isLoading={phase === 'loading'}
-                scope={scope}
+                available={available}
+                notice={notice}
               />
             </>
           )}
