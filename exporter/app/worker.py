@@ -11,7 +11,7 @@ import time
 from .builder import NoQuestions, build_pdf
 from .compile import CompileError
 from .convert import ConvertError
-from .fetch import BackendError, make_client
+from .fetch import BackendError, fetch_fingerprint, make_client
 from .storage import RecordMissing, Storage, now_iso
 
 POLL_SECONDS = 5
@@ -24,7 +24,8 @@ def process(storage, client, request):
     exam, provider, key = request["exam"], request["provider"], request["key"]
     storage.update_record(exam, key, status="building")
     try:
-        pdf, version = build_pdf(client, provider, exam, request["options"])
+        version = fetch_fingerprint(client, exam, key)
+        pdf = build_pdf(client, provider, exam, request["options"])
         storage.upload_pdf(provider, exam, key, pdf)
         storage.update_record(
             exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error=""

@@ -57,7 +57,7 @@ def test_a_request_is_built_stored_and_recorded(storage):
     storage.queue.send_message(json.dumps(REQUEST))
     assert worker.run_once(storage, mock_client(FakeBackend())) is True
     record = record_of(storage)
-    assert (record["status"], record["source_version"], record["size"] > 1000) == ("ready", "v1", True)
+    assert (record["status"], record["source_version"], record["size"] > 1000) == ("ready", "fp-v1", True)
     assert storage.container.download_blob("microsoft/demo-100/k1.pdf").readall().startswith(b"%PDF")
     assert worker.run_once(storage, mock_client(FakeBackend())) is False
 

@@ -2,6 +2,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from exams.accounts.identity import ServiceUser
 from exams.accounts.permissions import Permissions
 from exams.ai.similarity_text import clean, similarity_parts
 from exams.catalog.lookups import load_exam
@@ -57,16 +58,30 @@ def retired_mode(request):
     return choice(request, "retired", questions.RETIRED_MODES, "hide")
 
 
-def filtered(request, slug, rows):
-    if request.query_params.get("verified_only") == "1":
-        own = request.user.username if request.query_params.get("own_unverified") == "1" else ""
+def narrow_rows(params, rows, own=""):
+    """The rows left by `verified_only` (which keeps the unverified ones `own` created) and the area, context
+    and type filters of `params`.
+    """
+    if params.get("verified_only") == "1":
         rows = verified_rows(rows, own)
     for name, build in [("area", area_filter), ("context", context_filter), ("type", type_filter)]:
-        values = request.query_params.getlist(name)
+        values = params.getlist(name)
         if values:
             keep = build(values)
             rows = [row for row in rows if keep(row)]
-    return personal(request, slug, rows)
+    return rows
+
+
+def asked_owner(request):
+    """The username whose own unverified questions stay: the person's, or - for the PDF workers only - the one named by `owner`."""
+    params = request.query_params
+    if params.get("owner") and isinstance(request.user, ServiceUser):
+        return params["owner"]
+    return request.user.username if params.get("own_unverified") == "1" else ""
+
+
+def filtered(request, slug, rows):
+    return personal(request, slug, narrow_rows(request.query_params, rows, asked_owner(request)))
 
 
 def personal(request, slug, rows):

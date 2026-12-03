@@ -71,6 +71,11 @@ def fetch_exam(client, provider_slug, exam_slug):
     return exam
 
 
+def fetch_fingerprint(client, exam_slug, key):
+    """What the PDF of this export record shows, as the backend computes it; the worker stores it as the version built."""
+    return get_json(client, f"/api/admin/exports/{exam_slug}/{key}/fingerprint/")["fingerprint"]
+
+
 def fetch_questions(client, exam_slug, filters):
     """Fetch every page of questions; filters is a list of (name, value) query pairs."""
     questions, page = [], 1

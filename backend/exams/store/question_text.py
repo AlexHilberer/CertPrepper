@@ -1,5 +1,7 @@
 """The cleaned text of a question: the pieces it is compared and searched by."""
 
+import hashlib
+import json
 import re
 
 from exams.core.boilerplate import strip_boilerplate
@@ -51,3 +53,18 @@ def search_text(question):
     """The lowercase stem and answers a text search matches; cut at SEARCH_CHARS, so a long one is marked incomplete."""
     parts = similarity_parts(question.type, "", question.answer_text, question.payload)[1:]
     return clean(" ".join([question.stem, *parts]))[:SEARCH_CHARS]
+
+
+def content_hash(question):
+    """A short fingerprint of everything of a question that a PDF shows, so a PDF can tell whether it is still current."""
+    shown = [
+        question.type,
+        question.status,
+        question.stem,
+        question.explanation,
+        question.answer_text,
+        question.payload,
+        question.area_id,
+        question.panel_id,
+    ]
+    return hashlib.sha1(json.dumps(shown, sort_keys=True, default=str).encode()).hexdigest()[:16]

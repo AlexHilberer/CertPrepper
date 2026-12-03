@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from rest_framework.exceptions import ValidationError
 
 from exams.core.clock import utc_now
+from exams.exports.fingerprint import fingerprint
 from exams.store import exports as export_store
 from exams.store.records import PANEL_KINDS, QUESTION_TYPES, ExportRecord, now_iso
 
@@ -47,7 +48,7 @@ def chosen_list(options, name, allowed, errors):
     return sorted(set(values))
 
 
-def normalize(raw, area_ids=()):
+def normalize(raw, area_ids=(), owner=""):
     """Complete, validated export options; two requests that mean the same thing get the same options
     (and so the same key).
     """
@@ -57,6 +58,8 @@ def normalize(raw, area_ids=()):
     for name in ("solutions", "explanations", "unverified"):
         if not isinstance(options[name], bool):
             errors[name] = "Must be true or false."
+    if owner and not options["unverified"]:
+        options["owner"] = owner
     options["order"] = choice(raw, "order", ["area", "random"], errors)
     options["case_studies"] = choice(raw, "case_studies", ["appendix", "inline"], errors)
     options["scenarios"] = choice(raw, "scenarios", ["appendix", "inline"], errors)
@@ -78,14 +81,10 @@ def state_of(exam, record):
     if record is None:
         return "missing"
     if record.status in ("queued", "building"):
-        return (
-            "missing"
-            if datetime.fromisoformat(record.requested_at) < utc_now() - STALE_REQUEST
-            else "building"
-        )
+        return "missing" if datetime.fromisoformat(record.requested_at) < utc_now() - STALE_REQUEST else "building"
     if record.status == "failed":
         return "failed"
-    return "ready" if record.source_version == exam.version else "outdated"
+    return "ready" if record.source_version == fingerprint(exam, record.options) else "outdated"
 
 
 def request_export(exam, options, force=False):
@@ -115,9 +114,10 @@ def request_export(exam, options, force=False):
     return key, "building"
 
 
-def variants_for(exam, unverified=False):
-    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; unverified ones
-    are built on request, not ahead of time.
+def variants_for(exam, unverified=False, owner=""):
+    """Every PDF an exam offers, crossed with the placements of the panel kinds it has; the ones with all
+    unverified questions (`unverified`) or with the unverified ones `owner` created are built on request,
+    not ahead of time.
     """
     kinds = {kind: exam.counts.get(kind, 0) > 0 for kind in PANEL_KINDS}
     case_studies = ["appendix", "inline"] if kinds["case_study"] else [None]
@@ -130,7 +130,8 @@ def variants_for(exam, unverified=False):
                     **base["options"],
                     **({"case_studies": case_study} if case_study else {}),
                     **({"scenarios": scenario} if scenario else {}),
-                    **({"unverified": True} if unverified else {}),
+                    **({"unverified": True} if unverified and not owner else {}),
+                    **({"owner": owner} if owner else {}),
                 }
                 variants.append(
                     {
@@ -151,11 +152,18 @@ def file_label(options):
         for name, short in (("case_studies", "cs"), ("scenarios", "sc"))
         if options[name] != DEFAULT_OPTIONS[name]
     ]
-    return "-".join([content, *placements, *(["unverified"] if options["unverified"] else [])])
+    return "-".join(
+        [
+            content,
+            *placements,
+            *(["unverified"] if options["unverified"] else []),
+            *(["my-unverified"] if options.get("owner") else []),
+        ]
+    )
 
 
 def normalized(variant):
-    return normalize(variant["options"])
+    return normalize(variant["options"], owner=variant["options"].get("owner", ""))
 
 
 def variant_key(variant):

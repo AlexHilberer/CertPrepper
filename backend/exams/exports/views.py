@@ -1,4 +1,4 @@
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -7,6 +7,7 @@ from exams.accounts.permissions import IsAppAdmin
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body
 from exams.exports import variants as exports
+from exams.exports.fingerprint import fingerprint
 from exams.store import catalog
 from exams.store import exports as export_store
 
@@ -17,13 +18,16 @@ def status_of(exam, key, record):
 
 class ExamExports(APIView):
     def get(self, request, slug):
-        """The exam's PDFs; with `?unverified=1` the ones that also hold unverified questions (built on request)."""
+        """The exam's PDFs; `?unverified=1` lists the ones that also hold everyone's unverified questions and
+        `?unverified=own` the ones with the person's own (both are built on request).
+        """
         exam = load_exam(slug)
+        asked = request.query_params.get("unverified")
+        owner = request.user.username if asked == "own" else ""
         return Response(
             {
                 "variants": [
-                    exports.variant_status(exam, variant)
-                    for variant in exports.variants_for(exam, request.query_params.get("unverified") == "1")
+                    exports.variant_status(exam, variant) for variant in exports.variants_for(exam, asked == "1", owner)
                 ]
             }
         )
@@ -33,7 +37,11 @@ class ExamExports(APIView):
         exam = load_exam(slug)
         is_admin = request.user.is_admin
         key = body(request).get("key")
-        allowed = [*exports.variants_for(exam, True), *(exports.variants_for(exam) if is_admin else [])]
+        allowed = [
+            *exports.variants_for(exam, True),
+            *exports.variants_for(exam, owner=request.user.username),
+            *(exports.variants_for(exam) if is_admin else []),
+        ]
         variant = next((variant for variant in allowed if exports.variant_key(variant) == key), None)
         if variant is None:
             if (
@@ -45,6 +53,19 @@ class ExamExports(APIView):
             raise ValidationError({"key": "Not one of this exam's PDFs."})
         exports.request_export(exam, exports.normalized(variant), force=is_admin)
         return Response(status_of(exam, key, export_store.get_export(slug, key)), status=202)
+
+
+class ExportFingerprint(APIView):
+    """What the PDF of this record holds, for the worker to store as the version it built."""
+
+    permission_classes = [IsAuthenticated, IsAppAdmin]
+
+    def get(self, request, slug, key):
+        exam = load_exam(slug)
+        record = export_store.get_export(slug, key)
+        if record is None:
+            raise NotFound("No such export.")
+        return Response({"fingerprint": fingerprint(exam, record.options, fresh=True)})
 
 
 class ExamExportRefresh(APIView):

@@ -135,7 +135,7 @@
 
 ((* macro question(q, solutions, explanations, show_area) *))
 \begin{questionpart}{((( q.sequence )))}{%
-{\color{muted}\#((( q.number )))}\metasep ((( q.type_label )))((* if show_area and q.area *))\metasep ((( q.area )))((* endif *))((* if q.is_unverified *))\metasep\textcolor{accent}{\textbf{unverified}}((* endif *))}
+{\color{muted}\#((( q.number )))}\metasep ((( q.type_label )))((* if show_area and q.area *))\metasep ((( q.area )))((* endif *))((* if q.is_unverified *))\metasep\textcolor{warn}{\textbf{unverified}}((* endif *))}
 ((* if q.panel and q.panel.reference is defined *))
 {\small\color{accent}\textbf{((( q.panel.kind )))\enspace{}((( q.panel.reference )))}\enspace{}((( q.panel.title )))\enspace\textcolor{muted}{(page \pageref*{panel-((( q.panel.id )))})}\par}\medskip
 ((* endif *))

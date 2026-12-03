@@ -8,7 +8,7 @@ from exams.core.errors import QuestionChanged
 from exams.store.clients import table
 from exams.store.documents import decode, encode
 from exams.store.memo import TtlCache
-from exams.store.question_text import SEARCH_CHARS, search_text
+from exams.store.question_text import SEARCH_CHARS, content_hash, search_text
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
 from exams.store.tables import (
     BATCH_SIZE,
@@ -40,6 +40,7 @@ LIGHT_COLUMNS = [
     "created_at",
     "verified_by",
     "verified_at",
+    "content_hash",
 ]
 
 
@@ -48,8 +49,9 @@ class QuestionNumberTaken(Exception):
 
 
 def entity_of(question):
-    columns = {name: getattr(question, name) for name in LIGHT_COLUMNS}
+    columns = {name: getattr(question, name) for name in LIGHT_COLUMNS if name != "content_hash"}
     columns["search"] = search_text(question)
+    columns["content_hash"] = content_hash(question)
     return encode(question.exam, number_key(question.number), question.to_dict(), columns)
 
 
@@ -101,6 +103,31 @@ def search_texts(exam_slug=None):
         select=["PartitionKey", "RowKey", "search"],
     )
     return {(row["PartitionKey"], int(row["RowKey"])): row.get("search") for row in rows}
+
+
+def content_hashes_missing(exam_slug):
+    """The numbers of the exam's questions saved before the `content_hash` column existed."""
+    rows = table(QUESTIONS).query_entities(
+        "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey", "content_hash"]
+    )
+    return [int(row["RowKey"]) for row in rows if not row.get("content_hash")]
+
+
+def index_content_hashes(exam_slug, numbers):
+    """Write only the `content_hash` column of these questions of one exam, leaving the documents untouched."""
+    client = table(QUESTIONS)
+    updates = [
+        (
+            "update",
+            {"PartitionKey": exam_slug, "RowKey": number_key(number), "content_hash": content_hash(question)},
+            {"mode": "merge"},
+        )
+        for number, question in sorted(fetch_exam(exam_slug, numbers).items())
+    ]
+    for start in range(0, len(updates), BATCH_SIZE):
+        client.submit_transaction(updates[start : start + BATCH_SIZE])
+    forget_rows(exam_slug)
+    return len(updates)
 
 
 def is_complete(text):

@@ -14,7 +14,7 @@ Part of the exporter worker (see the [exporter README](../../README.md)). `rende
 
 | File | What it does |
 |------|--------------|
-| `document.tex.j2` | Packages and fonts, colours, `tcolorbox` styles (question, solution, case study, code), the placement macros, title page with the filter summary, contents, one section per area, the appendix. |
+| `document.tex.j2` | Packages and fonts, colours (the blue of the web app: accent `#1559d6`, brand `#1e64fe` and cyan for the cover bands, navy for headings; green for solutions), `tcolorbox` styles (question, solution, case study, code), the placement macros, title page (gradient band, code, title, question count, filter summary panel), contents, one section per area, the appendix. |
 | `question.tex.j2` | Macros `question`, `solution`, `body` (multiple choice, dropdown, drag and drop, statements, reveal), `item_pool`, `target_table`, `statements_table`, `template_box`, `tags`, `boxes`, `panel` (appendix) and `inline_panel`. |
 
 ## How it works

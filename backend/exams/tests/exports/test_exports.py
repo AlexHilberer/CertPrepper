@@ -1,7 +1,9 @@
 import json
+from unittest.mock import patch
 
 from rest_framework.exceptions import ValidationError
 
+from exams.exports import fingerprint as fingerprints
 from exams.exports import variants as exports
 from exams.store import catalog, files, lifecycle
 from exams.store import exports as export_store
@@ -62,7 +64,7 @@ class ExportApiTests(StorageTestCase):
                 key=key,
                 options=options,
                 status="ready",
-                source_version=version or exam.version,
+                source_version=version or fingerprints.fingerprint(exam, options),
                 generated_at=now_iso(),
                 size=len(content),
             )
@@ -124,7 +126,7 @@ class ExportApiTests(StorageTestCase):
         return self.client.post("/api/exams/demo-100/exports/", body, content_type="application/json")
 
     def key_of(self, variant):
-        return exports.key_of(exports.normalize(variant["options"]))
+        return exports.variant_key(variant)
 
     def test_users_cannot_build_the_ready_made_pdfs_and_admins_can(self):
         key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
@@ -169,6 +171,96 @@ class ExportApiTests(StorageTestCase):
         self.change_question("demo-100", 1, stem="Reworded?")
         self.assertEqual(self.post({"key": key}).json()["state"], "building")
         self.assertEqual(len(queued_messages()), 1)
+
+    def test_a_pdf_only_goes_outdated_when_something_it_shows_changes(self):
+        key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
+        options = exports.normalize({})
+        self.add_question("demo-100", 50, status="Unverified", created_by="tester")
+        self.mark_ready(key, options)
+
+        def state():
+            return self.post_state(key)
+
+        for action in (
+            lambda: self.change_question("demo-100", 50, stem="Reworded unverified"),
+            lambda: self.add_question("demo-100", 51, status="Unverified"),
+            lambda: self.change_question("demo-100", 50, retired=True),
+            lambda: self.client.delete("/api/questions/demo-100.51/"),
+        ):
+            action()
+            self.assertEqual(state(), "ready")
+        self.change_question("demo-100", 1, stem="Reworded and verified")
+        self.assertEqual(state(), "outdated")
+        self.mark_ready(key, options)
+        self.assertEqual(state(), "ready")
+        with patch.object(fingerprints, "DESIGN_VERSION", "next-design"):
+            self.assertEqual(state(), "outdated")
+
+    def post_state(self, key):
+        return next(
+            variant["state"]
+            for variant in self.client.get("/api/exams/demo-100/exports/").json()["variants"]
+            if variant["key"] == key
+        )
+
+    def test_a_case_study_or_the_exam_title_changes_what_a_pdf_shows(self):
+        key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
+        options = exports.normalize({})
+        self.mark_ready(key, options)
+        exam = catalog.get_exam("demo-100")
+        exam.title = "A new title"
+        catalog.save_exam(exam)
+        self.assertEqual(self.post_state(key), "outdated")
+
+    def test_the_own_unverified_pdfs_are_per_person_never_precomputed_and_private(self):
+        self.add_question("demo-100", 60, status="Unverified", created_by="tester")
+        listed = self.client.get("/api/exams/demo-100/exports/?unverified=own").json()["variants"]
+        self.assertEqual(
+            ({item["options"].get("owner") for item in listed}, {item["options"]["unverified"] for item in listed}),
+            ({"tester"}, {False}),
+        )
+        everyone = self.client.get("/api/exams/demo-100/exports/?unverified=1").json()["variants"]
+        self.assertFalse({item["key"] for item in listed} & {item["key"] for item in everyone})
+        key = listed[0]["key"]
+        self.assertEqual(self.post({"key": key}).status_code, 202)
+        options = queued_messages()[0]["options"]
+        self.assertEqual(options["owner"], "tester")
+        self.assertRegex(exports.file_label(options), r"my-unverified$")
+        self.mark_ready(key, options)
+        self.assertEqual(self.client.get(f"/api/exports/microsoft/demo-100/{key}.pdf").status_code, 200)
+        self.login(self.make_user("other"))
+        self.assertEqual(self.post({"key": key}).status_code, 400)
+        self.assertEqual(self.client.get(f"/api/exports/microsoft/demo-100/{key}.pdf").status_code, 404)
+        own = self.client.get("/api/exams/demo-100/exports/?unverified=own").json()["variants"]
+        self.assertFalse(key in {item["key"] for item in own})
+        self.login(self.admin)
+        self.assertEqual(self.client.get(f"/api/exports/microsoft/demo-100/{key}.pdf").status_code, 200)
+
+    def test_the_own_unverified_pdf_holds_the_verified_and_only_the_persons_unverified_questions(self):
+        self.add_question("demo-100", 60, status="Unverified", created_by="tester")
+        self.add_question("demo-100", 61, status="Unverified", created_by="someone")
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
+        self.logout()
+        asked = self.client.get("/api/exams/demo-100/questions/?verified_only=1&owner=tester&numbers=1", **headers)
+        numbers = asked.json()["numbers"]
+        self.assertTrue(60 in numbers and 61 not in numbers)
+        self.login(self.user)
+        ignored = self.client.get("/api/exams/demo-100/questions/?verified_only=1&owner=someone&numbers=1")
+        self.assertNotIn(61, ignored.json()["numbers"])
+
+    def test_the_worker_reads_the_fingerprint_of_its_record(self):
+        key = self.key_of(exports.variants_for(catalog.get_exam("demo-100"))[0])
+        options = exports.normalize({})
+        self.mark_ready(key, options)
+        self.logout()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {TOKEN}"}
+        body = self.client.get(f"/api/admin/exports/demo-100/{key}/fingerprint/", **headers).json()
+        self.assertEqual(body["fingerprint"], fingerprints.fingerprint(catalog.get_exam("demo-100"), options))
+        self.assertEqual(
+            self.client.get("/api/admin/exports/demo-100/0000000000000000/fingerprint/", **headers).status_code, 404
+        )
+        self.login(self.user)
+        self.assertEqual(self.client.get(f"/api/admin/exports/demo-100/{key}/fingerprint/").status_code, 403)
 
     def test_the_ready_made_list_does_not_contain_unverified_pdfs_and_the_weekly_job_skips_them(self):
         self.assertEqual(
@@ -259,8 +351,10 @@ class ExportApiTests(StorageTestCase):
                 if variant["key"] == key
             )
 
+        self.change_question("demo-100", 3, status="Unverified")
         for action in (
-            lambda: self.client.post("/api/questions/demo-100.2/verify/"),
+            lambda: self.client.post("/api/questions/demo-100.3/verify/"),
+            lambda: self.change_question("demo-100", 1, stem="Reworded"),
             lambda: self.add_question("demo-100", 99),
             lambda: self.client.delete("/api/questions/demo-100.99/"),
         ):

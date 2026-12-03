@@ -9,7 +9,7 @@ from .conftest import SCENARIO, FakeBackend, mock_client, question
 
 
 def build(backend, provider="microsoft", **options):
-    return build_pdf(mock_client(backend), provider, "demo-100", options)[0]
+    return build_pdf(mock_client(backend), provider, "demo-100", options)
 
 
 def pdf_pages(pdf, tmp_path):
@@ -63,6 +63,13 @@ def test_filters_are_forwarded_to_the_backend(backend):
 def test_unverified_questions_are_requested_only_when_asked(backend):
     build(backend, unverified=True, type=["multiple_choice"])
     assert "verified_only" not in backend.requests[1].url.params
+
+
+def test_the_own_unverified_variant_asks_for_verified_questions_plus_those_of_the_owner(backend, tmp_path):
+    text = pdf_text(build(backend, owner="tester"), tmp_path)
+    params = backend.requests[1].url.params
+    assert (params.get("verified_only"), params.get("owner")) == ("1", "tester")
+    assert "verified and my unverified" in text
 
 
 def test_errors_are_reported_cleanly():

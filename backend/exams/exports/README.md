@@ -13,6 +13,7 @@ Layer `exports`, beside `practice`, `imports` and `admin_api`, above `questions`
 | File | What it does |
 |------|--------------|
 | `urls.py` | Routes of the per-exam PDF list and refresh and of the admin overview and refresh. |
+| `fingerprint.py` | `fingerprint(exam, options)`: a hash of what a PDF with these options shows (the design version, the exam's code, title and provider, the questions it holds by content hash, their case studies and areas) and `DESIGN_VERSION`, which is bumped whenever a template changes. |
 | `variants.py` | Option defaults and validation (`normalize`), the cache key (`key_of`), the state of a PDF (`state_of`), queueing a build (`request_export`), the variants an exam offers (`variants_for`), `normalized` / `variant_key` of a variant, `file_fields` (key, state, file time and link), `queue_exports` (force-build every variant of an exam, or only the stale ones), file labels and `variant_status`. |
 | `views.py` | The four endpoints over `variants.py`. |
 
@@ -31,11 +32,11 @@ flowchart LR
 
 **Identity.** A PDF is identified by `key_of(options)`: the first 16 hex characters of the SHA-1 of the sorted, normalized options. `normalize` fills defaults (`solutions` false, `explanations` true, `unverified` false, `order` area, `case_studies` appendix, `scenarios` inline, empty `area`, `context` and `type` filters) and validates them; `explanations` is forced off when `solutions` is off. Two requests that mean the same thing therefore share one file at `<provider>/<exam>/<key>.pdf`.
 
-**Variants.** `variants_for(exam)` crosses the three content variants with the placements of the panel kinds the exam actually has (`exam.counts` has `case_study` and `scenario`): appendix or inline for case studies, inline or appendix for scenarios. An exam without panels has 3 PDFs, one with both kinds has 12. `variants_for(exam, True)` gives the same list with `unverified: true`; those are never pre-built and not in the weekly rebuild.
+**Variants.** `variants_for(exam)` crosses the three content variants with the placements of the panel kinds the exam actually has (`exam.counts` has `case_study` and `scenario`): appendix or inline for case studies, inline or appendix for scenarios. An exam without panels has 3 PDFs, one with both kinds has 12. `variants_for(exam, True)` gives the same list with `unverified: true` (every unverified question) and `variants_for(exam, owner=username)` the list with `owner` set (the verified questions plus the unverified ones that person created); both kinds are never pre-built and not in the weekly rebuild. `owner` is only part of the options when set, always taken from the signed-in user, so each person has their own keys and files; a PDF with an `owner` is downloadable only by that person and admins.
 
-**States** (`state_of`): `missing` (no record, or a queued or building request older than 2 hours), `building` (queued or building), `failed` (the worker stored an error of up to 2,000 characters), `ready` (the stored `source_version` equals `exam.version`) and `outdated` (a file exists but the exam changed since; it is still downloadable). `Exam.version` changes on every content write (`lifecycle.recount`), which is what outdates PDFs.
+**States** (`state_of`): `missing` (no record, or a queued or building request older than 2 hours), `building` (queued or building), `failed` (the worker stored an error of up to 2,000 characters), `ready` (the stored `source_version` equals the `fingerprint` of the record's options) and `outdated` (a file exists but something it shows changed since; it is still downloadable). The fingerprint covers only what the PDF holds, so unverified activity never outdates a verified-only PDF, while editing, verifying, retiring or deleting an included question, a case study, an area or the exam's title, or a new `DESIGN_VERSION`, does. The worker stores the fingerprint it asks for (`GET admin/exports/<slug>/<key>/fingerprint/`) as `source_version`.
 
-**Who may build.** Any signed-in user may request an unverified variant (queued once, rebuilt when outdated). Only admins may build the ready-made variants, refresh all of an exam, or run the admin refresh; others get a 403 for a ready-made key and a 400 for an unknown key.
+**Who may build.** Any signed-in user may request an unverified variant, for all unverified questions or for their own (queued once, rebuilt when outdated). Only admins may build the ready-made variants, refresh all of an exam, or run the admin refresh; others get a 403 for a ready-made key and a 400 for an unknown key.
 
 **Hand-over.** `request_export` writes an `ExportRecord` (status `queued`, keeping the previous file's version, time and size so an old PDF stays downloadable) and sends `{exam, provider, key, options, requested_at}` to the queue. If sending fails the record becomes `failed` with "Could not queue the build". Unless forced, a `ready` or `building` PDF is not queued again. The worker takes the message, reads the exam through the API, builds the PDF, stores it and updates the record. Two admins asking for the same ready-made PDF force two builds; only non-admin requests are deduplicated.
 
@@ -43,8 +44,9 @@ flowchart LR
 
 All under `/api/`, signed in:
 
-- `GET exams/<slug>/exports/` (`?unverified=1`): `{variants: [{key, content, label, case_studies, scenarios, state, options, error, generated_at, size, url}]}`
+- `GET exams/<slug>/exports/` (`?unverified=1` for all unverified questions, `?unverified=own` for the person's own): `{variants: [{key, content, label, case_studies, scenarios, state, options, error, generated_at, size, url}]}`
 - `POST exams/<slug>/exports/` `{key}`: queues one build, 202
+- `GET admin/exports/<slug>/<key>/fingerprint/` (admin and the worker): `{fingerprint}` of that record
 - `POST exams/<slug>/exports/refresh/` (admin): rebuilds every ready-made variant of the exam
 - `GET admin/exports/` (admin): every exam with its variants
 - `POST admin/exports/refresh/` (admin) `{mode: outdated|all, exam?}`: `outdated` queues missing, outdated and failed ones, `all` everything; returns `{queued}`. The weekly job uses `outdated`.

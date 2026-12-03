@@ -57,11 +57,11 @@ flowchart LR
 
 ### Request flow
 
-- A message is `{exam, provider, key, options}`; `key` is the `sha1` of the normalised options, computed by the site. Options: `solutions`, `explanations`, `unverified`, `area`, `context`, `type`, `order` (`area` or `random`), `case_studies` and `scenarios` (`appendix` or `inline`). Only verified questions are fetched unless `unverified` is set.
+- A message is `{exam, provider, key, options}`; `key` is the `sha1` of the normalised options, computed by the site. Options: `solutions`, `explanations`, `unverified`, `owner` (a username: verified questions plus the unverified ones that person created), `area`, `context`, `type`, `order` (`area` or `random`), `case_studies` and `scenarios` (`appendix` or `inline`). Only verified questions are fetched unless `unverified` is set; with `owner` the list is asked with `owner=<name>`. Before building, the worker asks the site for the record's fingerprint (`GET /api/admin/exports/<exam>/<key>/fingerprint/`).
 - The record is the site's JSON document in the `exports` table (partition exam, row key `key`), spread over `d00`, `d01`, ... properties. `update_record` reads it, merges changes and writes with the ETag, retrying five times.
 - `BackendError`, `CompileError`, `ConvertError` and `NoQuestions` become `failed` with the message (cut to 2,000 characters); any other error becomes "Unexpected error" and the detail goes to the log.
 - A malformed message is dropped. A message is deleted after the record and PDF are stored. A message delivered more than 3 times is marked failed and dropped. The visibility timeout is 70 minutes, longer than the longest build (pandoc 300 seconds plus two LuaLaTeX runs of up to 900 seconds).
-- The PDF is stored as `<provider>/<exam>/<key>.pdf` in the `exports` container; the record keeps `source_version` (the exam version it was built from), size and time.
+- The PDF is stored as `<provider>/<exam>/<key>.pdf` in the `exports` container; the record keeps `source_version` (the fingerprint of what it shows, from the site), size and time.
 
 ### Isolation of content
 

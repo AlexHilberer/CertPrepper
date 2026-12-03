@@ -76,7 +76,12 @@ def filter_summary(exam, options, panel_kinds):
             if options["solutions"]
             else "not included",
         ),
-        ("Questions", "verified and unverified" if options["unverified"] else "verified only"),
+        (
+            "Questions",
+            "verified and unverified"
+            if options["unverified"]
+            else "verified and my unverified" if options["owner"] else "verified only",
+        ),
         ("Order", "random" if options["order"] == "random" else "by area"),
     ]
     for kind, label in [("case_study", "Case studies"), ("scenario", "Scenarios")]:

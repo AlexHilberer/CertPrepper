@@ -38,6 +38,8 @@ flowchart LR
 
 **Streaming.** `stream(container, path)` opens a blob, answers with `Content-Length` and `Cache-Control: private, max-age=86400`, and a 404 for a missing blob. `is_safe_path` refuses empty segments, `..`, backslashes and control characters before storage is asked. All views need a sign-in; an unauthenticated request is redirected to `/`.
 
+**Export PDFs.** `serve_export` streams a PDF to any signed-in user, except one built for an `owner` (the person's own unverified questions), which only that person and admins get (others 404).
+
 **Source page copies.** The `uploads` container also holds the source page copies of unverified PDF questions (`sources/<exam>/<number>/`); they are deleted when the question is verified or deleted.
 
 ## Interfaces

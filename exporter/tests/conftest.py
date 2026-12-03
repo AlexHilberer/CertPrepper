@@ -145,6 +145,8 @@ class FakeBackend:
         path = request.url.path
         if path == "/api/exams/demo-100/":
             return httpx.Response(200, json=EXAM)
+        if path.startswith("/api/admin/exports/demo-100/") and path.endswith("/fingerprint/"):
+            return httpx.Response(200, json={"fingerprint": "fp-v1"})
         if path == "/api/exams/demo-100/questions/":
             page, size = int(request.url.params["page"]), int(request.url.params["page_size"])
             chunk = self.questions[(page - 1) * size : page * size]

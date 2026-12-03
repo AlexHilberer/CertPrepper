@@ -12,6 +12,7 @@ DEFAULT_OPTIONS = {
     "solutions": False,
     "explanations": True,
     "unverified": False,
+    "owner": "",
     "area": [],
     "context": [],
     "type": [],
@@ -19,7 +20,7 @@ DEFAULT_OPTIONS = {
     "case_studies": "appendix",
     "scenarios": "inline",
 }
-SETTING_NAMES = ("solutions", "explanations", "unverified", "area", "context", "type", "order")
+SETTING_NAMES = ("solutions", "explanations", "unverified", "owner", "area", "context", "type", "order")
 
 
 class NoQuestions(Exception):
@@ -28,6 +29,7 @@ class NoQuestions(Exception):
 
 def backend_filters(options):
     filters = [] if options["unverified"] else [("verified_only", "1")]
+    filters += [("owner", options["owner"])] if options["owner"] else []
     return filters + [(name, value) for name in ("area", "context", "type") for value in options[name]]
 
 
@@ -49,9 +51,7 @@ def seed_of(options):
 
 
 def build_pdf(client, provider_slug, exam_slug, options):
-    """Fetch an exam through the site's API and typeset it; returns the PDF bytes and the exam content
-    version it was built from.
-    """
+    """Fetch an exam through the site's API and typeset it; returns the PDF bytes."""
     options = {
         **DEFAULT_OPTIONS,
         **options,
@@ -76,4 +76,4 @@ def build_pdf(client, provider_slug, exam_slug, options):
         )
         models, panels = build_models(questions, images, options["solutions"])
         latex = render_document(exam_data, questions, models, panels, settings, images.get(logo_url))
-        return compile_pdf(latex, workdir), exam_data.get("version", "")
+        return compile_pdf(latex, workdir)

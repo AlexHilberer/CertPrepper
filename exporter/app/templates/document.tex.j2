@@ -7,12 +7,17 @@
 \setmonofont{JetBrains Mono}[RawFeature={fallback=examfallback}, Scale=0.88]
 \linespread{1.07}
 \usepackage{xcolor}
-\definecolor{ink}{HTML}{1F1D1A}
-\definecolor{muted}{HTML}{57534B}
-\definecolor{rule}{HTML}{C9C2B4}
-\definecolor{paper}{HTML}{FAF8F4}
-\definecolor{soft}{HTML}{ECE7DD}
-\definecolor{accent}{HTML}{A86200}
+% The blue of the web app: accent for text and rules, brand and cyan for the cover band.
+\definecolor{ink}{HTML}{10131C}
+\definecolor{navy}{HTML}{0B2A6B}
+\definecolor{muted}{HTML}{586178}
+\definecolor{rule}{HTML}{D3DAEA}
+\definecolor{paper}{HTML}{F6F8FC}
+\definecolor{soft}{HTML}{E8EEFB}
+\definecolor{accent}{HTML}{1559D6}
+\definecolor{brand}{HTML}{1E64FE}
+\definecolor{cyan}{HTML}{43CCFF}
+\definecolor{warn}{HTML}{92540A}
 \definecolor{success}{HTML}{1D7A40}
 \definecolor{successbg}{HTML}{EEF6F0}
 \color{ink}
@@ -39,18 +44,20 @@
 \setlength{\emergencystretch}{3em}
 \setlist{nosep, topsep=5pt}
 
-\setkomafont{disposition}{\sffamily\bfseries\color{ink}}
-\setkomafont{section}{\sffamily\bfseries\LARGE}
+\setkomafont{disposition}{\sffamily\bfseries\color{navy}}
+\setkomafont{section}{\sffamily\bfseries\LARGE\color{accent}}
 \setkomafont{pageheadfoot}{\footnotesize\color{muted}}
 \setkomafont{minisec}{\sffamily\bfseries\normalsize}
 \addtokomafont{sectionentry}{\color{ink}}
 \KOMAoptions{headsepline=0.4pt, footsepline=0.4pt}
+\setkomafont{headsepline}{\color{accent!40}}
+\setkomafont{footsepline}{\color{accent!40}}
 \pagestyle{scrheadings}
 \clearpairofpagestyles
-\ihead{\textbf{((( exam.code )))}\quad ((( exam.title )))}
+\ihead{\textbf{\color{accent}((( exam.code )))}\quad ((( exam.title )))}
 \ohead{((( exam.provider )))}
 \ofoot{page \thepage\ of \pageref*{LastPage}}
-\ifoot{CertPrepper}
+\ifoot{\textbf{\color{accent}CertPrepper}}
 \renewcommand*{\headfont}{\footnotesize\color{muted}}
 
 \newcommand{\checkbox}{\tikz[baseline=-0.75ex]\draw[ink!80, line width=0.9pt, rounded corners=1.2pt] (0,-1ex) rectangle (2.1ex,1.1ex);}
@@ -67,16 +74,17 @@
 \newcommand{\dropzone}[1]{\tikz[baseline=(b.base)]\node[draw=accent, dashed, dash pattern=on 2.2pt off 1.6pt, fill=white, line width=0.9pt, rounded corners=2.2pt, font=\sffamily\bfseries\small, text=accent, minimum height=1.55em, minimum width=4.4em, inner sep=1.5pt] (b) {#1};}
 \newcommand{\dropfilled}[2]{\tikz[baseline=(b.base)]\node[draw=success, fill=successbg, line width=0.9pt, rounded corners=2.2pt, font=\sffamily\bfseries\small, text=success, minimum height=1.55em, minimum width=4.4em, inner sep=1.5pt] (b) {#1\,$\rightarrow$\,#2};}
 \newcommand{\answerbox}{\tikz[baseline=-0.75ex]\draw[ink!60, dashed, dash pattern=on 2.2pt off 1.6pt, line width=0.8pt, rounded corners=2pt] (0,-1.1ex) rectangle (2.4em,1.4ex);}
-\newtcolorbox{itempool}{enhanced, unbreakable, colback=paper, colframe=paper, boxrule=0pt, borderline={0.8pt}{0pt}{ink!40, dashed}, arc=2.5pt, left=10pt, right=10pt, top=7pt, bottom=8pt, before skip=8pt, after skip=8pt, parbox=false}
-\newcommand{\itemtag}[1]{\tikz[baseline=(b.base)]\node[draw=ink!45, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small] (b) {\strut #1};}
-\newcommand{\itembox}[1]{\tikz[baseline=(b.base)]\node[draw=ink!45, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small, text width=\dimexpr\linewidth-14pt\relax, align=left] (b) {\strut #1};}
+\newtcolorbox{itempool}{enhanced, unbreakable, colback=paper, colframe=paper, boxrule=0pt, borderline={0.8pt}{0pt}{accent!45, dashed}, arc=2.5pt, left=10pt, right=10pt, top=7pt, bottom=8pt, before skip=8pt, after skip=8pt, parbox=false}
+\newcommand{\itemtag}[1]{\tikz[baseline=(b.base)]\node[draw=accent!40, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small] (b) {\strut #1};}
+\newcommand{\itembox}[1]{\tikz[baseline=(b.base)]\node[draw=accent!40, fill=white, line width=0.7pt, rounded corners=2pt, inner xsep=6pt, inner ysep=3pt, font=\small, text width=\dimexpr\linewidth-14pt\relax, align=left] (b) {\strut #1};}
 \newcommand{\answerline}{\textcolor{rule}{\rule[-0.5ex]{0.42\linewidth}{0.6pt}}}
 \newcommand{\metasep}{\enspace\textcolor{rule}{|}\enspace}
 \newcommand{\solutionheading}[1]{{\sffamily\bfseries\color{success}#1}\par\smallskip}
 
 \tcbset{
-  questionstyle/.style={enhanced, colback=white, colframe=rule, boxrule=0.6pt, arc=2.5pt, left=11pt, right=11pt, top=9pt, bottom=10pt,
-    colbacktitle=soft, coltitle=ink, fonttitle=\sffamily, toptitle=6pt, bottomtitle=6pt, titlerule=0.6pt, titlerule style=rule,
+  questionstyle/.style={enhanced, colback=white, colframe=rule, boxrule=0.6pt, arc=3pt, left=12pt, right=12pt, top=10pt, bottom=11pt,
+    borderline west={2.6pt}{0pt}{accent},
+    colbacktitle=soft, coltitle=navy, fonttitle=\sffamily, toptitle=7pt, bottomtitle=7pt, titlerule=0.6pt, titlerule style=accent!25,
     before skip=0pt, after skip=0pt, parbox=false},
 }
 % Question and solution are measured first and placed as one unit when they fit on a page;
@@ -89,7 +97,7 @@
 \newcommand{\boxheight}[1]{\dimexpr\ht#1+\dp#1\relax}
 \NewEnviron{questionpart}[2]{%
   \global\hassolutionfalse
-  \gdef\questiontitle{\textbf{Question #1}\hfill #2}%
+  \gdef\questiontitle{\tikz[baseline=(b.base)]\node[fill=accent, text=white, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt, font=\sffamily\bfseries\small] (b) {\strut Question #1};\hfill #2}%
   \global\let\questionbody\BODY
   \global\setbox\questionbox=\vbox{\begin{tcolorbox}[questionstyle, unbreakable, title={\questiontitle}]\BODY\end{tcolorbox}}}
 \NewEnviron{solutionpart}{%
@@ -140,9 +148,9 @@
     \flushquestionalone
   \fi
   \par\addvspace{6pt}}
-\tcbset{solutionstyle/.style={enhanced, colback=successbg, colframe=success!35, boxrule=0.6pt, arc=2.5pt, left=11pt, right=11pt, top=8pt, bottom=9pt, before skip=0pt, after skip=0pt, fontupper=\small, parbox=false}}
-\tcbset{casestudystyle/.style={enhanced, colback=paper, colframe=accent!45, boxrule=0.6pt, arc=2.5pt, left=14pt, right=14pt, top=10pt, bottom=12pt,
-  colbacktitle=accent!12, coltitle=ink, fonttitle=\sffamily, toptitle=6pt, bottomtitle=6pt, before skip=0pt, after skip=0pt, parbox=false}}
+\tcbset{solutionstyle/.style={enhanced, colback=successbg, colframe=success!35, boxrule=0.6pt, arc=3pt, left=11pt, right=11pt, top=8pt, bottom=9pt, before skip=0pt, after skip=0pt, fontupper=\small, parbox=false}}
+\tcbset{casestudystyle/.style={enhanced, colback=paper, colframe=accent!40, boxrule=0.6pt, arc=3pt, left=14pt, right=14pt, top=10pt, bottom=12pt,
+  borderline west={2.6pt}{0pt}{brand}, colbacktitle=accent!14, coltitle=navy, fonttitle=\sffamily, toptitle=6pt, bottomtitle=6pt, before skip=0pt, after skip=0pt, parbox=false}}
 % Case studies that fit on a page are placed whole; longer ones flow across pages.
 \newsavebox{\casestudybox}
 \NewEnviron{casestudy}[2]{%
@@ -178,30 +186,34 @@
 \begin{titlepage}
   \raggedright
   \begin{tikzpicture}[remember picture, overlay]
-    \fill[accent] (current page.north west) rectangle ([yshift=-0.55cm]current page.north east);
+    \shade[left color=cyan, right color=brand] (current page.north west) rectangle ([yshift=-1.1cm]current page.north east);
+    \shade[left color=brand, right color=cyan] (current page.south west) rectangle ([yshift=0.35cm]current page.south east);
   \end{tikzpicture}
-  \vspace*{2.8cm}
+  \vspace*{2.9cm}
   ((* if logo_path *))
-  \includegraphics[max height=1.6cm, max width=5cm, keepaspectratio]{((( logo_path )))}\par\vspace{1.2cm}
+  \includegraphics[max height=1.6cm, max width=5cm, keepaspectratio]{((( logo_path )))}\par\vspace{1.1cm}
   ((* endif *))
   {\sffamily\large\color{muted}((( exam.provider )))\par}
   \vspace{0.5cm}
-  {\sffamily\bfseries\fontsize{40}{44}\selectfont\color{accent}((( exam.code )))\par}
+  {\sffamily\bfseries\fontsize{44}{48}\selectfont\color{accent}((( exam.code )))\par}
   \vspace{0.4cm}
-  {\sffamily\bfseries\fontsize{24}{30}\selectfont ((( exam.title )))\par}
+  {\sffamily\bfseries\fontsize{24}{30}\selectfont\color{navy}((( exam.title )))\par}
   \vspace{0.8cm}
-  {\color{accent}\rule{2.5cm}{2pt}}\par
-  \vspace{1.2cm}
-  {\sffamily\large ((( question_count ))) question((* if question_count != 1 *))s((* endif *))\par}
-  \vspace{0.9cm}
+  {\color{brand}\rule{2.5cm}{2.5pt}}\par
+  \vspace{1cm}
+  \tikz[baseline=(b.base)]\node[fill=accent, text=white, rounded corners=4pt, inner xsep=10pt, inner ysep=4pt, font=\sffamily\bfseries\large] (b) {\strut ((( question_count ))) question((* if question_count != 1 *))s((* endif *))};\par
+  \vspace{1cm}
+  \begin{tcolorbox}[enhanced, colback=soft!60, colframe=accent!25, boxrule=0.6pt, arc=4pt, width=11.6cm, left=14pt, right=14pt, top=8pt, bottom=8pt, borderline west={2.6pt}{0pt}{accent}]
   \renewcommand{\arraystretch}{1.5}
-  \begin{tabular}{@{}>{\color{muted}\small}l>{\small}p{10cm}@{}}
+  \begin{tabular}{@{}>{\color{muted}\small}l>{\small}p{8.2cm}@{}}
   ((* for label, value in summary *))
     ((( label ))) & ((( value ))) \\
   ((* endfor *))
   \end{tabular}
+  \end{tcolorbox}
   \vfill
-  {\small\color{muted} Generated with CertPrepper on ((( generated ))).\par}
+  {\small\color{muted} Generated with \href{https://github.com/AlexHilberer/CredPrepper}{\textbf{CertPrepper}} on ((( generated ))).\par}
+  \vspace{0.6cm}
 \end{titlepage}
 
 ((* if has_toc *))
