@@ -3,13 +3,19 @@ import json
 
 from django.http import QueryDict
 
-from exams.catalog.lookups import load_provider
 from exams.questions.question_views import narrow_rows
+from exams.store import catalog, questions
 from exams.store import panels as panel_store
-from exams.store import questions
 
 # Bump when a template or the typesetting changes, so PDFs built with the old look show as outdated.
 DESIGN_VERSION = "2"
+
+
+def provider_name(slug):
+    """The provider's name from the catalog list the store keeps for a moment, not a table read per call."""
+    return next(
+        (provider.name for provider in catalog.list_providers(include_deleted=True) if provider.slug == slug), slug
+    )
 
 
 def query_of(options):
@@ -41,7 +47,7 @@ def fingerprint(exam, options, fresh=False):
     """
     scope = "all" if options.get("unverified") else "verified"
     if exam.digest and not any(options.get(name) for name in ("area", "context", "type", "owner")):
-        shown = [DESIGN_VERSION, exam.code, exam.title, load_provider(exam.provider).name, exam.areas]
+        shown = [DESIGN_VERSION, exam.code, exam.title, provider_name(exam.provider), exam.areas]
         shown += [exam.digest[scope], exam.digest["panels"]]
         return hashlib.sha1(json.dumps(shown, sort_keys=True, default=str).encode()).hexdigest()
     rows = narrow_rows(query_of(options), questions.scan(exam.slug, cached=not fresh), options.get("owner", ""))
@@ -54,7 +60,7 @@ def fingerprint(exam, options, fresh=False):
         DESIGN_VERSION,
         exam.code,
         exam.title,
-        load_provider(exam.provider).name,
+        provider_name(exam.provider),
         hashed_rows(exam.slug, rows),
         panels,
         areas,

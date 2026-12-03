@@ -7,6 +7,22 @@ export function examsToQueue(rows, mode, onlySlug = null) {
     .map(exam => exam.slug);
 }
 
+/** Keys of the PDFs a rebuild of `mode` queues for one exam row: all of them, or the outdated, missing and failed ones. */
+export function queuedKeys(exam, mode) {
+  return exam.variants
+    .filter(variant => mode === 'all' || ['outdated', 'missing', 'failed'].includes(variant.state))
+    .map(variant => variant.key);
+}
+
+/** The list with the PDFs just queued shown as building at once, before the next list arrives. */
+export function withBuilding(rows, keys) {
+  if (keys.size === 0) return rows;
+  return rows.map(exam => ({
+    ...exam,
+    variants: exam.variants.map(variant => (keys.has(variant.key) ? { ...variant, state: 'building' } : variant)),
+  }));
+}
+
 /** How far a rebuild is: `queued` PDFs were queued this session, `building` of them are still waiting or running. */
 export function rebuildProgress(queued, building) {
   const total = Math.max(queued, building);

@@ -1,7 +1,14 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { api } from '../../shared/lib/api.js';
 import { countStates } from '../../domain/exam/exportOptions.js';
-import { examsToQueue, initialRebuild, rebuildProgress, rebuildReducer } from './rebuildProgress.js';
+import {
+  examsToQueue,
+  initialRebuild,
+  queuedKeys,
+  rebuildProgress,
+  rebuildReducer,
+  withBuilding,
+} from './rebuildProgress.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useBuildPolling from '../../domain/exam/useBuildPolling.js';
 
@@ -12,14 +19,20 @@ export default function useRebuildQueue() {
   const exams = useFetch(api.adminExports, []);
   const [state, dispatch] = useReducer(rebuildReducer, initialRebuild);
   const [error, setError] = useState(null);
-  const rows = exams.data ?? [];
+  const [queuedNow, setQueuedNow] = useState(() => new Set());
+  const rows = useMemo(() => withBuilding(exams.data ?? [], queuedNow), [exams.data, queuedNow]);
   const variants = rows.flatMap(exam => exam.variants);
   const counts = countStates(variants);
 
   useEffect(() => {
-    if (exams.data) dispatch({ type: 'refetched', building: counts.building, failed: counts.failed });
+    if (!exams.data) return;
+    setQueuedNow(new Set());
+    dispatch({ type: 'refetched', building: counts.building, failed: counts.failed });
   }, [exams.data]);
-  useBuildPolling(variants, exams.reload, POLL_MS);
+  // A slow list must not be asked for again before it has answered.
+  useBuildPolling(variants, () => (exams.isLoading ? undefined : exams.reload()), POLL_MS);
+
+  const markBuilding = keys => setQueuedNow(current => new Set([...current, ...keys]));
 
   async function rebuild(mode, onlySlug = null) {
     const targets = examsToQueue(rows, mode, onlySlug);
@@ -31,6 +44,12 @@ export default function useRebuildQueue() {
       for (const [index, slug] of targets.entries()) {
         const result = await api.refreshExports({ mode, exam: slug });
         queued += result.queued;
+        markBuilding(
+          queuedKeys(
+            rows.find(exam => exam.slug === slug),
+            mode,
+          ),
+        );
         dispatch({ type: 'queue-step', done: index + 1, queued: result.queued });
       }
     } catch (queueError) {
@@ -44,6 +63,7 @@ export default function useRebuildQueue() {
     setError(null);
     try {
       await api.buildExport(slug, key);
+      markBuilding([key]);
       dispatch({ type: 'one-queued' });
     } catch (buildError) {
       setError(buildError.message);

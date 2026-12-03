@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { examsToQueue, finishedMessage, initialRebuild, rebuildProgress, rebuildReducer } from './rebuildProgress.js';
+import {
+  examsToQueue,
+  finishedMessage,
+  initialRebuild,
+  queuedKeys,
+  rebuildProgress,
+  rebuildReducer,
+  withBuilding,
+} from './rebuildProgress.js';
 
 const rows = [
   { slug: 'a', variants: [{ state: 'ready' }, { state: 'ready' }] },
@@ -85,5 +93,32 @@ describe('finishedMessage', () => {
     expect(finishedMessage({ failed: 0 })).toBe('Finished. Every PDF is up to date.');
     expect(finishedMessage({ failed: 1 })).toMatch('1 PDF is in a failed state');
     expect(finishedMessage({ failed: 3 })).toMatch('3 PDFs are');
+  });
+});
+
+describe('queuedKeys and withBuilding', () => {
+  const exam = {
+    slug: 'a',
+    variants: [
+      { key: 'k1', state: 'ready' },
+      { key: 'k2', state: 'outdated' },
+      { key: 'k3', state: 'failed' },
+    ],
+  };
+
+  it('names the PDFs a rebuild queues', () => {
+    expect(queuedKeys(exam, 'all')).toEqual(['k1', 'k2', 'k3']);
+    expect(queuedKeys(exam, 'outdated')).toEqual(['k2', 'k3']);
+  });
+
+  it('shows the queued ones as building and leaves the rest and the original alone', () => {
+    const shown = withBuilding([exam], new Set(['k2']));
+    expect(shown[0].variants.map(variant => variant.state)).toEqual(['ready', 'building', 'failed']);
+    expect(exam.variants[1].state).toBe('outdated');
+  });
+
+  it('returns the same rows when nothing was queued', () => {
+    const rows = [exam];
+    expect(withBuilding(rows, new Set())).toBe(rows);
   });
 });

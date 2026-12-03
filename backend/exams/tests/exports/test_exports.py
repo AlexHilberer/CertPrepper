@@ -264,6 +264,27 @@ class ExportApiTests(StorageTestCase):
         reworded.digest = {}
         self.assertNotEqual(fingerprints.fingerprint(reworded, options), scanned)
 
+    def test_listing_the_pdfs_of_many_exams_reads_the_providers_at_most_once(self):
+        for slug in ("many-1", "many-2", "many-3"):
+            self.add_exam(slug)
+            exam = catalog.get_exam(slug)
+            for variant in exports.variants_for(exam):
+                options = exports.normalize(variant["options"])
+                export_store.save_export(
+                    ExportRecord(
+                        exam=slug,
+                        key=exports.key_of(options),
+                        options=options,
+                        status="ready",
+                        source_version="x",
+                        generated_at=now_iso(),
+                    )
+                )
+        self.login(self.admin)
+        with patch.object(catalog, "get_provider", wraps=catalog.get_provider) as reads:
+            self.assertEqual(self.client.get("/api/admin/exports/").status_code, 200)
+        self.assertLessEqual(reads.call_count, 1)
+
     def post_state(self, key):
         return next(
             variant["state"]
