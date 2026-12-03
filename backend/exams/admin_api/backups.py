@@ -63,7 +63,7 @@ class BackupsView(APIView):
         except Exception:
             logger.exception("Could not read the backup container")
             body["error"] = "The backups could not be read."
-        return Response(body)
+        return Response(body, headers={"Cache-Control": "no-store"})
 
     def post(self, request):
         try:

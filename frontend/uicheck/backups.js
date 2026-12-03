@@ -27,12 +27,13 @@ run(async () => {
     let post = 0;
     let postStatus = 202;
     const deleted = [];
+    let keepOnServer = false;
     await page.route('**/api/admin/backups/**', route => {
       const req = route.request();
       const url = new URL(req.url());
       if (req.method() === 'DELETE') {
         deleted.push(url.pathname);
-        backups = backups.filter(item => !url.pathname.includes(item.stamp));
+        if (!keepOnServer) backups = backups.filter(item => !url.pathname.includes(item.stamp));
         return json(route, 204);
       }
       if (req.method() === 'POST') {
@@ -108,6 +109,7 @@ run(async () => {
       `${width}px: the delete dialog names the archive`,
       (await dialog.innerText()).includes('Delete backup 2026-11-17 13:18?'),
     );
+    keepOnServer = true;
     await dialog.getByRole('button', { name: 'Delete' }).click();
     await dialog.waitFor({ state: 'detached' });
     await page.waitForFunction(() => document.querySelectorAll('.data-table tbody tr').length === 2);
@@ -115,6 +117,7 @@ run(async () => {
       `${width}px: DELETE sent and the row is gone`,
       deleted.length === 1 && deleted[0].includes('20261117T131800Z'),
     );
+    check(`${width}px: the row stays gone although the list still returns it`, (await rows.count()) === 2);
     check(`${width}px: still nothing overflows`, await fits(page));
     await browser.close();
   }

@@ -113,7 +113,9 @@ class BackupApiTests(StorageTestCase):
         backup_container().upload_blob("notes.txt", b"x", overwrite=True)
         backup_container().upload_blob("certprepper-29990101T000000Z.zip.tmp", b"x", overwrite=True)
         self.login(self.admin)
-        body = self.client.get(URL).json()
+        response = self.client.get(URL)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        body = response.json()
         self.assertEqual([item["stamp"] for item in body["backups"]], [second, first])
         newest = body["backups"][0]
         self.assertEqual(newest["created_at"], "2999-01-01T00:00:00+00:00")

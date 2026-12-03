@@ -82,7 +82,8 @@ export default function Backups() {
   const list = useFetch(api.adminBackups, []);
   const [isConfirmingStart, setIsConfirmingStart] = useState(false);
   const [deleting, setDeleting] = useState(null);
-  const data = list.data;
+  const [deleted, setDeleted] = useState([]);
+  const data = list.data && { ...list.data, backups: list.data.backups.filter(item => !deleted.includes(item.stamp)) };
   const status = requestStatus(data?.request);
   const isActive = Boolean(status?.isActive);
   usePollWhile(isActive, async () => list.reload(), POLL_MS);
@@ -150,6 +151,7 @@ export default function Backups() {
             } catch (error) {
               if (error.status !== 404) throw error;
             }
+            setDeleted(previous => [...previous, deleting.stamp]);
             list.reload();
           }}
           onClose={() => setDeleting(null)}
