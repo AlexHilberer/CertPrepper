@@ -16,7 +16,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 |------|--------------|
 | `package.json` | Scripts, dependencies and dev dependencies. |
 | `vite.config.js` | Vite config: the React plugin, file polling for Docker bind mounts, and the dev proxy to the backend. |
-| `index.html` | The single HTML page: sets the colour theme before first paint, pings `/api/health/` to wake a sleeping API, loads the Google fonts and mounts `src/main.jsx` into `#root`. |
+| `index.html` | The single HTML page: sets the colour theme before first paint, pings `/api/health/` to wake a sleeping API, mounts `src/main.jsx` into `#root`. |
 | `Dockerfile` | Dev image (node 20): `npm ci`, copy the sources and run the dev server on 0.0.0.0:5173. |
 | `.prettierrc.json` | Prettier settings: 120 columns, single quotes, semicolons, trailing commas, no parentheses around a single arrow argument. |
 | `public/` | Files copied as they are into the build: `favicon.svg`, `staticwebapp.config.json` and `certprepper-questions-example.zip` (the sample bank linked from the import page). |
@@ -24,7 +24,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 ## How it works
 
 - Scripts: `npm run dev` starts Vite, `npm run build` writes the production bundle to `dist/`, `npm test` runs Vitest once.
-- Runtime dependencies: `react`, `react-dom`, `react-router-dom` (routing), `marked` and `dompurify` (safe Markdown), `@microsoft/applicationinsights-web` (page views and errors, loaded only when a connection string was built in).
+- Runtime dependencies: `react`, `react-dom`, `react-router-dom` (routing), `marked` and `dompurify` (safe Markdown), `@microsoft/applicationinsights-web` (page views and errors, loaded only when a connection string was built in). The fonts are the `@fontsource` packages of Inter, IBM Plex Sans and IBM Plex Mono (OFL), bundled into the build.
 - Dev dependencies: `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom` (the DOM for `RichText.test.jsx` only, selected with `// @vitest-environment jsdom`; other tests run in node) and `@azure/static-web-apps-cli` (uploads `dist/` on deploy).
 - Dev proxy: `vite.config.js` sends `/api`, `/media`, `/uploads` and `/exports` to `BACKEND_URL` (default `http://localhost:8000`). A new backend URL prefix needs an entry there, otherwise the browser gets `index.html` back instead of JSON.
 - File watching: Vite polls every 300 ms because change events of files replaced by rename do not reach a Docker bind mount.
@@ -33,7 +33,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
   - the single-page fallback, which rewrites to `/index.html` except for `/api/*`, `/.auth/*`, `/assets/*` and static files;
   - the custom Entra sign-in provider (`__ENTRA_TENANT_ID__` is replaced in `dist/` at deploy time);
   - `globalHeaders`: nosniff, frame deny, referrer policy, camera and geolocation off, microphone for this site only, and a `Content-Security-Policy-Report-Only` header.
-- The content security policy is report-only: browsers log violations to the console and block nothing. It allows only this site, Google Fonts and Application Insights, and `script-src` carries the SHA-256 of the inline theme script, so editing that script means recomputing the hash. Renaming the header to `Content-Security-Policy` enforces it.
+- The content security policy is report-only: browsers log violations to the console and block nothing. It allows only this site and Application Insights (the fonts come from this site, so no font provider is contacted), and `script-src` carries the SHA-256 of the inline theme script, so editing that script means recomputing the hash. Renaming the header to `Content-Security-Policy` enforces it.
 - Production build: `deployment/azure/deploy.sh frontend` runs `npm run build` with `VITE_APPINSIGHTS_CONNECTION_STRING` taken from the Terraform output (unset locally, so analytics stay off), fills in the tenant id and uploads `dist/` with the Static Web Apps CLI.
 - Dependency changes: regenerate the lockfile with `npm install --package-lock-only` in a node:20 container, rebuild the image and recreate the container with `docker compose up -d --force-recreate -V frontend`, because the anonymous `node_modules` volume keeps the old modules otherwise.
 - Formatting: sources are formatted with Prettier 3.3.3 (`docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v "$PWD/frontend":/app -w /app node:20 npx --yes prettier@3.3.3 --write "src/**/*.{js,jsx}" "uicheck/*.js"`). CSS is left as written.
