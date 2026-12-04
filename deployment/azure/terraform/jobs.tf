@@ -20,11 +20,6 @@ locals {
     STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
     AZURE_CLIENT_ID      = azurerm_user_assigned_identity.jobs.client_id
   }
-  foundry_env = [
-    { name = "FOUNDRY_AUTH", value = "entra" },
-    { name = "FOUNDRY_ENDPOINT", value = azurerm_cognitive_account.foundry.endpoint },
-    { name = "FOUNDRY_EMBEDDINGS_DEPLOYMENT", value = azurerm_cognitive_deployment.embeddings.name },
-  ]
 }
 
 # Builds one requested PDF per execution. The queue scale rule authenticates with the jobs' identity (azurerm cannot express that), so this job is defined through azapi.
@@ -168,6 +163,15 @@ resource "azurerm_container_app_job" "importer" {
     key_vault_secret_id = azurerm_key_vault_secret.secrets["django-secret-key"].versionless_id
   }
 
+  dynamic "secret" {
+    for_each = local.model_secrets
+    content {
+      name                = secret.value
+      identity            = azurerm_user_assigned_identity.jobs.id
+      key_vault_secret_id = azurerm_key_vault_secret.secrets[secret.value].versionless_id
+    }
+  }
+
   manual_trigger_config {
     parallelism              = 1
     replica_completion_count = 1
@@ -181,7 +185,7 @@ resource "azurerm_container_app_job" "importer" {
       memory = "2Gi"
 
       dynamic "env" {
-        for_each = concat(local.manage_env, local.foundry_env, local.backup_env)
+        for_each = concat(local.manage_env, local.model_env, local.backup_env)
         content {
           name        = env.value.name
           value       = try(env.value.value, null)

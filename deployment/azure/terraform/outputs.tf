@@ -43,12 +43,16 @@ output "key_vault_name" {
   value = azurerm_key_vault.main.name
 }
 
+output "model_provider" {
+  value = var.model_provider
+}
+
 output "foundry_endpoint" {
-  value = azurerm_cognitive_account.foundry.endpoint
+  value = local.use_foundry ? local.foundry_names.endpoint : ""
 }
 
 output "foundry_deployments" {
-  value = { embeddings = azurerm_cognitive_deployment.embeddings.name, pdf = azurerm_cognitive_deployment.pdf.name, assistant = azurerm_cognitive_deployment.assistant.name }
+  value = local.use_foundry ? { embeddings = local.foundry_names.embeddings, pdf = local.foundry_names.pdf, assistant = local.foundry_names.assistant } : {}
 }
 
 output "appinsights_connection_string" {
@@ -72,11 +76,11 @@ output "mcp_url" {
 }
 
 output "foundry_account_name" {
-  value = azurerm_cognitive_account.foundry.name
+  value = local.use_foundry ? azurerm_cognitive_account.foundry[0].name : ""
 }
 
 output "foundry_project_name" {
-  value = azurerm_cognitive_account_project.main.name
+  value = local.use_foundry ? azurerm_cognitive_account_project.main[0].name : ""
 }
 
 # Environment of the import hosted agent (JSON), read by `deploy.sh agents`.
@@ -86,10 +90,10 @@ output "agent_environment" {
     DJANGO_SECRET_KEY           = "unused-the-agent-signs-nothing"
     STORAGE_ACCOUNT_NAME        = azurerm_storage_account.main.name
     MODEL_AUTH                  = "entra"
-    MODEL_ENDPOINT              = azurerm_cognitive_account.foundry.endpoint
-    MODEL_EMBEDDINGS_DEPLOYMENT = azurerm_cognitive_deployment.embeddings.name
-    MODEL_PDF_DEPLOYMENT        = azurerm_cognitive_deployment.pdf.name
-    MODEL_ASSISTANT_DEPLOYMENT  = azurerm_cognitive_deployment.assistant.name
+    MODEL_ENDPOINT              = local.use_foundry ? local.foundry_names.endpoint : ""
+    MODEL_EMBEDDINGS_DEPLOYMENT = local.use_foundry ? local.foundry_names.embeddings : ""
+    MODEL_PDF_DEPLOYMENT        = local.use_foundry ? local.foundry_names.pdf : ""
+    MODEL_ASSISTANT_DEPLOYMENT  = local.use_foundry ? local.foundry_names.assistant : ""
     PYTHONNOUSERSITE            = "1"
   })
 }

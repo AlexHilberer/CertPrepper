@@ -11,7 +11,7 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 ## Files
 
 | File | What it does |
-|------|--------------|
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `endpoint.py` | Where a model request goes: the Foundry URLs (deployment in the path, api-version) or, with `MODEL_PROVIDER=openai`, `<base>/chat/completions` and `<base>/embeddings` with the model in the body, a `system` role and no reasoning effort. |
 | `auth.py` | Headers of the model calls: with `MODEL_PROVIDER=openai` a bearer key; otherwise the API key, or with `FOUNDRY_AUTH=entra` a bearer token of the running identity (managed identity or agent identity) for the Cognitive Services scope. |
 | `budget.py` | The monthly cost control of the model resource: `is_budget_block` recognises its 429 (header `x-ms-budget-cause: budget_exceeded` or the text "Budget exceeded for cost control"), `BudgetExhausted` carries the message with the next reset date, `last_reset` and `next_reset` compute the reset from `[budget] reset_day`. |
@@ -34,13 +34,14 @@ Third layer of `backend/exams/`, next to `accounts`. It may import `core` and `s
 - **Models and deployments.** Calls name a deployment through Django settings, which read environment variables:
 
   | Deployment | Setting (default) | Used for |
-  |------------|-------------------|----------|
+  | ------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | Terra, the "pdf" deployment | `FOUNDRY_PDF_DEPLOYMENT` (`pdf`) | PDF window extraction, the converter that turns extracted questions into editor shapes, picture to Markdown, and the area sorting of an import; it is also what `llm.chat` uses when no deployment is passed |
   | Luna, the "assistant" deployment | `FOUNDRY_ASSISTANT_DEPLOYMENT` (`assistant`) | the PDF answer lookup, the question assistant, the voice page |
   | Embeddings, `text-embedding-3-small` | `FOUNDRY_EMBEDDINGS_DEPLOYMENT` (empty) | the two vectors per question |
 
   `MODEL_PROVIDER` is `foundry` (default) or `openai`; with `openai`, `MODEL_ENDPOINT` is the base URL of any OpenAI-compatible server (OpenAI, OpenRouter, Ollama, an Azure `/openai/v1` endpoint), `MODEL_API_KEY` the bearer key (optional for a local server) and `MODEL_NAME` the chat model for every use (the two deployment variables override it).
-  `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account (`FOUNDRY_AUTH=entra` signs with the running identity instead; a `MODEL_<name>` variable overrides its `FOUNDRY_<name>` twin). An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
+  `FOUNDRY_ENDPOINT` and `FOUNDRY_API_KEY` give the account (`FOUNDRY_AUTH=entra` signs with the running identity instead; a `MODEL_<name>` variable overrides its `FOUNDRY_<name>` twin). On Azure, `MODEL_PROVIDER=external` in `deployment/azure/.env` sets these variables for the API and the jobs from an external provider instead of the Foundry resource. An empty endpoint switches the features off. `FOUNDRY_ENDPOINT=fake` is for local runs and tests: embeddings become a hashed bag of words, and chat calls go to `llm.FAKE_HANDLER`, a function a test sets (without one the call raises `LlmError`).
+
 ```mermaid
 flowchart TB
     callers["Importer, assistants, voice, similar-questions panel"] --> chat["llm.chat"]

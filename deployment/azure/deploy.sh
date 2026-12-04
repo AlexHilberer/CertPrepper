@@ -11,6 +11,14 @@ export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id 
 export TF_VAR_entra_client_id="$ENTRA_BACKEND_CLIENT_ID"
 export TF_VAR_entra_client_secret="$ENTRA_BACKEND_CLIENT_SECRET"
 export TF_VAR_entra_tenant_id="$ENTRA_TENANT_ID"
+# MODEL_PROVIDER is foundry (default: the Foundry resource of this deployment) or external (any OpenAI-compatible provider, set by the MODEL_* values below).
+export TF_VAR_model_provider="${MODEL_PROVIDER:-foundry}"
+if [ "$TF_VAR_model_provider" = external ]; then
+  for name in MODEL_ENDPOINT MODEL_NAME MODEL_EMBEDDINGS_DEPLOYMENT MODEL_API_KEY; do
+    test -n "${!name:-}" || { echo "$name is not set in deployment/azure/.env (needed for MODEL_PROVIDER=external)" >&2; exit 2; }
+  done
+  export TF_VAR_model_endpoint="$MODEL_ENDPOINT" TF_VAR_model_name="$MODEL_NAME" TF_VAR_model_embeddings_name="$MODEL_EMBEDDINGS_DEPLOYMENT" TF_VAR_model_api_key="$MODEL_API_KEY"
+fi
 terraform="terraform -chdir=deployment/azure/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"
 tag="${IMAGE_TAG:-$(date +%Y%m%d%H%M%S)}"
@@ -33,10 +41,14 @@ up() {
   # The snapshot has just built the importer image from the same code.
   local importer_step=build_importer
   [ -z "${IMPORTER_BUILT:-}" ] || importer_step=true
+  local verify_step=true
+  # Without Foundry the verifier runs on a queue-triggered job from the agent image.
+  [ "$TF_VAR_model_provider" != external ] || verify_step='acr_build certprepper-verify-agent:verify agent.Dockerfile backend deployment/azure/agents -- --build-arg AGENT=verify_agent'
   in_parallel \
     'acr_build "certprepper-exporter:$tag" exporter.Dockerfile backend exporter' \
     'acr_build "certprepper-mcp:$tag" mcp.Dockerfile backend' \
-    "$importer_step"
+    "$importer_step" \
+    "$verify_step"
   TF_VAR_image_tag="$tag" $terraform apply $approve
   drop_stray_webjobs_setting
   prune_images "$registry"
@@ -152,6 +164,7 @@ print(json.dumps({"definition": {"kind": "hosted", "container_configuration": {"
 }
 
 agents() {
+  [ "$TF_VAR_model_provider" != external ] || { echo "MODEL_PROVIDER=external has no hosted agents: import and verify run on queue-triggered jobs (deploy.sh up)" >&2; return 2; }
   case "${1:-all}" in
     all) deploy_agent import; deploy_agent verify ;;
     *) deploy_agent "$1" ;;

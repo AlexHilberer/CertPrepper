@@ -16,11 +16,13 @@ resource "random_password" "export_service_token" {
 }
 
 locals {
-  secrets = {
+  secrets = merge({
     "django-secret-key"    = random_password.django_secret_key.result
     "export-service-token" = random_password.export_service_token.result
     "entra-client-secret"  = var.entra_client_secret
-  }
+    }, local.use_foundry ? {} : {
+    "model-api-key" = var.model_api_key
+  })
 }
 
 resource "azurerm_key_vault_secret" "secrets" {

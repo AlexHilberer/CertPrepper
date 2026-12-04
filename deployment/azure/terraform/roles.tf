@@ -1,13 +1,9 @@
 locals {
   # Every role that does not depend on the Function or the MCP app (those would make a cycle, see api.tf and mcp.tf); the hosted agents are created by `deploy.sh agents`.
-  role_grants = {
+  role_grants = merge({
     jobs_pull        = { role = "AcrPull", scope = azurerm_container_registry.main.id, principal = azurerm_user_assigned_identity.jobs.principal_id }
-    project_pull     = { role = "AcrPull", scope = azurerm_container_registry.main.id, principal = azurerm_cognitive_account_project.main.identity[0].principal_id }
     deployer_secrets = { role = "Key Vault Secrets Officer", scope = azurerm_key_vault.main.id, principal = data.azurerm_client_config.current.object_id }
     jobs_secrets     = { role = "Key Vault Secrets User", scope = azurerm_key_vault.main.id, principal = azurerm_user_assigned_identity.jobs.principal_id }
-
-    api_invokes_agent = { role = "Foundry Agent Consumer", scope = azurerm_cognitive_account_project.main.id, principal = azurerm_user_assigned_identity.api.principal_id }
-    deployer_agents   = { role = "Foundry Project Manager", scope = azurerm_cognitive_account_project.main.id, principal = data.azurerm_client_config.current.object_id }
 
     # `manage.py upload_packages` runs on the deployer's machine and queues the work, so it needs the storage data roles.
     deployer_blobs  = { role = "Storage Blob Data Contributor", scope = azurerm_storage_account.main.id, principal = data.azurerm_client_config.current.object_id }
@@ -20,12 +16,15 @@ locals {
     # Foundry roles alone cannot read traces.
     deployer_monitoring = { role = "Monitoring Reader", scope = azurerm_application_insights.api.id, principal = data.azurerm_client_config.current.object_id }
     deployer_logs       = { role = "Log Analytics Reader", scope = azurerm_application_insights.api.id, principal = data.azurerm_client_config.current.object_id }
-
-    # Callers reach the models with their identity (the Foundry account has local keys switched off); the deployer's own scripts too.
-    model_api      = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry.id, principal = azurerm_user_assigned_identity.api.principal_id }
-    model_jobs     = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry.id, principal = azurerm_user_assigned_identity.jobs.principal_id }
-    model_deployer = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry.id, principal = data.azurerm_client_config.current.object_id }
-  }
+    # Only with Foundry: callers reach the models with their identity (the account has local keys switched off), the deployer's own scripts too.
+    }, !local.use_foundry ? {} : {
+    project_pull      = { role = "AcrPull", scope = azurerm_container_registry.main.id, principal = azurerm_cognitive_account_project.main[0].identity[0].principal_id }
+    api_invokes_agent = { role = "Foundry Agent Consumer", scope = azurerm_cognitive_account_project.main[0].id, principal = azurerm_user_assigned_identity.api.principal_id }
+    deployer_agents   = { role = "Foundry Project Manager", scope = azurerm_cognitive_account_project.main[0].id, principal = data.azurerm_client_config.current.object_id }
+    model_api         = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry[0].id, principal = azurerm_user_assigned_identity.api.principal_id }
+    model_jobs        = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry[0].id, principal = azurerm_user_assigned_identity.jobs.principal_id }
+    model_deployer    = { role = "Cognitive Services OpenAI User", scope = azurerm_cognitive_account.foundry[0].id, principal = data.azurerm_client_config.current.object_id }
+  })
 }
 
 resource "azurerm_role_assignment" "grants" {

@@ -73,7 +73,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     application_insights_connection_string = azurerm_application_insights.api.connection_string
   }
 
-  app_settings = merge({
+  app_settings = merge(local.model_settings, {
     DEBUG                                          = "0"
     ALLOWED_HOSTS                                  = "${azurerm_static_web_app.main.default_host_name},${local.function_name}.azurewebsites.net"
     AUTH_MODE                                      = "azure"
@@ -87,17 +87,12 @@ resource "azurerm_function_app_flex_consumption" "api" {
     AzureWebJobsStorage__clientId                  = azurerm_user_assigned_identity.api.client_id
     DJANGO_SECRET_KEY                              = local.vault_reference["django-secret-key"]
     EXPORT_SERVICE_TOKEN                           = local.vault_reference["export-service-token"]
-    FOUNDRY_ENDPOINT                               = azurerm_cognitive_account.foundry.endpoint
-    FOUNDRY_AUTH                                   = "entra"
-    FOUNDRY_EMBEDDINGS_DEPLOYMENT                  = azurerm_cognitive_deployment.embeddings.name
-    FOUNDRY_PDF_DEPLOYMENT                         = azurerm_cognitive_deployment.pdf.name
-    FOUNDRY_ASSISTANT_DEPLOYMENT                   = azurerm_cognitive_deployment.assistant.name
     VERIFY_AGENT_URL                               = var.verify_agent_url
-    "AzureWebJobs.dispatch_verify.Disabled"        = var.verify_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_verify.Disabled"        = !local.use_foundry || var.verify_agent_url == "" ? "true" : "false"
     IMPORT_AGENT_URL                               = var.import_agent_url
-    "AzureWebJobs.dispatch_import_jobs.Disabled"   = var.import_agent_url == "" ? "true" : "false"
-    "AzureWebJobs.dispatch_import_commit.Disabled" = var.import_agent_url == "" ? "true" : "false"
-    "AzureWebJobs.dispatch_import_embed.Disabled"  = var.import_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_import_jobs.Disabled"   = !local.use_foundry || var.import_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_import_commit.Disabled" = !local.use_foundry || var.import_agent_url == "" ? "true" : "false"
+    "AzureWebJobs.dispatch_import_embed.Disabled"  = !local.use_foundry || var.import_agent_url == "" ? "true" : "false"
     BACKUP_SCHEDULE_TEXT                           = local.backup_schedule_text
   }, local.backup_account == "" ? {} : { BACKUP_STORAGE_ACCOUNT_NAME = local.backup_account })
 

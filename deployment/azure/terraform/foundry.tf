@@ -1,5 +1,6 @@
 # Azure AI Foundry: one resource with a default project and two pay-per-token deployments (nothing is billed while they sit unused).
 resource "azurerm_cognitive_account" "foundry" {
+  count                         = local.use_foundry ? 1 : 0
   name                          = "ais-certprepper-${local.suffix}"
   resource_group_name           = azurerm_resource_group.main.name
   location                      = azurerm_resource_group.main.location
@@ -17,8 +18,9 @@ resource "azurerm_cognitive_account" "foundry" {
 }
 
 resource "azurerm_cognitive_account_project" "main" {
+  count                = local.use_foundry ? 1 : 0
   name                 = "certprepper"
-  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  cognitive_account_id = azurerm_cognitive_account.foundry[0].id
   location             = azurerm_resource_group.main.location
   display_name         = "CertPrepper"
   description          = "Embeddings and question answering for CertPrepper"
@@ -30,8 +32,9 @@ resource "azurerm_cognitive_account_project" "main" {
 }
 
 resource "azurerm_cognitive_deployment" "embeddings" {
+  count                = local.use_foundry ? 1 : 0
   name                 = "embeddings"
-  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  cognitive_account_id = azurerm_cognitive_account.foundry[0].id
 
   model {
     format  = "OpenAI"
@@ -49,8 +52,9 @@ resource "azurerm_cognitive_deployment" "embeddings" {
 }
 
 resource "azurerm_cognitive_deployment" "pdf" {
+  count                = local.use_foundry ? 1 : 0
   name                 = "pdf"
-  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  cognitive_account_id = azurerm_cognitive_account.foundry[0].id
 
   model {
     format  = "OpenAI"
@@ -67,8 +71,9 @@ resource "azurerm_cognitive_deployment" "pdf" {
 }
 
 resource "azurerm_cognitive_deployment" "assistant" {
+  count                = local.use_foundry ? 1 : 0
   name                 = "assistant"
-  cognitive_account_id = azurerm_cognitive_account.foundry.id
+  cognitive_account_id = azurerm_cognitive_account.foundry[0].id
 
   model {
     format  = "OpenAI"
@@ -82,4 +87,29 @@ resource "azurerm_cognitive_deployment" "assistant" {
   }
 
   depends_on = [azurerm_cognitive_deployment.pdf]
+}
+
+moved {
+  from = azurerm_cognitive_account.foundry
+  to   = azurerm_cognitive_account.foundry[0]
+}
+
+moved {
+  from = azurerm_cognitive_account_project.main
+  to   = azurerm_cognitive_account_project.main[0]
+}
+
+moved {
+  from = azurerm_cognitive_deployment.embeddings
+  to   = azurerm_cognitive_deployment.embeddings[0]
+}
+
+moved {
+  from = azurerm_cognitive_deployment.pdf
+  to   = azurerm_cognitive_deployment.pdf[0]
+}
+
+moved {
+  from = azurerm_cognitive_deployment.assistant
+  to   = azurerm_cognitive_deployment.assistant[0]
 }

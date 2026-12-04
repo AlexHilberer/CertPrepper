@@ -51,7 +51,7 @@ flowchart TB
 ## Files
 
 | File | What it does |
-|------|--------------|
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main.tf` | Resource group, random suffix for names, Django secret key, shared locals and tags. |
 | `versions.tf` | Terraform version, providers (azurerm, azapi, random) and azurerm provider settings. |
 | `variables.tf` | Input variables with defaults and descriptions. |
@@ -68,7 +68,9 @@ flowchart TB
 | `backup.tf` | The backup-request job and the backup access of the jobs and API identities. |
 | `scheduled_jobs.tf` | The weekly manage jobs (`for_each` over `local.scheduled_manage_jobs`): backup and budget resume, `job-certprepper-resume-<suffix>` running `resume_budget_jobs` (storage access only). |
 | `backup_account.tf` | Optional separate backup account with its container, lifecycle rule and deployer read role. |
-| `foundry.tf` | AI Foundry account, project and three model deployments. |
+| `foundry.tf`        | AI Foundry account, project and three model deployments (all with `count` 0 when `model_provider = external`).                                                                                                         |
+| `models.tf`         | `local.use_foundry`, the model settings of the API and the model environment of the jobs for either provider, and a check that an external provider is fully configured.                                               |
+| `model_jobs.tf`     | With `model_provider = external`: the queue-triggered jobs that replace the hosted agents, one for the import queues (`process_imports --once`) and one for `verify-requests` (agent image, `main.py --queue --once`). |
 | `monitoring.tf` | Log Analytics workspace and Application Insights. |
 
 ## How it works
@@ -101,7 +103,7 @@ Rule `age-backups` applies to blobs with prefix `backups/certprepper-`, counted 
 ## Interfaces
 
 | Variable | Meaning |
-|----------|---------|
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `location`, `resource_group_name` | Region (`westeurope`) and group name. |
 | `entra_client_id`, `entra_client_secret`, `entra_tenant_id` | App registration values; set by `deploy.sh` from `.env`. |
 | `entra_admin_emails`, `entra_admin_oids` | Who becomes admin on sign-in; object ids replace the weaker email match. |
@@ -115,7 +117,7 @@ Rule `age-backups` applies to blobs with prefix `backups/certprepper-`, counted 
 | `backup_cool_after_days`, `backup_archive_after_days`, `backup_delete_after_days` | Lifecycle steps. |
 | `extra_tags` | Tags added by subscription policy. |
 
-Outputs read by `deploy.sh`: `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `foundry_endpoint`, `foundry_deployments`, `foundry_account_name`, `foundry_project_name`, `agent_environment`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
+Outputs read by `deploy.sh`: `resource_group_name`, `site_url`, `static_web_app_name`, `static_web_deployment_token`, `function_app_name`, `worker_job_name`, `weekly_job_name`, `importer_job_name`, `registry_name`, `storage_account_name`, `key_vault_name`, `model_provider`, `foundry_endpoint`, `foundry_deployments` (empty with an external provider), `foundry_account_name`, `foundry_project_name`, `agent_environment`, `appinsights_connection_string`, `backup_job_name`, `backup_location`, `mcp_url`.
 
 ## Tests
 

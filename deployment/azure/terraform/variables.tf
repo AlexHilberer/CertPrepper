@@ -110,6 +110,42 @@ variable "entra_tenant_id" {
   default     = ""
 }
 
+variable "model_provider" {
+  description = "Where the models come from: foundry (the Azure AI Foundry resource of this deployment) or external (any OpenAI-compatible provider; no Foundry resources are created)"
+  type        = string
+  default     = "foundry"
+
+  validation {
+    condition     = contains(["foundry", "external"], var.model_provider)
+    error_message = "model_provider must be foundry or external."
+  }
+}
+
+variable "model_endpoint" {
+  description = "Base URL of the external provider, for example https://api.openai.com/v1"
+  type        = string
+  default     = ""
+}
+
+variable "model_name" {
+  description = "Chat model of the external provider (used for every purpose)"
+  type        = string
+  default     = ""
+}
+
+variable "model_embeddings_name" {
+  description = "Embeddings model of the external provider"
+  type        = string
+  default     = ""
+}
+
+variable "model_api_key" {
+  description = "API key of the external provider; stored in Key Vault"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "import_agent_url" {
   description = "Responses endpoint of the import hosted agent (printed by deploy.sh agents); empty switches the import dispatchers off"
   type        = string
