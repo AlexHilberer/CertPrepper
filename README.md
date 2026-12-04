@@ -44,7 +44,7 @@ flowchart TB
 | Frontend | React 18, Vite, plain JavaScript and CSS, Vitest, Playwright checks |
 | API | Python 3.12, Django 5 and Django REST Framework, JSON only |
 | Data | Azure Table Storage (no relational database), Blob Storage, Storage Queues |
-| Models | Azure AI Foundry: two chat deployments and embeddings; hosted agents built with the Microsoft Agent Framework |
+| Models | Azure AI Foundry (two chat deployments and embeddings, hosted agents built with the Microsoft Agent Framework) or, with `MODEL_PROVIDER=external` on Azure, any OpenAI-compatible provider |
 | Jobs | Container Apps jobs triggered by queue messages, a LaTeX PDF worker (pandoc, LuaLaTeX) |
 | Infrastructure | Terraform, Static Web Apps, Flex Consumption Functions, managed identities, Key Vault |
 
@@ -153,7 +153,7 @@ Loading a package is an admin action: existing exams are skipped unless `--repla
 
 ## Deployment to Azure
 
-`deployment/azure/deploy.sh` builds and ships everything; Terraform in `deployment/azure/terraform` describes one resource group: a Static Web App in front of a Flex Consumption Function running Django, a storage account only Entra identities can use, Container Apps jobs and apps, a container registry, Key Vault, Application Insights, an AI Foundry account with its model deployments, and the role assignments for every identity.
+`deployment/azure/deploy.sh` builds and ships everything; Terraform in `deployment/azure/terraform` describes one resource group: a Static Web App in front of a Flex Consumption Function running Django, a storage account only Entra identities can use, Container Apps jobs and apps, a container registry, Key Vault, Application Insights, an AI Foundry account with its model deployments (or, with `MODEL_PROVIDER=external` in `deployment/azure/.env`, an external OpenAI-compatible provider and queue-triggered jobs instead of Foundry), and the role assignments for every identity.
 
 ```bash
 az login

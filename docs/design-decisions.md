@@ -122,6 +122,16 @@ Details: [study](../backend/exams/study/README.md), [study](../frontend/src/doma
 
 Details: [import agent](../deployment/azure/agents/import_agent/README.md), [verify agent](../deployment/azure/agents/verify_agent/README.md).
 
+### Foundry is optional on Azure
+
+| | |
+|---|---|
+| Decision | `MODEL_PROVIDER` in `deployment/azure/.env` is `foundry` (default) or `external`. With `external` Terraform creates no Foundry resources, the API and jobs get an OpenAI-compatible endpoint, model names and a key from Key Vault, and import and verify run on queue-triggered Container Apps jobs instead of hosted agents (the verifier through `serve_queue`, the import through `process_imports --once`). |
+| Why | Deploying to Azure should not force Microsoft models: the application already speaks to any OpenAI-compatible server locally, and hosted agents are the only part that needs Foundry. |
+| Trade-off | An external model must support strict JSON schemas, tool calls and images; embeddings of another model are not comparable, so `deploy.sh embed` must run after a switch; no agent tracing in the Foundry portal. |
+
+Details: [Azure deployment](../deployment/azure/README.md), [Terraform](../deployment/azure/terraform/README.md).
+
 ### Deterministic jobs are Container Apps jobs scaled by the queue
 
 | | |
