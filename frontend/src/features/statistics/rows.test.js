@@ -34,11 +34,20 @@ describe('rows', () => {
     expect(sortWeakestFirst(rows).map(row => row.number)).toEqual([2, 3, 4, 1]);
   });
 
-  it('filters by memory, mark and tag text', () => {
-    expect(filterRows(rows, 'poor', '').map(row => row.number)).toEqual([2, 3]);
-    expect(filterRows(rows, 'good', '').map(row => row.number)).toEqual([1]);
-    expect(filterRows(rows, 'marked', '').map(row => row.number)).toEqual([3]);
-    expect(filterRows(rows, 'all', ' VP ').map(row => row.number)).toEqual([2]);
+  it('filters by stage, mark and tags', () => {
+    expect(filterRows(rows, 'poor', []).map(row => row.number)).toEqual([2, 3]);
+    expect(filterRows(rows, 'medium', []).map(row => row.number)).toEqual([]);
+    expect(filterRows(rows, 'good', []).map(row => row.number)).toEqual([1]);
+    expect(filterRows(rows, 'marked', []).map(row => row.number)).toEqual([3]);
+    expect(filterRows(rows, null, []).map(row => row.number)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('keeps rows with any of the tags, together with the stage', () => {
+    expect(filterRows(rows, null, ['vpn']).map(row => row.number)).toEqual([2]);
+    expect(filterRows(rows, null, ['vpn', 'net']).map(row => row.number)).toEqual([2, 4]);
+    expect(filterRows(rows, 'poor', ['net']).map(row => row.number)).toEqual([2]);
+    expect(filterRows(rows, 'marked', ['net'])).toEqual([]);
+    expect(filterRows(rows, null, ['NET'])).toEqual([]);
   });
 
   it('pages', () => {

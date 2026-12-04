@@ -3,21 +3,36 @@ import { Link } from 'react-router-dom';
 import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
-import { MEMORY_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst, viewUrl } from './rows.js';
+import {
+  DEFAULT_STAGE,
+  MEMORY_FILTERS,
+  buildRows,
+  filterRows,
+  pageCount,
+  pageOf,
+  sortWeakestFirst,
+  viewUrl,
+} from './rows.js';
 import { MEMORY_GROUPS } from '../../domain/study/leitner.js';
+import { tagCounts } from './tagList.js';
 
 const labelOfGroup = value => MEMORY_GROUPS.find(group => group.value === value).label;
 
 export default function QuestionTable({ questions, study, examUrl, onDelete }) {
-  const [memory, setMemory] = useState('all');
-  const [tagText, setTagText] = useState('');
+  const [stage, setStage] = useState(DEFAULT_STAGE);
+  const [tags, setTags] = useState([]);
   const [page, setPage] = useState(1);
   const all = useMemo(() => sortWeakestFirst(buildRows(questions, study)), [questions, study]);
-  const rows = useMemo(() => filterRows(all, memory, tagText), [all, memory, tagText]);
+  const known = tags.filter(name => Object.hasOwn(study.tags, name));
+  const rows = useMemo(() => filterRows(all, stage, known), [all, stage, known.join('\n')]);
   const pages = pageCount(rows.length);
   const shown = pageOf(rows, Math.min(page, pages));
 
-  useEffect(() => setPage(1), [memory, tagText]);
+  const tagChoices = tagCounts(study);
+  const toggleTag = name =>
+    setTags(current => (current.includes(name) ? current.filter(tag => tag !== name) : [...current, name]));
+
+  useEffect(() => setPage(1), [stage, tags]);
 
   return (
     <>
@@ -45,22 +60,30 @@ export default function QuestionTable({ questions, study, examUrl, onDelete }) {
             <button
               key={value}
               type="button"
-              className={`button button-text ${memory === value ? 'is-active' : ''}`}
-              aria-pressed={memory === value}
-              onClick={() => setMemory(value)}
+              className={`button button-text ${stage === value ? 'is-active' : ''}`}
+              aria-pressed={stage === value}
+              title={stage === value ? 'Click again to show every stage' : undefined}
+              onClick={() => setStage(stage === value ? null : value)}
             >
               {label}
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          className="stats-tag-filter"
-          value={tagText}
-          onChange={event => setTagText(event.target.value)}
-          placeholder="Filter by tag name"
-          aria-label="Filter by tag name"
-        />
+        {tagChoices.length > 0 && (
+          <div className="stats-memory stats-tag-choices" role="group" aria-label="My tags">
+            {tagChoices.map(({ name, count }) => (
+              <button
+                key={name}
+                type="button"
+                className={`chip chip-tag stats-tag-button ${known.includes(name) ? 'is-active' : ''}`}
+                aria-pressed={known.includes(name)}
+                onClick={() => toggleTag(name)}
+              >
+                {name} ({count})
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {rows.length === 0 ? (
         <p className="hint">{all.length === 0 ? 'Nothing recorded yet.' : 'No question matches the filter.'}</p>

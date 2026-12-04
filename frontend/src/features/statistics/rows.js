@@ -4,12 +4,15 @@ import { MODES, countsOf } from './summary.js';
 
 export const PAGE_SIZE = 25;
 
+/** The stages a row can be narrowed to: marked as difficult, or how well it is known (the Leitner box groups). */
 export const MEMORY_FILTERS = [
-  { value: 'all', label: 'All' },
+  { value: 'marked', label: 'Marked as difficult' },
   { value: 'poor', label: 'Poor' },
+  { value: 'medium', label: 'Medium' },
   { value: 'good', label: 'Good' },
-  { value: 'marked', label: 'Marked difficult' },
 ];
+
+export const DEFAULT_STAGE = 'marked';
 
 const PREVIEW_LENGTH = 120;
 
@@ -66,12 +69,11 @@ const sum = (row, index) => MODES.reduce((total, { value }) => total + row.cells
 export const sortWeakestFirst = rows =>
   [...rows].sort((a, b) => sum(b, 2) - sum(a, 2) || sum(b, 1) - sum(a, 1) || a.box - b.box || a.number - b.number);
 
-export function filterRows(rows, memory, tagText) {
-  const needle = tagText.trim().toLowerCase();
+/** Rows in the stage (none chosen: any) that carry any of the tags (none chosen: any). */
+export function filterRows(rows, stage, tags) {
   return rows.filter(row => {
-    if (memory === 'marked' && !row.marked) return false;
-    if ((memory === 'poor' || memory === 'good') && row.group !== memory) return false;
-    return !needle || row.tags.some(tag => tag.toLowerCase().includes(needle));
+    if (stage === 'marked' ? !row.marked : stage && row.group !== stage) return false;
+    return tags.length === 0 || row.tags.some(tag => tags.includes(tag));
   });
 }
 

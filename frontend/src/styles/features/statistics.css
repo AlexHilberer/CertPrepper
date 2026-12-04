@@ -20,7 +20,6 @@
 .stats-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
 .stats-memory { display: flex; flex-wrap: wrap; gap: 6px; }
 .stats-memory .is-active { border-color: var(--color-primary); color: var(--color-primary-text); background: var(--color-primary-soft); }
-.stats-tag-filter { min-height: var(--tap); padding: 0 12px; border: var(--border); border-radius: var(--radius-sm); background: var(--color-surface); min-width: 0; }
 .stats-question { max-width: 420px; }
 .stats-preview { display: block; margin-top: 4px; }
 .stats-number { font: 0.8rem var(--font-mono); }
@@ -35,7 +34,7 @@
   .stats-tiles { grid-template-columns: 1fr; }
   .stats-boxes { grid-template-columns: repeat(2, 1fr); }
   .stats-memory .button, .stats-tag-actions .button, .stats-rename .button, .stats-tile .button { min-height: 44px; }
-  .stats-tag-filter { flex: 1 1 100%; min-height: 44px; }
+  .stats-tag-choices .chip { min-height: 44px; }
   .stats-table, .stats-table thead, .stats-table tbody, .stats-table tr, .stats-table td { display: block; overflow-x: visible; }
   .stats-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stats-table tr { padding: 10px 0; border-bottom: var(--border); }
