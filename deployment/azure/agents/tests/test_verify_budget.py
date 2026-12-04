@@ -68,6 +68,20 @@ class VerifyBudgetTests(unittest.TestCase):
         agent = self.agent(RuntimeError("boom"))
         self.assertEqual(asyncio.run(self.main.check_one(agent, exam, 1, "run", "m")), "failed")
 
+    def test_model_client_follows_the_provider(self):
+        settings = self.main.settings
+        settings.MODEL_PROVIDER = "openai"
+        settings.FOUNDRY_ENDPOINT = "https://api.example/v1"
+        settings.FOUNDRY_API_KEY = "k"
+        self.main.model_client("gpt-x")
+        self.main.OpenAIChatCompletionClient.assert_called_once_with(
+            model="gpt-x", base_url="https://api.example/v1", api_key="k"
+        )
+        settings.MODEL_PROVIDER = "foundry"
+        settings.FOUNDRY_ENDPOINT = "https://account.example"
+        self.main.model_client("pdf")
+        self.assertEqual(self.main.OpenAIChatClient.call_args.kwargs["azure_endpoint"], "https://account.example")
+
     def test_batch_stops_after_the_budget_block(self):
         self.main.catalog.get_exam.return_value = SimpleNamespace(slug="az-900")
         self.main.PARALLEL = 1

@@ -22,12 +22,13 @@ flowchart LR
 ## Files
 
 | File | What it does |
-|------|--------------|
-| `host.py` | `django_boot()` and `serve(name, request_model, executor_id, work)`. |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `host.py` | `django_boot()`, `serve(name, request_model, executor_id, work)` and `serve_queue(queue_name, request_model, work, once)`. |
 
 ## How it works
 
 - `django_boot()` puts the backend on `sys.path` (`BACKEND_PATH`, default `/app/backend`), sets `DJANGO_SETTINGS_MODULE` to `config.settings` and calls `django.setup()`.
+- `serve_queue` is the stand-in for hosting without Foundry: it reads messages of a storage queue, runs `work` and deletes each message (a message handed out before is dropped); with `once` it stops after one message or an empty queue, so a queue-triggered job can run it.
 - `serve` hosts a one-step workflow with `ResponsesHostServer` in resilient background mode on port 8088. `work(request)` is an async function that returns the response text.
 - The request body is parsed from the input text with `request_model.model_validate_json`.
 - The checkpoint store allows one type, `<module>:<qualname>` of the request model. Each agent runs as a script, so the module is `__main__`; the request models therefore stay in each agent's `main.py`.

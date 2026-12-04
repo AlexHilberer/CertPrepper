@@ -167,6 +167,54 @@ class ServeTests(unittest.TestCase):
             self.assertEqual(os.environ["DJANGO_SETTINGS_MODULE"], "config.settings")
         self.assertIn("setup", self.calls)
 
+    def test_serve_queue_handles_one_message_and_deletes_it(self):
+        from common.host import serve_queue
+
+        done = []
+
+        async def work(request):
+            done.append(request.n)
+            return "ok"
+
+        message = types.SimpleNamespace(content='{"n": 5}', dequeue_count=1)
+        client = mock.MagicMock()
+        client.receive_messages.return_value = [message]
+        clients = types.ModuleType("exams.store.clients")
+        clients.queue = lambda name: client
+        with mock.patch.dict(
+            sys.modules,
+            {
+                "exams": types.ModuleType("exams"),
+                "exams.store": types.ModuleType("exams.store"),
+                "exams.store.clients": clients,
+            },
+        ):
+            serve_queue("verify-requests", Message, work, once=True)
+        self.assertEqual(done, [5])
+        client.delete_message.assert_called_once_with(message)
+
+    def test_serve_queue_drops_a_message_handed_out_before(self):
+        from common.host import serve_queue
+
+        async def work(request):
+            raise AssertionError("must not run")
+
+        message = types.SimpleNamespace(content='{"n": 5}', dequeue_count=2)
+        client = mock.MagicMock()
+        client.receive_messages.return_value = [message]
+        clients = types.ModuleType("exams.store.clients")
+        clients.queue = lambda name: client
+        with mock.patch.dict(
+            sys.modules,
+            {
+                "exams": types.ModuleType("exams"),
+                "exams.store": types.ModuleType("exams.store"),
+                "exams.store.clients": clients,
+            },
+        ):
+            serve_queue("verify-requests", Message, work, once=True)
+        client.delete_message.assert_called_once_with(message)
+
 
 if __name__ == "__main__":
     unittest.main()

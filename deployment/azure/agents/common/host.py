@@ -1,5 +1,7 @@
+import asyncio
 import os
 import sys
+import time
 from collections.abc import Awaitable, Callable
 
 from agent_framework import Executor, Workflow, WorkflowBuilder, WorkflowContext, handler
@@ -51,3 +53,35 @@ def serve(
         ),
         options=ResponsesServerOptions(resilient_background=True),
     ).run()
+
+
+def serve_queue(
+    queue_name: str,
+    request_model: type[BaseModel],
+    work: Callable[[BaseModel], Awaitable[str]],
+    once: bool = False,
+    visibility_seconds: int = 7200,
+    poll_seconds: int = 10,
+) -> None:
+    """Handles the messages of a storage queue with `work`, the stand-in for hosting when there is no Foundry;
+    `once` stops after one message or an empty queue (a queue-triggered job), otherwise it waits for more.
+    """
+    from exams.store.clients import queue
+
+    client = queue(queue_name)
+    while True:
+        messages = list(client.receive_messages(max_messages=1, visibility_timeout=visibility_seconds))
+        for message in messages:
+            try:
+                if message.dequeue_count > 1:
+                    print(f"Dropped a message that was handed out before and not finished: {message.content[:200]!r}")
+                else:
+                    print(asyncio.run(work(request_model.model_validate_json(message.content))))
+            except Exception as error:  # noqa: BLE001 - a bad message must not stop the worker
+                print(f"Message failed: {error}", file=sys.stderr)
+            finally:
+                client.delete_message(message)
+        if once:
+            return
+        if not messages:
+            time.sleep(poll_seconds)

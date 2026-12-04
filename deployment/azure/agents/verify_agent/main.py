@@ -1,15 +1,16 @@
 import asyncio
 import logging
 import os
+import sys
 import time
 import uuid
 from pathlib import Path
 from typing import Literal
 
 from agent_framework import Agent, Content, MCPStreamableHTTPTool, Message
-from agent_framework.openai import OpenAIChatClient
+from agent_framework.openai import OpenAIChatClient, OpenAIChatCompletionClient
 from azure.identity import DefaultAzureCredential
-from common.host import django_boot, serve
+from common.host import django_boot, serve, serve_queue
 from opentelemetry import trace
 from pydantic import BaseModel
 
@@ -100,14 +101,21 @@ async def check_one(agent, exam, number, run_id, model):
     return "budget" if blocked else saved.verdict
 
 
+def model_client(model):
+    """The hosted Foundry model, or with MODEL_PROVIDER=openai any OpenAI-compatible server (chat completions)."""
+    if settings.MODEL_PROVIDER == "openai":
+        return OpenAIChatCompletionClient(
+            model=model, base_url=settings.FOUNDRY_ENDPOINT, api_key=settings.FOUNDRY_API_KEY or "none"
+        )
+    return OpenAIChatClient(model=model, azure_endpoint=settings.FOUNDRY_ENDPOINT, credential=DefaultAzureCredential())
+
+
 async def check_exam(request):
     exam = await asyncio.to_thread(catalog.get_exam, request.exam)
     if exam is None:
         return {"missing exam": 1}
     model = settings.FOUNDRY_PDF_DEPLOYMENT
-    client = OpenAIChatClient(
-        model=model, azure_endpoint=settings.FOUNDRY_ENDPOINT, credential=DefaultAzureCredential()
-    )
+    client = model_client(model)
     learn = MCPStreamableHTTPTool(
         name="learn",
         url=LEARN_URL,
@@ -144,4 +152,7 @@ async def run_verify(request: VerifyRequest) -> str:
 
 
 if __name__ == "__main__":
-    serve(WORKFLOW_NAME, VerifyRequest, "run-verify", run_verify)
+    if "--queue" in sys.argv:  # without Foundry the verify-requests queue is read by a job instead of a hosted agent
+        serve_queue("verify-requests", VerifyRequest, run_verify, once="--once" in sys.argv)
+    else:
+        serve(WORKFLOW_NAME, VerifyRequest, "run-verify", run_verify)
