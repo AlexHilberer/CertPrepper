@@ -3,7 +3,13 @@ import { analytics } from '../../shared/lib/usageEvents.js';
 import { api } from '../../shared/lib/api.js';
 import useAction from '../../shared/hooks/useAction.js';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import { defaultMinutes, DEFAULT_QUESTIONS, weightsBody } from '../../domain/exam/examMode.js';
+import {
+  defaultMinutes,
+  DEFAULT_QUESTIONS,
+  weightsBody,
+  weightsFromPreference,
+  weightsPreference,
+} from '../../domain/exam/examMode.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
@@ -27,16 +33,19 @@ function BoostSelect({ label, count, value, onChange }) {
 }
 
 export default function ExamSetup({ exam, study, onStarted }) {
-  const includeOwn = useAuth().user.preferences.own_unverified_exam;
+  const { user, savePreferences } = useAuth();
+  const includeOwn = user.preferences.own_unverified_exam;
+  const storedWeights = user.preferences.exam_weights ?? {};
   const available = exam.status_counts.Verified + (includeOwn ? exam.own_unverified_count : 0);
   const [count, setCount] = useState(Math.min(DEFAULT_QUESTIONS, available));
   const [minutes, setMinutes] = useState(defaultMinutes(Math.min(DEFAULT_QUESTIONS, available)));
-  const [weights, setWeights] = useState({});
+  const [weights, setWeights] = useState(() => weightsFromPreference(storedWeights[exam.slug], exam.areas));
+  const [weightsOpen] = useState(() => Object.keys(weights).length > 0);
   const [boost, setBoost] = useState({ weak: 1, marked: 1 });
   const weakCount = study ? Object.values(study.boxes).filter(box => box === 1 || box === 2).length : 0;
   const markedCount = study ? study.marked.length : 0;
   const starting = useAction();
-  const mixSeed = useAuth().user.preferences.mix_exam;
+  const mixSeed = user.preferences.mix_exam;
   const isValid =
     Number.isInteger(count) &&
     count >= 1 &&
@@ -48,6 +57,18 @@ export default function ExamSetup({ exam, study, onStarted }) {
   function changeCount(value) {
     setCount(value);
     if (Number.isInteger(value) && value >= 1) setMinutes(defaultMinutes(value));
+  }
+
+  const saveWeights = useAction({ label: 'Saving the area weights' }, next => savePreferences({ exam_weights: next }));
+
+  function rememberWeights(inputs) {
+    const next = weightsPreference(storedWeights, exam.slug, inputs);
+    if (JSON.stringify(next) !== JSON.stringify(storedWeights)) saveWeights.run(next);
+  }
+
+  function resetWeights() {
+    setWeights({});
+    rememberWeights({});
   }
 
   function start(event) {
@@ -128,11 +149,12 @@ export default function ExamSetup({ exam, study, onStarted }) {
         </fieldset>
       )}
       {exam.areas.length > 1 && (
-        <details className="exam-weights">
+        <details className="exam-weights" open={weightsOpen}>
           <summary>Choose how the questions are spread over the areas</summary>
           <p className="hint">
             Leave everything empty for an equal spread. Weights are relative (3 and 1 gives three times as many
-            questions from the first area). If an area has too few questions, the others fill up.
+            questions from the first area). If an area has too few questions, the others fill up. Your choice is
+            remembered for this exam.
           </p>
           <ul className="area-list">
             {exam.areas.map(area => (
@@ -149,10 +171,14 @@ export default function ExamSetup({ exam, study, onStarted }) {
                   placeholder="equal"
                   value={weights[area.id] ?? ''}
                   onChange={event => setWeights(current => ({ ...current, [area.id]: event.target.value }))}
+                  onBlur={() => rememberWeights(weights)}
                 />
               </li>
             ))}
           </ul>
+          <button type="button" className="button button-text" onClick={resetWeights}>
+            Reset to equal
+          </button>
         </details>
       )}
       <ErrorNote error={starting.error} />

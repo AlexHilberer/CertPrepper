@@ -29,6 +29,10 @@ SEED = re.compile(r"^\d{0,9}$")
 # Preferences that are a list of exam slugs, with the most they may hold.
 SLUG_LISTS = {"pinned_exams": 50}
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,119}$")
+# Area weights chosen in exam mode: exam slug -> {area id -> weight}.
+WEIGHT_MAPS = {"exam_weights": (200, 60)}
+AREA_ID = re.compile(r"^\d{1,9}$")
+MAX_WEIGHT = 1_000_000
 # Before each study mode had its own switch there was one, "track_progress"; it stays the answer until a mode is set.
 LEGACY_TRACKING = "track_progress"
 TRACKING = ("track_practice", "track_exam", "track_cards")
@@ -36,6 +40,7 @@ DEFAULT_PREFERENCES = {
     **{key: values[0] for key, values in CHOICES.items()},
     **{key: "" for key in SEEDS},
     **{key: [] for key in SLUG_LISTS},
+    **{key: {} for key in WEIGHT_MAPS},
 }
 
 
@@ -54,7 +59,12 @@ def preferences_of(user):
         for key in SEEDS
     }
     seeds = {key: value if SEED.match(value) else "" for key, value in seeds.items()}
-    return {**{key: values[0] for key, values in CHOICES.items()}, **stored, **seeds, **lists}
+    maps = {key: weight_map_of(user.preferences.get(key)) for key in WEIGHT_MAPS}
+    return {**{key: values[0] for key, values in CHOICES.items()}, **stored, **seeds, **lists, **maps}
+
+
+def weight_map_of(value):
+    return value if isinstance(value, dict) else {}
 
 
 def validate_slug_list(key, value):
@@ -72,12 +82,39 @@ def validate_slug_list(key, value):
     return kept, None
 
 
+def is_weight(value):
+    return type(value) in (int, float) and 0 <= value <= MAX_WEIGHT
+
+
+def validate_weight_map(key, value):
+    """(the map without empty exams, an error message or None)."""
+    most_exams, most_areas = WEIGHT_MAPS[key]
+    message = (
+        f"Send at most {most_exams} exams with at most {most_areas} areas each and weights from 0 to {MAX_WEIGHT}."
+    )
+    if not isinstance(value, dict) or len(value) > most_exams:
+        return value, message
+    for slug, areas in value.items():
+        if (
+            not SLUG.match(slug)
+            or not isinstance(areas, dict)
+            or len(areas) > most_areas
+            or not all(AREA_ID.match(area) and is_weight(weight) for area, weight in areas.items())
+        ):
+            return value, message
+    return {slug: areas for slug, areas in value.items() if areas}, None
+
+
 def validate_preferences(request):
     changes = body(request)
     errors = {}
     for key, value in changes.items():
         if key in SLUG_LISTS:
             changes[key], message = validate_slug_list(key, value)
+            if message:
+                errors[key] = message
+        elif key in WEIGHT_MAPS:
+            changes[key], message = validate_weight_map(key, value)
             if message:
                 errors[key] = message
         elif key in SEEDS:

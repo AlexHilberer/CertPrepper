@@ -96,6 +96,27 @@ export function weightsBody(inputs) {
   return Object.values(weights).some(weight => weight > 0) ? weights : undefined;
 }
 
+/** The stored weights of one exam as typed text, only for areas the exam still has. */
+export function weightsFromPreference(stored, areas) {
+  const known = new Set(areas.map(area => String(area.id)));
+  return Object.fromEntries(
+    Object.entries(stored ?? {})
+      .filter(([area]) => known.has(area))
+      .map(([area, weight]) => [area, String(weight)]),
+  );
+}
+
+/** The preference map with this exam's valid typed weights put in (or removed when none is left). */
+export function weightsPreference(map, slug, inputs) {
+  const valid = Object.fromEntries(
+    Object.entries(inputs)
+      .filter(([, text]) => text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) >= 0)
+      .map(([area, text]) => [area, Number(text)]),
+  );
+  const { [slug]: _old, ...others } = map ?? {};
+  return Object.keys(valid).length ? { ...others, [slug]: valid } : others;
+}
+
 export const needsSelfCheck = questions => questions.some(question => question.type === 'answer_reveal');
 
 export const isScenario = question => question.panel?.kind === 'scenario';

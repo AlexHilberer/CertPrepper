@@ -70,6 +70,28 @@ class PreferenceTests(StorageTestCase):
         self.assertEqual(self.patch({"page_size": 10}).json()["pinned_exams"], ["az-900", "dp-700"])
         self.assertEqual(self.patch({"pinned_exams": []}).json()["pinned_exams"], [])
 
+    def test_exam_weights_are_saved_per_exam_and_empty_exams_are_dropped(self):
+        self.assertEqual(self.client.get("/api/auth/me/").json()["preferences"]["exam_weights"], {})
+        weights = {"az-900": {"1": 3, "2": 1.5}, "dp-700": {}}
+        self.assertEqual(self.patch({"exam_weights": weights}).json()["exam_weights"], {"az-900": {"1": 3, "2": 1.5}})
+        self.assertEqual(self.patch({"page_size": 10}).json()["exam_weights"], {"az-900": {"1": 3, "2": 1.5}})
+        self.assertEqual(self.patch({"exam_weights": {}}).json()["exam_weights"], {})
+
+    def test_exam_weights_reject_bad_shapes(self):
+        too_many_areas = {"az-900": {str(n): 1 for n in range(61)}}
+        for bad in (
+            [],
+            {"Bad Slug": {"1": 1}},
+            {"az-900": [1]},
+            {"az-900": {"x": 1}},
+            {"az-900": {"1": -1}},
+            {"az-900": {"1": "3"}},
+            {"az-900": {"1": True}},
+            {"az-900": {"1": 10**7}},
+            too_many_areas,
+        ):
+            self.assertIn("exam_weights", self.patch({"exam_weights": bad}).json(), bad)
+
     def test_pinned_exams_must_be_a_short_list_of_different_slugs(self):
         for bad in ("az-900", ["az-900", "az-900"], ["Az 900"], [1], ["../etc"], ["a" * 121]):
             self.assertIn("pinned_exams", self.patch({"pinned_exams": bad}).json(), bad)

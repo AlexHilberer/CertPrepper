@@ -17,6 +17,8 @@ import {
   scoreExam,
   scoreQuestion,
   weightsBody,
+  weightsFromPreference,
+  weightsPreference,
 } from './examMode.js';
 
 const dragDrop = {
@@ -140,6 +142,20 @@ describe('setup helpers', () => {
   it('turns typed weights into the wish, ignoring blanks and nonsense', () => {
     expect(weightsBody({ 1: '3', 2: '', 3: 'abc', none: '1' })).toEqual({ 1: 3, none: 1 });
     expect(weightsBody({ 1: '', 2: '0' })).toBeUndefined();
+  });
+
+  it('restores stored weights as text for the areas that still exist', () => {
+    expect(weightsFromPreference({ 1: 3, 2: 0.5, 9: 1 }, [{ id: 1 }, { id: 2 }])).toEqual({ 1: '3', 2: '0.5' });
+    expect(weightsFromPreference(undefined, [{ id: 1 }])).toEqual({});
+  });
+
+  it('puts only valid typed weights of this exam into the preference map', () => {
+    const map = { 'dp-700': { 1: 2 } };
+    expect(weightsPreference(map, 'az-900', { 1: '3', 2: '', 3: '-1', 4: 'x' })).toEqual({
+      'dp-700': { 1: 2 },
+      'az-900': { 1: 3 },
+    });
+    expect(weightsPreference({ ...map, 'az-900': { 1: 3 } }, 'az-900', { 1: '' })).toEqual(map);
   });
 
   it('asks for a self check only when reveal questions are in the exam', () => {
