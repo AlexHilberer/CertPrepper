@@ -1,6 +1,6 @@
 import PageSizeSelect from '../../shared/ui/PageSizeSelect.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
@@ -192,6 +192,12 @@ export default function ExamRunner() {
         )}
       </div>
       {flags.dialog}
+      {onlyQuestion !== null && (
+        <Link to={`/${providerSlug}/${examSlug}/statistics`} className="button button-secondary runner-back">
+          <Icon name="arrow-left" />
+          Back to statistics
+        </Link>
+      )}
       <BackToExam to={`/${providerSlug}/${examSlug}`} />
       {isExportOpen && exam.data && <ExportDialog exam={exam.data} onClose={() => setIsExportOpen(false)} />}
       <Status isLoading={(questions.isLoading && !questions.data) || isSwitching} error={questions.error} />

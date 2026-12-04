@@ -86,3 +86,4 @@
 .back-to-exam { position: fixed; right: 16px; bottom: 16px; z-index: var(--z-sticky); min-height: 44px; border-radius: 22px; box-shadow: var(--shadow-popover, 0 4px 14px rgba(0, 0, 0, 0.18)); }
 
 .list-summary-bottom { padding-bottom: 56px; }
+.runner-back { margin-bottom: 12px; }
