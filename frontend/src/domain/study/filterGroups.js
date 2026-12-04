@@ -1,6 +1,6 @@
 import { CONTEXT_LABELS } from '../question/questionTypes.js';
 import { MEMORY_GROUPS, memoryGroupOf } from './leitner.js';
-import { normalizeTag } from './studyRecord.js';
+import { cleanTag } from './studyRecord.js';
 
 /** The URL and API names of every filter group, in the order the menu shows them. */
 export const FILTER_KEYS = ['area', 'context', 'tag', 'marked', 'memory'];
@@ -8,7 +8,7 @@ export const FILTER_KEYS = ['area', 'context', 'tag', 'marked', 'memory'];
 /** The filter selection a link carries in its query string (`?tag=vnet&memory=poor`), for the screens that start from it. */
 export function selectionFromParams(params) {
   return Object.fromEntries(
-    FILTER_KEYS.map(key => [key, key === 'tag' ? params.getAll(key).map(normalizeTag) : params.getAll(key)]),
+    FILTER_KEYS.map(key => [key, key === 'tag' ? params.getAll(key).map(cleanTag) : params.getAll(key)]),
   );
 }
 

@@ -60,14 +60,14 @@ class DeleteResultsTests(SimpleTestCase):
 
 
 class TagTests(SimpleTestCase):
-    def test_tags_are_stored_in_lowercase_with_spaces_hyphens_and_underscores_as_one_hyphen(self):
+    def test_tags_are_stored_as_typed_without_the_spaces_around_them(self):
         saved = fresh()
         memory.set_tags(saved, 1, ["Networking", " vnet  basics "])
-        memory.set_tags(saved, 2, ["NETWORKING", "VNet_Basics", "vnet-basics"], marked=True)
-        self.assertEqual(saved.tags, {"networking": [1, 2], "vnet-basics": [1, 2]})
+        memory.set_tags(saved, 2, ["Networking", "vnet  basics", "vnet-basics"], marked=True)
+        self.assertEqual(saved.tags, {"Networking": [1, 2], "vnet  basics": [1, 2], "vnet-basics": [2]})
         self.assertEqual(saved.marked, [2])
         memory.set_tags(saved, 1, [], marked=False)
-        self.assertEqual(saved.tags, {"networking": [2], "vnet-basics": [2]})
+        self.assertEqual(saved.tags, {"Networking": [2], "vnet  basics": [2], "vnet-basics": [2]})
 
     def test_the_mark_is_left_alone_when_not_sent(self):
         saved = fresh()
@@ -78,7 +78,7 @@ class TagTests(SimpleTestCase):
     def test_limits_and_bad_names_are_refused(self):
         saved = fresh()
         with self.assertRaises(ValidationError):
-            memory.set_tags(saved, 1, [" - _ "])
+            memory.set_tags(saved, 1, ["   "])
         with self.assertRaises(ValidationError):
             memory.set_tags(saved, 1, ["x" * (memory.MAX_TAG_LENGTH + 1)])
         with self.assertRaises(ValidationError):
@@ -92,14 +92,23 @@ class TagTests(SimpleTestCase):
         saved = fresh()
         memory.set_tags(saved, 1, ["a"])
         memory.set_tags(saved, 2, ["b"])
-        memory.rename_tag(saved, "A", "B")
+        memory.rename_tag(saved, "a", "b")
         self.assertEqual(saved.tags, {"b": [1, 2]})
-        memory.rename_tag(saved, "b", "my tag")
-        self.assertEqual(saved.tags, {"my-tag": [1, 2]})
-        memory.delete_tag(saved, "My_Tag")
+        memory.rename_tag(saved, "b", " My Tag_1 ")
+        self.assertEqual(saved.tags, {"My Tag_1": [1, 2]})
+        with self.assertRaises(ValidationError):
+            memory.delete_tag(saved, "my tag_1")
+        memory.delete_tag(saved, "My Tag_1")
         self.assertEqual(saved.tags, {})
         with self.assertRaises(ValidationError):
-            memory.delete_tag(saved, "my-tag")
+            memory.delete_tag(saved, "My Tag_1")
+
+    def test_tags_are_kept_as_typed_and_differ_by_case(self):
+        saved = fresh()
+        memory.set_tags(saved, 1, ["VNet", " vnet ", "my_tag"])
+        self.assertEqual(saved.tags, {"VNet": [1], "vnet": [1], "my_tag": [1]})
+        with self.assertRaises(ValidationError):
+            memory.set_tags(saved, 1, ["   "])
 
     def test_the_payload_lists_boxes_marks_tags_stats_and_totals(self):
         saved = fresh()

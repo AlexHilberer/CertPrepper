@@ -7,7 +7,6 @@ answers. Tags and the "difficult" mark sit next to them, so one record gives the
 from rest_framework.exceptions import ValidationError
 
 from config.system_config import setting
-from exams.questions.scope import normalize_tag
 from exams.store.records import now_iso
 
 MODES = ("practice", "exam", "cards")
@@ -81,7 +80,7 @@ def delete_marks(study, mode=None):
 
 
 def clean_tag(name):
-    tag = normalize_tag(name)
+    tag = str(name).strip()
     if not tag:
         raise ValidationError("A tag needs a name.")
     if len(tag) > MAX_TAG_LENGTH:

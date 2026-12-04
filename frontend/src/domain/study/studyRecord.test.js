@@ -4,7 +4,7 @@ import {
   EMPTY_STUDY,
   isMarked,
   isUnseen,
-  normalizeTag,
+  cleanTag,
   tagsOf,
   withResult,
   withHidden,
@@ -24,9 +24,9 @@ describe('reading', () => {
 });
 
 describe('withTags', () => {
-  it('replaces the tags of one question, storing them normalised and dropping empty tags', () => {
-    const next = withTags(study, 2, ['NET', ' New  Tag ', 'new_tag', ' - '], undefined);
-    expect(next.tags).toEqual({ net: [1, 2], 'new-tag': [2] });
+  it('replaces the tags of one question, keeping them as typed and dropping empty tags', () => {
+    const next = withTags(study, 2, ['NET', ' New  Tag ', 'new_tag', '  '], undefined);
+    expect(next.tags).toEqual({ net: [1], NET: [2], 'New  Tag': [2], new_tag: [2] });
     expect(next.marked).toEqual([2]);
     expect(study.tags.vm).toEqual([2]);
   });
@@ -52,11 +52,10 @@ describe('withResult', () => {
   });
 });
 
-describe('normalizeTag', () => {
-  it('treats case, spaces, hyphens and underscores alike', () => {
-    for (const text of ['My Tag', 'my-tag', 'MY_TAG', '  my   tag ', '-my__tag-'])
-      expect(normalizeTag(text)).toBe('my-tag');
-    expect(normalizeTag(' _ - ')).toBe('');
+describe('cleanTag', () => {
+  it('keeps the tag as typed and only removes the spaces around it', () => {
+    expect(cleanTag('  My Tag_1 ')).toBe('My Tag_1');
+    expect(cleanTag('   ')).toBe('');
   });
 });
 

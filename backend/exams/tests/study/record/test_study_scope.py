@@ -20,10 +20,10 @@ class NarrowTests(SimpleTestCase):
     def test_no_filter_keeps_everything(self):
         self.assertEqual(numbers(scope.narrow(ROWS, study_with())), [1, 2, 3, 4, 5])
 
-    def test_tags_match_any_of_them_ignoring_case_and_the_kind_of_separator(self):
+    def test_tags_match_any_of_them_by_their_exact_name(self):
         saved = study_with(tags={"net": [1, 2], "my-vm": [2, 3]})
-        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["Net"])), [1, 2])
-        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["NET", "My VM"])), [1, 2, 3])
+        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["Net"])), [])
+        self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["net", "my-vm"])), [1, 2, 3])
         self.assertEqual(numbers(scope.narrow(ROWS, saved, tags=["other"])), [])
 
     def test_marked_and_not_marked(self):
@@ -50,7 +50,7 @@ class ScopeApiTests(StorageTestCase):
         for number in range(4, 13):
             self.add_question("demo-100", number)
         self.login(self.make_user("tester"))
-        self.send("put", "/api/exams/demo-100/study/tags/", {"number": 1, "tags": ["Net"], "marked": True})
+        self.send("put", "/api/exams/demo-100/study/tags/", {"number": 1, "tags": ["net"], "marked": True})
         self.send("put", "/api/exams/demo-100/study/tags/", {"number": 2, "tags": ["net", "vm"]})
         self.send(
             "post",

@@ -21,13 +21,8 @@ export const isUnseen = (study, number) => !(study.boxes[String(number)] > 0);
 
 export const isMarked = (study, number) => study.marked.includes(number);
 
-/** A tag as stored: lowercase, with spaces, hyphens and underscores as one hyphen ("My_Tag" is "my-tag"). */
-export const normalizeTag = name =>
-  name
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+/** A tag as stored: exactly as typed, without the spaces around it. */
+export const cleanTag = name => name.trim();
 
 /** The record as the server will have it after `PUT study/tags/`, so the screen can change before the answer. */
 export const withHidden = (study, number, hidden) => ({
@@ -36,7 +31,7 @@ export const withHidden = (study, number, hidden) => ({
 });
 
 export function withTags(study, number, tags, marked) {
-  const spelled = [...new Set(tags.map(normalizeTag).filter(Boolean))];
+  const spelled = [...new Set(tags.map(cleanTag).filter(Boolean))];
   const next = {};
   for (const [name, numbers] of Object.entries(study.tags)) {
     const kept = numbers.filter(item => item !== number);

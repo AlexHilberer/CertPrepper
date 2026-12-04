@@ -86,8 +86,8 @@ describe('selection and query string', () => {
   it('reads a selection from the query and writes it back', () => {
     const params = new URLSearchParams('tag=VNet&tag=vm&memory=poor&page=3');
     const selection = selectionFromParams(params);
-    expect(selection).toEqual({ area: [], context: [], tag: ['vnet', 'vm'], marked: [], memory: ['poor'] });
-    expect(queryOfSelection(selection)).toBe('tag=vnet&tag=vm&memory=poor');
+    expect(selection).toEqual({ area: [], context: [], tag: ['VNet', 'vm'], marked: [], memory: ['poor'] });
+    expect(queryOfSelection(selection)).toBe('tag=VNet&tag=vm&memory=poor');
     expect(queryOfSelection({})).toBe('');
   });
 

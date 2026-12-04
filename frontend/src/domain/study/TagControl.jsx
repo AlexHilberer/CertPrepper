@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import usePopover from '../../shared/hooks/usePopover.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import Tooltip from '../../shared/ui/Tooltip.jsx';
-import { normalizeTag } from './studyRecord.js';
+import { cleanTag } from './studyRecord.js';
 
 /**
  * The person's own tags and difficult mark on a question: a star to mark it and (with `canTag`) a Tags button
@@ -17,7 +17,7 @@ export default function TagControl({ study, canTag = true }) {
 
   function addDraft(event) {
     event.preventDefault();
-    const name = normalizeTag(draft);
+    const name = cleanTag(draft);
     if (!name) return;
     if (!study.tags.includes(name)) study.onChange([...study.tags, name]);
     setDraft('');
@@ -68,7 +68,7 @@ export default function TagControl({ study, canTag = true }) {
                     <option key={name} value={name} />
                   ))}
                 </datalist>
-                <button type="submit" className="button" disabled={!normalizeTag(draft)}>
+                <button type="submit" className="button" disabled={!cleanTag(draft)}>
                   Add
                 </button>
               </form>
