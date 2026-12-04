@@ -4,15 +4,14 @@ import { MODES, countsOf } from './summary.js';
 
 export const PAGE_SIZE = 25;
 
-/** The stages a row can be narrowed to: marked as difficult, or how well it is known (the Leitner box groups). */
-export const MEMORY_FILTERS = [
-  { value: 'marked', label: 'Marked as difficult' },
+/** How well a question is known (the Leitner box groups), as filter choices. */
+export const STAGE_FILTERS = [
   { value: 'poor', label: 'Poor' },
   { value: 'medium', label: 'Medium' },
   { value: 'good', label: 'Good' },
 ];
 
-export const DEFAULT_STAGE = 'marked';
+export const NO_FILTER = { marked: false, stages: [], tags: [] };
 
 const PREVIEW_LENGTH = 120;
 
@@ -69,12 +68,14 @@ const sum = (row, index) => MODES.reduce((total, { value }) => total + row.cells
 export const sortWeakestFirst = rows =>
   [...rows].sort((a, b) => sum(b, 2) - sum(a, 2) || sum(b, 1) - sum(a, 1) || a.box - b.box || a.number - b.number);
 
-/** Rows in the stage (none chosen: any) that carry any of the tags (none chosen: any). */
-export function filterRows(rows, stage, tags) {
-  return rows.filter(row => {
-    if (stage === 'marked' ? !row.marked : stage && row.group !== stage) return false;
-    return tags.length === 0 || row.tags.some(tag => tags.includes(tag));
-  });
+/** Rows that are marked (if asked), in any chosen stage and with any chosen tag; a group with nothing chosen lets every row through. */
+export function filterRows(rows, { marked, stages, tags }) {
+  return rows.filter(
+    row =>
+      (!marked || row.marked) &&
+      (stages.length === 0 || stages.includes(row.group)) &&
+      (tags.length === 0 || row.tags.some(tag => tags.includes(tag))),
+  );
 }
 
 export const pageCount = (count, size = PAGE_SIZE) => pageCountOf(count, size);

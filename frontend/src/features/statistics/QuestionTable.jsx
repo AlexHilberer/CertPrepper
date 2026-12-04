@@ -4,8 +4,8 @@ import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
 import {
-  DEFAULT_STAGE,
-  MEMORY_FILTERS,
+  NO_FILTER,
+  STAGE_FILTERS,
   buildRows,
   filterRows,
   pageCount,
@@ -15,24 +15,31 @@ import {
 } from './rows.js';
 import { MEMORY_GROUPS } from '../../domain/study/leitner.js';
 import { tagCounts } from './tagList.js';
+import FilterChips from './FilterChips.jsx';
 
 const labelOfGroup = value => MEMORY_GROUPS.find(group => group.value === value).label;
 
 export default function QuestionTable({ questions, study, examUrl, onDelete }) {
-  const [stage, setStage] = useState(DEFAULT_STAGE);
-  const [tags, setTags] = useState([]);
+  const [filter, setFilter] = useState(NO_FILTER);
   const [page, setPage] = useState(1);
   const all = useMemo(() => sortWeakestFirst(buildRows(questions, study)), [questions, study]);
-  const known = tags.filter(name => Object.hasOwn(study.tags, name));
-  const rows = useMemo(() => filterRows(all, stage, known), [all, stage, known.join('\n')]);
+  const tagChoices = tagCounts(study);
+  const tags = filter.tags.filter(name => Object.hasOwn(study.tags, name));
+  const rows = useMemo(
+    () => filterRows(all, { ...filter, tags }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tags are compared by content
+    [all, filter.marked, filter.stages, tags.join('\n')],
+  );
   const pages = pageCount(rows.length);
   const shown = pageOf(rows, Math.min(page, pages));
+  const toggle = (key, value) =>
+    setFilter(current => ({
+      ...current,
+      [key]: current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value],
+    }));
+  const countOf = test => all.filter(test).length;
 
-  const tagChoices = tagCounts(study);
-  const toggleTag = name =>
-    setTags(current => (current.includes(name) ? current.filter(tag => tag !== name) : [...current, name]));
-
-  useEffect(() => setPage(1), [stage, tags]);
+  useEffect(() => setPage(1), [filter]);
 
   return (
     <>
@@ -55,35 +62,35 @@ export default function QuestionTable({ questions, study, examUrl, onDelete }) {
         )}
       </div>
       <div className="stats-filters">
-        <div className="stats-memory" role="group" aria-label="Show">
-          {MEMORY_FILTERS.map(({ value, label }) => (
+        <div className="stats-filter-group" role="group" aria-label="Difficult">
+          <span className="stats-filter-label">Difficult</span>
+          <div className="stats-filter-chips">
             <button
-              key={value}
               type="button"
-              className={`button button-text ${stage === value ? 'is-active' : ''}`}
-              aria-pressed={stage === value}
-              title={stage === value ? 'Click again to show every stage' : undefined}
-              onClick={() => setStage(stage === value ? null : value)}
+              className={`chip chip-tag stats-tag-button ${filter.marked ? 'is-active' : ''}`}
+              aria-pressed={filter.marked}
+              onClick={() => setFilter(current => ({ ...current, marked: !current.marked }))}
             >
-              {label}
+              Marked as difficult <span className="stats-filter-count">{countOf(row => row.marked)}</span>
             </button>
-          ))}
-        </div>
-        {tagChoices.length > 0 && (
-          <div className="stats-memory stats-tag-choices" role="group" aria-label="My tags">
-            {tagChoices.map(({ name, count }) => (
-              <button
-                key={name}
-                type="button"
-                className={`chip chip-tag stats-tag-button ${known.includes(name) ? 'is-active' : ''}`}
-                aria-pressed={known.includes(name)}
-                onClick={() => toggleTag(name)}
-              >
-                {name} ({count})
-              </button>
-            ))}
           </div>
-        )}
+        </div>
+        <FilterChips
+          label="How well I know it"
+          options={STAGE_FILTERS.map(({ value, label }) => ({
+            value,
+            label,
+            count: countOf(row => row.group === value),
+          }))}
+          chosen={filter.stages}
+          onToggle={value => toggle('stages', value)}
+        />
+        <FilterChips
+          label="My tags"
+          options={tagChoices.map(({ name, count }) => ({ value: name, label: name, count }))}
+          chosen={tags}
+          onToggle={value => toggle('tags', value)}
+        />
       </div>
       {rows.length === 0 ? (
         <p className="hint">{all.length === 0 ? 'Nothing recorded yet.' : 'No question matches the filter.'}</p>
