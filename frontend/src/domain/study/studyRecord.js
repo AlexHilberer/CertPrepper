@@ -50,5 +50,14 @@ export function withResult(study, number, result, previousBox, mode = 'cards') {
   return { ...study, boxes: { ...study.boxes, [String(number)]: boxAfter(start, outcomeOf(result)) } };
 }
 
+/** The exam's tags to offer while typing: not yet on the question, those that start with the text before those that contain it. */
+export function suggestTags(all, onQuestion, text, limit = 8) {
+  const needle = cleanTag(text).toLowerCase();
+  const free = all.filter(name => !onQuestion.includes(name));
+  const starts = free.filter(name => name.toLowerCase().startsWith(needle));
+  const contains = needle ? free.filter(name => !starts.includes(name) && name.toLowerCase().includes(needle)) : [];
+  return [...starts, ...contains].slice(0, limit);
+}
+
 /** The tags used in the exam, for the tag picker. */
 export const allTags = study => Object.keys(study.tags).sort((first, second) => first.localeCompare(second));

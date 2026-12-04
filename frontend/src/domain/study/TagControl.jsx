@@ -1,8 +1,7 @@
-import { useId, useState } from 'react';
 import usePopover from '../../shared/hooks/usePopover.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import Tooltip from '../../shared/ui/Tooltip.jsx';
-import { cleanTag } from './studyRecord.js';
+import TagInput from './TagInput.jsx';
 
 /**
  * The person's own tags and difficult mark on a question: a star to mark it and (with `canTag`) a Tags button
@@ -11,16 +10,9 @@ import { cleanTag } from './studyRecord.js';
  */
 export default function TagControl({ study, canTag = true }) {
   const { isOpen, toggle, container } = usePopover();
-  const [draft, setDraft] = useState('');
-  const listId = useId();
-  const suggestions = study.allTags.filter(name => !study.tags.includes(name));
 
-  function addDraft(event) {
-    event.preventDefault();
-    const name = cleanTag(draft);
-    if (!name) return;
+  function addTag(name) {
     if (!study.tags.includes(name)) study.onChange([...study.tags, name]);
-    setDraft('');
   }
 
   return (
@@ -52,26 +44,7 @@ export default function TagControl({ study, canTag = true }) {
           </Tooltip>
           {isOpen && (
             <div className="tag-panel">
-              <form className="tag-new" onSubmit={addDraft}>
-                <input
-                  type="text"
-                  list={listId}
-                  value={draft}
-                  maxLength={30}
-                  placeholder="New tag"
-                  aria-label="New tag"
-                  autoFocus
-                  onChange={event => setDraft(event.target.value)}
-                />
-                <datalist id={listId}>
-                  {suggestions.map(name => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-                <button type="submit" className="button" disabled={!cleanTag(draft)}>
-                  Add
-                </button>
-              </form>
+              <TagInput allTags={study.allTags} onQuestion={study.tags} onAdd={addTag} />
               {study.tags.length === 0 ? (
                 <p className="hint">No tags on this question yet.</p>
               ) : (

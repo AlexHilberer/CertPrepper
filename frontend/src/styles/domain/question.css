@@ -308,4 +308,9 @@
 .tag-panel .hint { margin: 6px 4px 2px; }
 .flag-button.is-on { color: var(--color-warning); background: var(--color-warning-soft); }
 .flag-button.is-on svg { fill: currentColor; }
-.tag-new input { flex: 1; min-width: 0; }
+.tag-new { align-items: flex-start; }
+.tag-combobox { flex: 1; min-width: 0; }
+.tag-combobox input { width: 100%; }
+.tag-suggestions { margin: 4px 0 0; padding: 0; list-style: none; border: var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.tag-suggestions li { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.tag-suggestions li:hover, .tag-suggestions li.is-active { background: var(--color-primary-soft); color: var(--color-primary-text); }

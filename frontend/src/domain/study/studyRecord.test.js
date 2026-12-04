@@ -5,6 +5,7 @@ import {
   isMarked,
   isUnseen,
   cleanTag,
+  suggestTags,
   tagsOf,
   withResult,
   withHidden,
@@ -56,6 +57,21 @@ describe('cleanTag', () => {
   it('keeps the tag as typed and only removes the spaces around it', () => {
     expect(cleanTag('  My Tag_1 ')).toBe('My Tag_1');
     expect(cleanTag('   ')).toBe('');
+  });
+});
+
+describe('suggestTags', () => {
+  const all = ['azure', 'Networking', 'vnet', 'subnet', 'storage'];
+  it('offers every free tag for an empty field, up to the limit', () => {
+    expect(suggestTags(all, ['vnet'], '')).toEqual(['azure', 'Networking', 'subnet', 'storage']);
+    expect(suggestTags(all, [], '', 2)).toEqual(['azure', 'Networking']);
+  });
+  it('puts names that start with the text before names that contain it, ignoring case', () => {
+    expect(suggestTags(all, [], 'NET')).toEqual(['Networking', 'vnet', 'subnet']);
+    expect(suggestTags(all, [], ' st ')).toEqual(['storage']);
+  });
+  it('offers nothing for text that matches no tag', () => {
+    expect(suggestTags(all, [], 'zzz')).toEqual([]);
   });
 });
 
