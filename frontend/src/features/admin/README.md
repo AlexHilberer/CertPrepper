@@ -8,7 +8,7 @@ The admin page, for people with the admin role: statistics, the activity log, th
 
 ## Where it fits
 
-A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEditor`, `ConfirmDeleteDialog`, `NewExamDialog`, `NewProviderDialog`, `QuestionPreviewDialog`, `exportOptions`, `questionTypes`). It imports no other feature. It is routed at `/admin` (`Admin`, in `app/App.jsx`), which shows "Only admins can open the admin page." to anyone else; the server checks the role again on every call. The tab is in the URL: `/admin?tab=catalog` (the overview has no parameter); an unknown tab opens the overview.
+A feature folder of the frontend. It imports `shared/` and `domain/` (`AreaEditor`, `ConfirmDeleteDialog`, `NewExamDialog`, `NewProviderDialog`, `QuestionPanel`, `exportOptions`, `questionTypes`). It imports no other feature. It is routed at `/admin` (`Admin`, in `app/App.jsx`), which shows "Only admins can open the admin page." to anyone else; the server checks the role again on every call. The tab is in the URL: `/admin?tab=catalog` (the overview has no parameter); an unknown tab opens the overview.
 
 ## Files
 

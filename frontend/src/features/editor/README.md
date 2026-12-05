@@ -8,7 +8,7 @@ The form with four numbered sections, a sticky side rail (live preview, similar-
 
 ## Where it fits
 
-A feature folder of the frontend. It imports `shared/`, `domain/` (`draftConvert`, `QuestionCard`, `similarity`, `QuestionPreviewDialog`, `questionTypes`) and, by the dependency rule's exception, `features/question-form` (the form parts and the assistant). No other feature imports it and it imports no other feature. Routes (declared in `app/App.jsx`), both rendering `QuestionEditor`:
+A feature folder of the frontend. It imports `shared/`, `domain/` (`draftConvert`, `QuestionCard`, `similarity`, `QuestionPanel`, `questionTypes`) and, by the dependency rule's exception, `features/question-form` (the form parts and the assistant). No other feature imports it and it imports no other feature. Routes (declared in `app/App.jsx`), both rendering `QuestionEditor`:
 
 | Route | Meaning |
 |-------|---------|

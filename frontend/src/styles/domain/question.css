@@ -314,3 +314,6 @@
 .tag-suggestions { margin: 4px 0 0; padding: 0; list-style: none; border: var(--border); border-radius: var(--radius-sm); overflow: hidden; }
 .tag-suggestions li { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
 .tag-suggestions li:hover, .tag-suggestions li.is-active { background: var(--color-primary-soft); color: var(--color-primary-text); }
+
+.question-panel .dialog { width: min(900px, 100%); }
+.question-panel-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -5,7 +5,7 @@ import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
 import ErrorNote from '../../shared/ui/ErrorNote.jsx';
-import QuestionPreviewDialog from '../../domain/question/QuestionPreviewDialog.jsx';
+import QuestionPanel from '../../domain/question/QuestionPanel.jsx';
 import ConfirmDeleteDialog from '../../domain/exam/ConfirmDeleteDialog.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import { formatDateTime } from '../../shared/lib/format.js';
@@ -87,6 +87,16 @@ function PurgeDialog({ dialog, onClose, onPurged }) {
   );
 }
 
+const questionName = question => `question ${question.number} of ${question.exam_code}`;
+
+const purgeOfQuestion = question => ({
+  kind: 'question',
+  id: question.id,
+  name: questionName(question),
+  text: questionName(question),
+  isLight: true,
+});
+
 export default function DeletedItems({ onChanged }) {
   const { refreshUser } = useAuth();
   const [dialog, setDialog] = useState(null);
@@ -105,9 +115,6 @@ export default function DeletedItems({ onChanged }) {
       onChanged();
       refreshUser();
     });
-  const view = question =>
-    action.run(async () => setViewing({ ...question, full: await api.deletedQuestion(question.id) }));
-  const questionName = question => `question ${question.number} of ${question.exam_code}`;
 
   return (
     <section className="exam-panel admin-card">
@@ -178,7 +185,7 @@ export default function DeletedItems({ onChanged }) {
           </>
         )}
         extraActions={question => (
-          <button type="button" className="card-action" onClick={() => view(question)}>
+          <button type="button" className="card-action" onClick={() => setViewing(question)}>
             <Icon name="eye" />
             View
           </button>
@@ -186,15 +193,7 @@ export default function DeletedItems({ onChanged }) {
         onRestore={question =>
           run('question', question.id, `Question ${question.number} of ${question.exam_code} restored.`)
         }
-        onPurge={question =>
-          setDialog({
-            kind: 'question',
-            id: question.id,
-            name: questionName(question),
-            text: questionName(question),
-            isLight: true,
-          })
-        }
+        onPurge={question => setDialog(purgeOfQuestion(question))}
       >
         {data?.questions_total > data?.questions.length && (
           <p className="hint">
@@ -203,24 +202,47 @@ export default function DeletedItems({ onChanged }) {
         )}
       </DeletedTable>
       {viewing && (
-        <QuestionPreviewDialog
-          question={viewing.full}
+        <QuestionPanel
           title={`${viewing.exam_code} #${viewing.number} (deleted)`}
+          chips={
+            <>
+              <span className="chip">{TYPE_LABELS[viewing.type]}</span>
+              <span className="hint">
+                Deleted {formatDateTime(viewing.deleted_at)}
+                {viewing.deleted_by ? ` by ${viewing.deleted_by}` : ''}
+              </span>
+            </>
+          }
+          load={() => api.deletedQuestion(viewing.id)}
           onClose={() => setViewing(null)}
-        >
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={() => {
-              const { id, number, exam_code: code } = viewing;
-              setViewing(null);
-              run('question', id, `Question ${number} of ${code} restored.`);
-            }}
-          >
-            <Icon name="undo" />
-            Restore
-          </button>
-        </QuestionPreviewDialog>
+          footer={() => (
+            <>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => {
+                  const { id, number, exam_code: code } = viewing;
+                  setViewing(null);
+                  run('question', id, `Question ${number} of ${code} restored.`);
+                }}
+              >
+                <Icon name="undo" />
+                Restore
+              </button>
+              <button
+                type="button"
+                className="button button-danger"
+                onClick={() => {
+                  setDialog(purgeOfQuestion(viewing));
+                  setViewing(null);
+                }}
+              >
+                <Icon name="trash" />
+                Delete for good
+              </button>
+            </>
+          )}
+        />
       )}
       {dialog && (
         <PurgeDialog

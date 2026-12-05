@@ -8,7 +8,7 @@ import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
-import QuestionPreviewDialog from '../../domain/question/QuestionPreviewDialog.jsx';
+import QuestionPanel from '../../domain/question/QuestionPanel.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Disclosure from './Disclosure.jsx';
@@ -145,7 +145,7 @@ export default function Statistics() {
         </>
       )}
       {viewing && (
-        <QuestionPreviewDialog
+        <QuestionPanel
           question={viewing}
           title={`Question ${viewing.number}`}
           isRevealed={false}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
-import QuestionPreviewDialog from '../../domain/question/QuestionPreviewDialog.jsx';
+import QuestionPanel from '../../domain/question/QuestionPanel.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
 
 /** Asks once before saving a question that looks like an existing one. */
@@ -23,15 +23,16 @@ export default function DuplicateConfirm({ match, examCode, onSave, onClose }) {
         onClose={onClose}
       />
       {isReviewing && (
-        <QuestionPreviewDialog
+        <QuestionPanel
           question={question}
           title={`Question #${question.number}`}
+          footer={() => (
+            <span className="similar-note">
+              {examCode} #{question.number}
+            </span>
+          )}
           onClose={() => setIsReviewing(false)}
-        >
-          <span className="similar-note">
-            {examCode} #{question.number}
-          </span>
-        </QuestionPreviewDialog>
+        />
       )}
     </>
   );
