@@ -2,7 +2,7 @@ import { queryOfSelection } from '../../domain/study/filterGroups.js';
 import { memoryGroupOf, percentOf } from '../../domain/study/leitner.js';
 
 /** The route of each study mode below the exam page. */
-export const MODE_PATHS = { practice: 'questions', cards: 'cards', exam: 'exam' };
+const MODE_PATHS = { practice: 'questions', cards: 'cards', exam: 'exam' };
 
 /** A mode's address, optionally with the filter it starts with in the query. */
 export const modeUrl = (examUrl, mode, selection = {}) => {

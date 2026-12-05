@@ -12,7 +12,7 @@ const NONE = [0, 0, 0];
 /** The `[good, partial, wrong]` counts of a mode, zero when it was never used. */
 export const countsOf = (bucket, mode) => bucket?.[mode] ?? NONE;
 
-export const answeredIn = counts => counts[0] + counts[1] + counts[2];
+const answeredIn = counts => counts[0] + counts[1] + counts[2];
 
 /** Share of good answers in whole percent; 0 when nothing was answered. */
 export function percentGood(counts) {

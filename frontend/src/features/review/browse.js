@@ -1,8 +1,8 @@
 import { TYPE_LABELS } from '../../domain/question/questionTypes.js';
 
 export const PAGE_SIZE = 10;
-export const MIN_SEARCH = 3;
-export const DEFAULT_PRESET = 'unverified';
+const MIN_SEARCH = 3;
+const DEFAULT_PRESET = 'unverified';
 
 /** `needsCheck` marks the preset that only makes sense for exams whose provider can be checked. */
 export const PRESETS = [
@@ -65,7 +65,7 @@ export const VERIFIER_STATES = [
     query: { preset: 'all', verdict: null },
   },
 ];
-export const DEFAULT_VERIFIER_STATE = 'findings';
+const DEFAULT_VERIFIER_STATE = 'findings';
 
 export const PROBLEM_LABELS = { no_area: 'No area', reveal_only: 'Reveal only' };
 export const STATES = [

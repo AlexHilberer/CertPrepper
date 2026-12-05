@@ -40,7 +40,7 @@ function templateFields({ layout, template }) {
   return layout === 'rows' ? { template: '', templateMode: '' } : { template, templateMode: layout };
 }
 
-export function draftPayload(draft) {
+function draftPayload(draft) {
   switch (draft.type) {
     case 'multiple_choice':
       return {

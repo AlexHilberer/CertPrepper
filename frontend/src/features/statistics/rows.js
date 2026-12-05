@@ -2,7 +2,7 @@ import { pageCountOf } from '../../shared/lib/pagination.js';
 import { memoryGroupOf } from '../../domain/study/leitner.js';
 import { MODES, countsOf } from './summary.js';
 
-export const PAGE_SIZE = 25;
+const PAGE_SIZE = 25;
 
 /** How well a question is known (the Leitner box groups), as filter choices. */
 export const STAGE_FILTERS = [

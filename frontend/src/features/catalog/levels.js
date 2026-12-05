@@ -21,7 +21,7 @@ export function groupByLevel(exams, levels = []) {
  * Every group starts open except Retired; a group the person opened or closed themselves keeps
  * that, and all open while searching.
  */
-export const isOpenByDefault = key => key !== 'retired';
+const isOpenByDefault = key => key !== 'retired';
 
 export function initialOpenKeys(groups, choices, isSearching) {
   return groups.map(group => group.key).filter(key => isSearching || (choices?.[key] ?? isOpenByDefault(key)));

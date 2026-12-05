@@ -1,7 +1,7 @@
 const NOT_SIGNED_IN = /authentication credentials were not provided|not authenticated|csrf/i;
 
 /** Flatten DRF errors ({field: [message]}) into {field: message}. */
-export function fieldErrors(data) {
+function fieldErrors(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.detail) return null;
   return Object.fromEntries(Object.entries(data).map(([field, messages]) => [field, [messages].flat()[0]]));
 }

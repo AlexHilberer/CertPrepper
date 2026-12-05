@@ -1,6 +1,6 @@
 import { draftToSubmission } from './draftConvert.js';
 
-export const MIN_STEM_LENGTH = 15;
+const MIN_STEM_LENGTH = 15;
 export const DEFAULT_THRESHOLDS = { threshold: 0.85, strong_threshold: 0.93 };
 export const INITIAL_SIMILAR_STATE = { status: 'idle', results: [], thresholds: DEFAULT_THRESHOLDS };
 
@@ -67,7 +67,7 @@ export function similarReducer(state, event) {
   }
 }
 
-export const COMPARE_LIMIT = 3;
+const COMPARE_LIMIT = 3;
 
 /** The three most likely matches (best first) and the one shown next to the draft: the chosen one, else the best. */
 export function compareChoices(results, selectedId) {

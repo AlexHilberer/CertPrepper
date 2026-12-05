@@ -3,7 +3,7 @@ import FilterMenu from '../../domain/study/FilterMenu.jsx';
 import StudyOptions from '../../domain/study/StudyOptions.jsx';
 import { filterGroups, knownSelection } from '../../domain/study/filterGroups.js';
 
-export function activeFilters(groups, selected) {
+function activeFilters(groups, selected) {
   return Object.fromEntries(Object.entries(knownSelection(groups, selected)).filter(([, values]) => values.length));
 }
 

@@ -14,7 +14,7 @@ function randomGenerator(seed) {
   };
 }
 
-export function shuffled(items, random) {
+function shuffled(items, random) {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));

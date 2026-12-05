@@ -1,5 +1,5 @@
 /** Leitner boxes: 0 never answered, 1 to 5; the server moves a question up on a right answer and back to 1 on a wrong one. */
-export const TOP_BOX = 5;
+const TOP_BOX = 5;
 
 export const MEMORY_GROUPS = [
   { value: 'new', label: 'New', boxes: [0] },
@@ -9,10 +9,10 @@ export const MEMORY_GROUPS = [
 ];
 
 /** How often a question in a box is drawn compared with the others: weak boxes come back more often. */
-export const BOX_WEIGHTS = { 0: 3, 1: 8, 2: 4, 3: 2, 4: 1, 5: 0.5 };
+const BOX_WEIGHTS = { 0: 3, 1: 8, 2: 4, 3: 2, 4: 1, 5: 0.5 };
 
 /** Questions the person marked as difficult weigh this many times as much in the draw. */
-export const MARKED_WEIGHT = 2;
+const MARKED_WEIGHT = 2;
 
 /** `count` as a whole percentage of `total` (0 when there is no total). */
 export { percentOf } from '../../shared/lib/format.js';

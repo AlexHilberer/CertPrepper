@@ -1,6 +1,6 @@
 import { safeStorage } from './storage.js';
 
-export const THEME_CHOICES = ['auto', 'dark', 'light'];
+const THEME_CHOICES = ['auto', 'dark', 'light'];
 
 /** The saved choice, or auto (follow the browser or the system) when nothing valid was saved. */
 export const choiceFrom = value => (THEME_CHOICES.includes(value) ? value : 'auto');

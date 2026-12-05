@@ -2,10 +2,10 @@
  * Banners shown on top of every page: a success fades away, a failure stays until it is closed, and
  * a slow action says so.
  */
-export const SUCCESS_MS = 6000;
+const SUCCESS_MS = 6000;
 export const SLOW_AFTER_MS = 4000;
 
-export const TONES = ['success', 'error', 'slow', 'info'];
+const TONES = ['success', 'error', 'slow', 'info'];
 
 /** Adds a banner, or replaces the one with the same id in place (so a "taking long" notice turns into the result). */
 export function showBanner(banners, banner) {

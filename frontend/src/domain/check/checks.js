@@ -14,7 +14,7 @@ const SEVERITY = ['answer_differs', 'outdated', 'ambiguous'];
 
 export const EXAM_POLL_MS = 10_000;
 export const QUESTION_POLL_MS = 5000;
-export const MAX_IDLE_POLLS = 6;
+const MAX_IDLE_POLLS = 6;
 export const MAX_QUESTION_POLLS = 24;
 
 export const verdictLabel = verdict => VERDICT_LABELS[verdict] ?? verdict;
