@@ -88,12 +88,6 @@ export default function ReviewQuestionItem({
               Verify
             </button>
           )}
-          {question.can_verify && question.status === 'Verified' && !question.retired && (
-            <button type="button" className="button button-text" onClick={() => onUnverify(question)}>
-              <Icon name="undo" />
-              Set to unverified
-            </button>
-          )}
         </div>
         {isOpen && (
           <ReviewQuestionPanel
