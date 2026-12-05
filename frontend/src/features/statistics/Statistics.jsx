@@ -148,6 +148,7 @@ export default function Statistics() {
         <QuestionPreviewDialog
           question={viewing}
           title={`Question ${viewing.number}`}
+          isRevealed={false}
           onClose={() => setViewing(null)}
         />
       )}

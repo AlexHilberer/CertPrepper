@@ -59,6 +59,7 @@ run(async () => {
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   check('View opens the question in a dialog', (await dialog.locator('article.question-card').count()) === 1);
+  check('the dialog shows no solution', (await dialog.locator('.is-correct, .is-wrong').count()) === 0);
   check('the dialog fits at 390 px', await fits(page));
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
