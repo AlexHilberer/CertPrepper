@@ -20,12 +20,6 @@ import { describeProgress } from '../../domain/study/practiceProgress.js';
 const SHARE_LABELS = { good: 'Good', medium: 'Medium', poor: 'Poor' };
 const SHARE_TONES = { good: 'success', medium: 'warning', poor: 'danger' };
 
-const MODES = [
-  { mode: 'practice', label: 'Practice' },
-  { mode: 'cards', label: 'Index cards' },
-  { mode: 'exam', label: 'Exam' },
-];
-
 function ModeTile({ icon, title, text, to, action, secondary, children }) {
   return (
     <div className="study-tile">

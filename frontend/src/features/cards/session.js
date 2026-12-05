@@ -54,8 +54,6 @@ export const correctedResult = (reported, outcome) => ({
   box: boxAfter(reported.previousBox, outcome),
 });
 
-export const outcomeText = outcome => OUTCOME_TEXT[outcome];
-
 export function resultLine({ outcome, box }, isRemembered = true) {
   return isRemembered ? `${OUTCOME_TEXT[outcome]} · box ${box} of 5` : OUTCOME_TEXT[outcome];
 }
