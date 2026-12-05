@@ -79,8 +79,11 @@ run(async () => {
     const badges = () => row.locator('.chip', { hasText: new RegExp(`^${label}( · accepted)?$`) }).count();
     check(`a closed row shows the problem "${label}" once`, (await badges()) === 1);
     await row.locator('.check-title').click();
-    await row.locator('.problem-list').waitFor();
-    check(`an opened row shows the problem "${label}" once`, (await badges()) === 1);
+    await page.getByRole('dialog').locator('.problem-list').waitFor();
+    check(
+      `the panel shows the problems of the row`,
+      (await page.getByRole('dialog').locator('.problem-list').count()) === 1,
+    );
   } finally {
     for (const question of made) await api('DELETE', `/api/questions/${question.id}/`);
     const areas = (await api('GET', `/api/exams/${slug}/areas/`)).json.areas.filter(

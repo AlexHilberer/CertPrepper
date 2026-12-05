@@ -81,11 +81,14 @@ run(async () => {
     await page.route(/\/api\/uploads\/sources\//, route => route.fulfill({ body: PNG, contentType: 'image/png' }));
     // The default tab lists only questions that need review, which the local data may not hold.
     await page.goto(`${base}/review?preset=all`);
-    const reviewItem = page.locator('.review-row').first();
-    await reviewItem.locator('.check-title').click({ timeout: 60000 });
+    await page.locator('.review-row').first().locator('.check-title').click({ timeout: 60000 });
+    const reviewItem = page.getByRole('dialog');
     await reviewItem.locator('.import-side').waitFor();
     // The Check row above the question loads its own answer and pushes the question down: measure after it settled.
-    await reviewItem.locator('.question-check button').waitFor({ timeout: 8000 }).catch(() => {});
+    await reviewItem
+      .locator('.question-check button')
+      .waitFor({ timeout: 8000 })
+      .catch(() => {});
     await sleep(300);
     const q = await reviewItem.locator('.import-item-body > :first-child').boundingBox();
     const side2 = await reviewItem.locator('.import-side').boundingBox();

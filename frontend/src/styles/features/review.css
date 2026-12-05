@@ -68,8 +68,6 @@
 
 .review-verify { margin-left: auto; }
 
-.review-row-open { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-
 .check-excerpt { margin: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
 
 .browse-presets { margin: 4px 0 12px; }
@@ -88,13 +86,12 @@
   .browse-presets .segmented label { display: flex; align-items: center; justify-content: center; min-height: 40px; }
 }
 
-.check-title { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 600; text-align: left; }
+.check-title { display: block; cursor: pointer; width: 100%; padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 600; text-align: left; }
 
 .check-title .check-excerpt { margin: 0; color: inherit; }
 
-.check-title::before { content: '▸ '; color: var(--color-text-muted); }
 
-.check-title[aria-expanded='true']::before { content: '▾ '; }
+
 
 
 .flag-cards { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }

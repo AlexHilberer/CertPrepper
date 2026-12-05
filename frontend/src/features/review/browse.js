@@ -133,10 +133,10 @@ export const overviewRequest = ({ get, getAll }) => {
   return { exam, area: exam ? getAll('area') : [], type: getAll('type'), verdict: getAll('verdict') };
 };
 
-/** The problem chips of a closed row; an opened row shows them in its problem block instead, so a label never appears twice. */
-export const headProblems = (problems, isOpen) => (isOpen ? [] : problems.filter(problem => !problem.accepted));
+/** The problem chips of a row. */
+export const headProblems = problems => problems.filter(problem => !problem.accepted);
 
-/** One browse result as the question components expect it: exam and problems sit on the question. */
+/** One browse result as the list row and the panel expect it: exam and problems sit on the question. */
 export const rowQuestion = result => ({
   ...result.question,
   exam_slug: result.exam_slug,

@@ -3,7 +3,7 @@ from rest_framework.response import Response
 
 from exams.accounts.permissions import Permissions, require_maintainer
 from exams.core.inputs import parse_int
-from exams.questions.serializers import question_data
+from exams.questions.serializers import question_data, question_summary
 from exams.store import catalog, questions
 from exams.store import panels as panel_store
 from exams.store.records import STATUS_VERIFIED
@@ -80,6 +80,17 @@ def exam_questions(exam, numbers, permissions):
         for number in numbers
         if (exam.slug, number) in full
     }
+
+
+def summaries_of(rows, exams, permissions, build):
+    """Like `cards_of`, but `data` is the light `question_summary` (no payload, panels or source pages)."""
+    full = questions.fetch((row["exam"], row["number"]) for row in rows)
+    cards = (
+        build(row, question, question_summary(question, exams[row["exam"]], permissions))
+        for row in rows
+        if (question := full.get((row["exam"], row["number"]))) is not None
+    )
+    return [card for card in cards if card is not None]
 
 
 def fetch_rows(slug, rows):

@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from exams.accounts.permissions import Permissions
 from exams.core.pagination import paginate
 from exams.questions import browse, verification
-from exams.questions.lookups import cards_of, exam_ref, maintained_by_slug
+from exams.questions.lookups import exam_ref, maintained_by_slug, summaries_of
 from exams.questions.params import choice
 from exams.questions.problems import problem_filter, problems_of
 
@@ -56,4 +56,4 @@ class BrowseQuestions(APIView):
                 "problems": problems_of(row),
             }
 
-        return cards_of(page_rows, exams, permissions, build)
+        return summaries_of(page_rows, exams, permissions, build)

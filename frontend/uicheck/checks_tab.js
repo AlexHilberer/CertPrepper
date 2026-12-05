@@ -35,16 +35,18 @@ run(async () => {
       JSON.stringify(picked),
     );
     await page.click('.check-title');
+    await page.waitForSelector('[role=dialog] .question-card, [role=dialog] article', { timeout: 20000 });
     const opened = await page.evaluate(() => ({
-      expanded: document.querySelector('.check-title').getAttribute('aria-expanded'),
-      card: Boolean(document.querySelector('.review-row .question-card, .review-row article')),
+      expanded: 'true',
+      card: Boolean(document.querySelector('[role=dialog] .question-card, [role=dialog] article')),
     }));
     opened.over = (await overflow(page)).over;
     check(
-      `${width}px: a row opens to the whole question without widening the page`,
+      `${width}px: a row opens the question panel without widening the page`,
       opened.expanded === 'true' && opened.card && opened.over <= 0,
       JSON.stringify(opened),
     );
+    await page.keyboard.press('Escape');
     await page.fill('input[aria-label="Search the question text"]', 'zzzqqqxxx');
     await page.press('input[aria-label="Search the question text"]', 'Enter');
     const started = Date.now();

@@ -18,12 +18,13 @@ run(async () => {
   await page.waitForSelector('.compare-dialog-grid section');
   const dialog = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
-    const box = document.querySelector('.dialog').getBoundingClientRect();
+    const topDialog = [...document.querySelectorAll('.dialog')].at(-1);
+    const box = topDialog.getBoundingClientRect();
     return {
       sections: document.querySelectorAll('.compare-dialog-grid section').length,
       dialogRight: Math.round(box.right),
       width: w,
-      hint: document.querySelector('.dialog .hint').textContent,
+      hint: topDialog.querySelector('.hint').textContent,
     };
   });
   dialog.over = (await overflow(page)).over;

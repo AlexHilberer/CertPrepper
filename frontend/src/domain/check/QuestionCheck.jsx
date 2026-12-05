@@ -8,8 +8,11 @@ import CheckResult from './CheckResult.jsx';
 import usePollWhile from '../../shared/hooks/usePollWhile.js';
 import { isNewCheck, MAX_QUESTION_POLLS, QUESTION_POLL_MS } from './checks.js';
 
-/** The Check action of one question and, once there is one, its verdict; nothing for a provider without a source. */
-export default function QuestionCheck({ questionId }) {
+/**
+ * The Check action of one question and, once there is one, its verdict; nothing for a provider without a source.
+ * `children` are more buttons for the bar beside Check, which then shows even without a source.
+ */
+export default function QuestionCheck({ questionId, children = null }) {
   const { user } = useAuth();
   const loaded = useFetch(() => api.questionCheck(questionId), [questionId]);
   const [live, setLive] = useState(null);
@@ -35,24 +38,28 @@ export default function QuestionCheck({ questionId }) {
     QUESTION_POLL_MS,
   );
 
-  if (!current?.checkable) return null;
+  const canCheck = Boolean(current?.checkable);
+  if (!canCheck && !children) return null;
   return (
     <div className="question-check">
-      {user.is_admin && (
+      {((user.is_admin && canCheck) || children) && (
         <div className="review-bar">
-          <button
-            type="button"
-            className="button"
-            onClick={queue.run}
-            disabled={queue.isBusy || wait !== null}
-            aria-busy={wait !== null}
-          >
-            <Icon name="refresh" />
-            {wait !== null ? 'Checking…' : current.check ? 'Check again' : 'Check'}
-          </button>
+          {user.is_admin && canCheck && (
+            <button
+              type="button"
+              className="button"
+              onClick={queue.run}
+              disabled={queue.isBusy || wait !== null}
+              aria-busy={wait !== null}
+            >
+              <Icon name="refresh" />
+              {wait !== null ? 'Checking…' : current.check ? 'Check again' : 'Check'}
+            </button>
+          )}
+          {children}
         </div>
       )}
-      {current.check && <CheckResult check={current.check} isStale={current.check.stale} />}
+      {canCheck && current.check && <CheckResult check={current.check} isStale={current.check.stale} />}
     </div>
   );
 }

@@ -164,6 +164,18 @@ class BrowseTests(StorageTestCase):
         self.assertEqual((row["check"]["verdict"], row["check"]["stale"]), ("outdated", False))
         self.assertEqual(row["problems"], [])
 
+    def test_a_result_holds_only_the_light_question_the_panel_loads_the_rest(self):
+        self.question("dp-700", 1)
+        summary = self.get("preset=all", self.keeper).json()["results"][0]["question"]
+        self.assertEqual(
+            sorted(summary),
+            sorted(
+                ["id", "version", "number", "type", "status", "area", "stem", "retired", "has_previous", "can_verify"]
+            ),
+        )
+        self.assertLessEqual(len(summary["stem"]), 200)
+        self.assertFalse(summary["has_previous"])
+
 
 class PresetCountsTests(StorageTestCase):
     def test_every_preset_is_counted_in_one_pass(self):

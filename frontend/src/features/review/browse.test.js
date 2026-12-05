@@ -168,8 +168,7 @@ describe('headProblems', () => {
     { id: 'no_area', accepted: false },
     { id: 'reveal_only', accepted: true },
   ];
-  it('shows the open problems on a closed row and none on an opened one', () => {
-    expect(headProblems(problems, false)).toEqual([problems[0]]);
-    expect(headProblems(problems, true)).toEqual([]);
+  it('lists only the open problems', () => {
+    expect(headProblems(problems)).toEqual([problems[0]]);
   });
 });

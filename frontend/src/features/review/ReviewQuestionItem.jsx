@@ -1,39 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import QuestionCheck from '../../domain/check/QuestionCheck.jsx';
-import CheckResult from '../../domain/check/CheckResult.jsx';
 import { excerpt, verdictLabel, verdictTone } from '../../domain/check/checks.js';
-import QuestionCard from '../../domain/question/QuestionCard.jsx';
-import QuestionWithSource from '../../domain/question/QuestionWithSource.jsx';
 import { StatusChip } from '../../domain/question/StatusChips.jsx';
 import { typeLabel } from '../../domain/question/questionTypes.js';
-import useFetch from '../../shared/hooks/useFetch.js';
-import { api } from '../../shared/lib/api.js';
 import Chip from '../../shared/ui/Chip.jsx';
 import HelpTip from '../../shared/ui/HelpTip.jsx';
 import Icon from '../../shared/ui/Icon.jsx';
-import { editUrl, headProblems, rowQuestion } from './browse.js';
-import ProblemList from './ProblemList.jsx';
+import { headProblems, rowQuestion } from './browse.js';
+import ReviewQuestionPanel from './ReviewQuestionPanel.jsx';
 import { REVIEW_HELP } from './reviewHelp.js';
 
-function OpenProblems({ question, problemActions }) {
-  const hasNoArea = question.problems.some(problem => problem.id === 'no_area' && !problem.accepted);
-  const areas = useFetch(() => (hasNoArea ? api.examAreas(question.exam_slug) : Promise.resolve(null)), [hasNoArea]);
-  return (
-    <ProblemList
-      question={question}
-      areas={areas.data?.areas ?? []}
-      isBusy={problemActions.isBusy}
-      onSetArea={problemActions.setArea}
-      onAccept={problemActions.accept}
-    />
-  );
-}
-
 /**
- * One question of the Questions tab: its text and chips while closed; opened, the whole question with its
- * source pages, check, earlier version, problems and the actions the question's flags allow.
- * `isPicked` is null for people who cannot select questions.
+ * One question of the Questions tab as a light row: text, chips and a quick Verify. A click opens the question
+ * panel, which loads the whole question. `isPicked` is null for people who cannot select questions.
  */
 export default function ReviewQuestionItem({
   result,
@@ -49,8 +28,23 @@ export default function ReviewQuestionItem({
   onDeleted,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [loads, setLoads] = useState(0);
   const question = rowQuestion(result);
   const { check } = result;
+  const reloadAfter = handler => async question => {
+    await handler(question);
+    setLoads(count => count + 1);
+  };
+  const handlers = {
+    onVerify: reloadAfter(onVerify),
+    onUnverify: reloadAfter(onUnverify),
+    onRestored,
+    onRetireChange: reloadAfter(onRetireChange),
+    onDeleting,
+    onDeleteFailed,
+    onDeleted,
+  };
+
   return (
     <li className="review-row">
       {isPicked !== null && (
@@ -64,7 +58,7 @@ export default function ReviewQuestionItem({
         </label>
       )}
       <div className="review-row-body">
-        <button type="button" className="check-title" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}>
+        <button type="button" className="check-title" aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
           <span className="check-excerpt">{excerpt(question.stem, 200) || `Question ${question.number}`}</span>
         </button>
         <div className="review-row-head">
@@ -76,13 +70,13 @@ export default function ReviewQuestionItem({
           {question.area && <span className="chip">{question.area}</span>}
           {question.retired && <Chip tone="warning">Retired</Chip>}
           {question.status && <StatusChip status={question.status} />}
-          {headProblems(question.problems, isOpen).map(problem => (
+          {headProblems(question.problems).map(problem => (
             <Chip key={problem.id} tone="danger">
               {problem.label}
             </Chip>
           ))}
           {check && <Chip tone={verdictTone(check.verdict)}>{verdictLabel(check.verdict)}</Chip>}
-          {question.previous && (
+          {question.has_previous && (
             <>
               <Chip tone="warning">Changed by the verifier</Chip>
               <HelpTip label="Changed by the verifier">{REVIEW_HELP.changedByVerifier}</HelpTip>
@@ -102,26 +96,15 @@ export default function ReviewQuestionItem({
           )}
         </div>
         {isOpen && (
-          <div className="review-row-open">
-            {question.problems.length > 0 && <OpenProblems question={question} problemActions={problemActions} />}
-            {isPicked !== null ? (
-              <QuestionCheck questionId={question.id} />
-            ) : (
-              check && <CheckResult check={check} isStale={check.stale} />
-            )}
-            <QuestionWithSource question={question} onRestored={onRestored}>
-              <QuestionCard
-                question={question}
-                isRevealedByDefault
-                isExplanationOpen
-                editUrl={editUrl(result)}
-                onRetireChange={onRetireChange}
-                onDeleting={onDeleting}
-                onDeleteFailed={onDeleteFailed}
-                onDeleted={onDeleted}
-              />
-            </QuestionWithSource>
-          </div>
+          <ReviewQuestionPanel
+            key={loads}
+            row={question}
+            check={check}
+            canCheck={isPicked !== null}
+            problemActions={problemActions}
+            handlers={handlers}
+            onClose={() => setIsOpen(false)}
+          />
         )}
       </div>
     </li>

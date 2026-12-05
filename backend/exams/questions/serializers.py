@@ -43,3 +43,24 @@ def question_data(question, exam, panels_by_id, permissions):
             else {}
         ),
     }
+
+
+STEM_EXCERPT = 200
+
+
+def question_summary(question, exam, permissions):
+    """The few fields a list row needs; the whole question comes from the question endpoint when it is opened."""
+    area = next((area["name"] for area in exam.areas if area["id"] == question.area_id), None)
+    can_maintain = permissions.can_maintain(exam.slug)
+    return {
+        "id": question.id,
+        "version": getattr(question, "version", ""),
+        "number": question.number,
+        "type": question.type,
+        "status": question.status,
+        "area": area,
+        "stem": question.stem[:STEM_EXCERPT],
+        "retired": question.retired,
+        "has_previous": bool(can_maintain and question.previous),
+        "can_verify": can_maintain,
+    }
