@@ -27,7 +27,7 @@ A feature folder of the frontend, routed at `/:providerSlug/:examSlug/cards` (`C
 
 ## How it works
 
-- The setup screen offers the order (random with weak cards more often, or in question order) and mixed answer options; the order is remembered as `random_cards` and the mix as its seed `mix_cards`, so the same options come back in the same mix.
+- The setup screen offers the order (random with weak cards more often, or in question order) and mixed answer options; the order is remembered as `random_cards` and the mix as its seed `mix_cards`. The seed only switches mixing on: a card's options are mixed anew every time it is drawn (`mixedCard`, seed plus draw number), so a card that comes back never shows the same order.
 
 - Flag and Edit (for maintainers) are on every card. Editing returns to `cards?resume=1`, which restores the saved session.
 

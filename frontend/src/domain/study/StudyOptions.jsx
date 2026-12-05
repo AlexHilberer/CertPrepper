@@ -9,6 +9,9 @@ import { NUMBER_HELP, OWN_UNVERIFIED_HELP } from './studyHelp.js';
 const MIX_HELP =
   'Shuffle the answer options of each question where their order means nothing, so you learn the answer and not its position. The same mix comes back every time until you mix again.';
 
+const CARDS_MIX_HELP =
+  'Shuffle the answer options of each question where their order means nothing. A card gets a new order every time it comes up, so you learn the answer and not its position.';
+
 /**
  * The order and answer-mixing choices of a study mode. A shuffle is saved as its seed (empty when off), so the
  * same order comes back on the next visit; `againLabel` adds a button that draws a new seed (not on index cards).
@@ -33,7 +36,7 @@ const OPTIONS = {
       label: 'Random order, weak cards more often',
       help: 'The next card is drawn at random, and the ones you know less well come up more often. Off: the cards come in question order.',
     },
-    { key: 'mix_cards', label: 'Mix answer options', help: MIX_HELP, isSeed: true },
+    { key: 'mix_cards', label: 'Mix answer options', help: CARDS_MIX_HELP, isSeed: true },
     { key: 'show_number_cards', label: 'Show question number', help: NUMBER_HELP },
   ],
   exam: [

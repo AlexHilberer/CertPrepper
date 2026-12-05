@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import { pickInOrder, pickNext } from '../../domain/study/leitner.js';
-import { shuffleQuestion } from '../../domain/question/shuffleOptions.js';
 import { createQuestionPool } from '../../domain/study/questionPool.js';
 import Status from '../../shared/ui/Status.jsx';
 import { useAuth } from '../../shared/session/auth.jsx';
@@ -13,6 +12,7 @@ import {
   EMPTY_COUNTS,
   correctedResult,
   countResult,
+  mixedCard,
   recountResult,
   resultOf,
   savedCounts,
@@ -28,13 +28,8 @@ export default function CardSession({ numbers: poolNumbers, studied, examUrl, ex
     own_unverified_cards: includeOwn,
     show_number_cards: showNumber,
   } = useAuth().user.preferences;
-  const [pool] = useState(() =>
-    createQuestionPool(examSlug, {
-      verifiedOnly: includeOwn ? 'own' : true,
-      prepare: item => (mixSeed ? shuffleQuestion(item, mixSeed) : item),
-    }),
-  );
-  const [, setArrivals] = useState(0);
+  const [pool] = useState(() => createQuestionPool(examSlug, { verifiedOnly: includeOwn ? 'own' : true }));
+  const [arrivals, setArrivals] = useState(0);
   const [loadError, setLoadError] = useState(null);
   const choose = (boxes, last) =>
     isRandom ? pickNext(numbers.current, boxes, Math.random, last, study.marked) : pickInOrder(numbers.current, last);
@@ -55,7 +50,10 @@ export default function CardSession({ numbers: poolNumbers, studied, examUrl, ex
   const saved = useRef(savedCounts(study.stats, numbers.current));
   const offset = useRef(initial?.counts ?? EMPTY_COUNTS);
   const [sessionSeen, setSessionSeen] = useState(() => new Set());
-  const question = pool.get(draw.number);
+  const question = useMemo(
+    () => mixedCard(pool.get(draw.number), mixSeed, draw.id),
+    [arrivals, mixSeed, draw.number, draw.id],
+  );
 
   // The drawn card and the one after it come in one request; a card that no longer exists leaves the session.
   useEffect(() => {

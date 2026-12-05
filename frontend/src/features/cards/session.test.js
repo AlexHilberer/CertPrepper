@@ -3,6 +3,7 @@ import {
   EMPTY_COUNTS,
   adjustments,
   correctedResult,
+  mixedCard,
   savedCounts,
   stripCounts,
   countResult,
@@ -85,5 +86,34 @@ describe('the saved strip', () => {
       { seen: 1, good: 1, partial: 0, wrong: 0 },
     );
     expect(strip.good).toBe(2);
+  });
+});
+
+describe('mixedCard', () => {
+  const choices = text => 'ABCDEF'.split('').map(label => ({ label, text: text(label) }));
+  const question = {
+    id: 'x.1',
+    type: 'multiple_choice',
+    payload: { choices: choices(l => `option ${l}`), answers: ['A'] },
+  };
+  const orderOf = card => card.payload.choices.map(choice => choice.text).join();
+
+  it('leaves the card as it is without a seed', () => {
+    expect(mixedCard(question, '', 3)).toBe(question);
+    expect(mixedCard(undefined, '7', 3)).toBeUndefined();
+  });
+
+  it('gives the same order for the same draw and new orders for later draws', () => {
+    expect(orderOf(mixedCard(question, '7', 4))).toBe(orderOf(mixedCard(question, '7', 4)));
+    const orders = new Set(Array.from({ length: 30 }, (_, draw) => orderOf(mixedCard(question, '7', draw))));
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it('keeps options that refer to each other in place', () => {
+    const positional = {
+      ...question,
+      payload: { choices: choices(l => (l === 'F' ? 'All of the above' : l)), answers: ['F'] },
+    };
+    expect(orderOf(mixedCard(positional, '7', 1))).toBe(orderOf(positional));
   });
 });
