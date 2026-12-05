@@ -21,7 +21,7 @@ The catalog landing page, the question cards of the practice feature and the rev
 
 | File | What it does |
 |------|--------------|
-| `QuestionEditor.jsx` | The page: wires the hooks, renders `QuestionForm` (sections 1 to 3) plus the Attach case study or scenario card, the rail, the footer, the bottom sheet and the dialogs. |
+| `QuestionEditor.jsx` | The page: wires the hooks, renders `QuestionForm` (sections 1 to 3) plus the Attach case study or scenario card, the rail, the footer, the bottom sheet and the dialogs. Enter in a single-line field does not submit the form; saving is the footer button only. |
 | `useQuestionEditor.js` | Loading the exam and the question, the draft, validation, the save flow (submit, update, save and verify), the unsaved-changes guard, the return URL. |
 | `useSimilarQuestions.js` | Debounced (700 ms) call of the similar-question search for the draft, with states idle, checking, ready, unavailable, disabled. |
 | `EditorRail.jsx` | The rail's tabs: Preview, Compare (with a count chip), Assistant. |

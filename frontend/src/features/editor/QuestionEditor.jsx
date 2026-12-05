@@ -123,6 +123,9 @@ export default function QuestionEditor() {
             event.preventDefault();
             requestSave();
           }}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault();
+          }}
           noValidate
         >
           <div className={`editor-grid ${isComparing ? 'is-comparing' : ''}`}>
