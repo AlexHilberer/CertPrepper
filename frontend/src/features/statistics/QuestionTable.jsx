@@ -1,28 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Icon from '../../shared/ui/Icon.jsx';
 import Pagination from '../../shared/ui/Pagination.jsx';
 import { MODES } from './summary.js';
-import {
-  NO_FILTER,
-  STAGE_FILTERS,
-  buildRows,
-  filterRows,
-  pageCount,
-  pageOf,
-  sortWeakestFirst,
-  viewUrl,
-} from './rows.js';
+import { NO_FILTER, STAGE_FILTERS, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst } from './rows.js';
 import { MEMORY_GROUPS } from '../../domain/study/leitner.js';
 import { tagCounts } from './tagList.js';
 import FilterChips from './FilterChips.jsx';
 
 const labelOfGroup = value => MEMORY_GROUPS.find(group => group.value === value).label;
 
-export default function QuestionTable({ questions, study, examUrl, onDelete }) {
+export default function QuestionTable({ questions, study, onView, onDelete }) {
   const [filter, setFilter] = useState(NO_FILTER);
   const [page, setPage] = useState(1);
   const all = useMemo(() => sortWeakestFirst(buildRows(questions, study)), [questions, study]);
+  const byNumber = useMemo(() => new Map(questions.map(question => [question.number, question])), [questions]);
   const tagChoices = tagCounts(study);
   const tags = filter.tags.filter(name => Object.hasOwn(study.tags, name));
   const rows = useMemo(
@@ -156,9 +147,9 @@ export default function QuestionTable({ questions, study, examUrl, onDelete }) {
                 </td>
                 <td data-label="Tags">{row.tags.length > 0 ? row.tags.join(', ') : '–'}</td>
                 <td className="catalog-actions">
-                  <Link to={viewUrl(examUrl, row.number)} className="card-action">
+                  <button type="button" className="card-action" onClick={() => onView(byNumber.get(row.number))}>
                     View
-                  </Link>
+                  </button>
                   {row.hasResults && (
                     <button
                       type="button"

@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import TagControl from '../../domain/study/TagControl.jsx';
-import { stemPreview, viewUrl } from './rows.js';
+import { stemPreview } from './rows.js';
 
 /**
  * The questions that carry one of the person's tags, each with the tag control, so tags can be added, changed
  * or removed question by question. A question whose tag was just removed stays in the list (dimmed) until the
  * person leaves, so the removal can be undone.
  */
-export default function TagQuestions({ name, questions, study, forQuestion, examUrl, onClose }) {
+export default function TagQuestions({ name, questions, study, forQuestion, examUrl, onView, onClose }) {
   const location = useLocation();
   const [numbers] = useState(() => new Set(study.tags[name] ?? []));
   const shown = questions.filter(question => numbers.has(question.number));
@@ -39,9 +39,9 @@ export default function TagQuestions({ name, questions, study, forQuestion, exam
                 <span className="stats-preview">{stemPreview(question.stem)}</span>
               </div>
               <div className="stats-tag-row-actions">
-                <Link to={viewUrl(examUrl, question.number)} className="card-action">
+                <button type="button" className="card-action" onClick={() => onView(question)}>
                   View question
-                </Link>
+                </button>
                 {control && <TagControl study={control} />}
                 {question.can_edit && (
                   <Link

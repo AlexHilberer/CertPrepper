@@ -8,6 +8,7 @@ import usePrimeOverview from '../../domain/study/usePrimeOverview.js';
 import useStudy from '../../domain/study/useStudy.js';
 import Breadcrumbs from '../../shared/ui/Breadcrumbs.jsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.jsx';
+import QuestionPreviewDialog from '../../domain/question/QuestionPreviewDialog.jsx';
 import PageTitle from '../../shared/ui/PageTitle.jsx';
 import Status from '../../shared/ui/Status.jsx';
 import Disclosure from './Disclosure.jsx';
@@ -45,6 +46,7 @@ export default function Statistics() {
   const progress = useFetch(() => api.progress(examSlug, { size: 1, verifiedOnly: false }), [examSlug]);
   const { study, error, reload, renameTag, deleteTag, forQuestion, setHidden } = useStudy(examSlug);
   const [request, setRequest] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const hasData = exam.data && progress.data && study;
   const withQuestions = render => (questions.data ? render(questions.data) : <Status fetch={questions} />);
   const unrecorded = study ? MODE_NAMES.filter(([mode]) => !study.tracking[mode]).map(([, name]) => name) : [];
@@ -83,12 +85,7 @@ export default function Statistics() {
           <ExamHistory examSlug={examSlug} />
           <Disclosure icon="chart" title="Questions, weakest first" onOpen={() => setWantsQuestions(true)}>
             {withQuestions(list => (
-              <QuestionTable
-                questions={list}
-                study={study}
-                examUrl={`/${providerSlug}/${examSlug}`}
-                onDelete={removeResults}
-              />
+              <QuestionTable questions={list} study={study} onView={setViewing} onDelete={removeResults} />
             ))}
           </Disclosure>
           {study.hidden.length > 0 && (
@@ -102,7 +99,7 @@ export default function Statistics() {
                 <HiddenQuestions
                   questions={list}
                   study={study}
-                  examUrl={`/${providerSlug}/${examSlug}`}
+                  onView={setViewing}
                   onRestore={number => setHidden(number, false)}
                 />
               ))}
@@ -141,10 +138,18 @@ export default function Statistics() {
               study={study}
               forQuestion={forQuestion}
               examUrl={`/${providerSlug}/${examSlug}`}
+              onView={setViewing}
               onClose={() => setSearchParams({})}
             />
           )}
         </>
+      )}
+      {viewing && (
+        <QuestionPreviewDialog
+          question={viewing}
+          title={`Question ${viewing.number}`}
+          onClose={() => setViewing(null)}
+        />
       )}
       {request && (
         <ConfirmDialog

@@ -55,15 +55,18 @@ run(async () => {
     (await numbers()).join() === '1',
     (await numbers()).join(),
   );
-  await page.getByRole('link', { name: 'View' }).first().click();
-  await page.waitForSelector('article.question-card');
+  await page.getByRole('button', { name: 'View', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  check('View opens the question in a dialog', (await dialog.locator('article.question-card').count()) === 1);
+  check('the dialog fits at 390 px', await fits(page));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  check('Escape closes it and the page stays on the statistics', page.url().endsWith('/statistics'));
   check(
-    'View opens the question with a Back to statistics button',
-    (await page.getByRole('link', { name: 'Back to statistics' }).count()) === 1,
+    'the chosen filters and the list are unchanged',
+    (await difficult.first().getAttribute('aria-pressed')) === 'true' && (await numbers()).join() === '1',
   );
-  await page.getByRole('link', { name: 'Back to statistics' }).click();
-  await page.waitForURL('**/statistics');
-  check('Back returns to the statistics page', page.url().endsWith('/statistics'));
   check('no horizontal overflow at 390 px', await fits(page));
   await api('PUT', `${study}/tags/`, { number: 1, tags: [], marked: false });
   await api('PUT', `${study}/tags/`, { number: 2, tags: [] });

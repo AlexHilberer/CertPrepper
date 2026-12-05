@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTER, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst, stemPreview, viewUrl } from './rows.js';
+import { NO_FILTER, buildRows, filterRows, pageCount, pageOf, sortWeakestFirst, stemPreview } from './rows.js';
 
 const study = {
   enabled: true,
@@ -67,11 +67,5 @@ describe('rows', () => {
         2,
       ),
     ).toHaveLength(5);
-  });
-});
-
-describe('viewUrl', () => {
-  it('opens one question alone in the practice page', () => {
-    expect(viewUrl('/microsoft/az-900', 21)).toBe('/microsoft/az-900/questions?question=21&verified=0');
   });
 });

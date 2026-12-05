@@ -81,6 +81,3 @@ export function filterRows(rows, { marked, stages, tags }) {
 export const pageCount = (count, size = PAGE_SIZE) => pageCountOf(count, size);
 
 export const pageOf = (rows, page, size = PAGE_SIZE) => rows.slice((page - 1) * size, page * size);
-
-/** The practice page that shows one question alone, including one the person hid. */
-export const viewUrl = (examUrl, number) => `${examUrl}/questions?question=${number}&verified=0`;
