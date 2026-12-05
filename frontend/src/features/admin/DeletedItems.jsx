@@ -214,6 +214,7 @@ export default function DeletedItems({ onChanged }) {
             </>
           }
           load={() => api.deletedQuestion(viewing.id)}
+          isRevealed={false}
           onClose={() => setViewing(null)}
           footer={() => (
             <>

@@ -82,8 +82,7 @@ export default function ReviewQuestionPanel({ row, check, canCheck, problemActio
             <QuestionWithSource question={question} onRestored={onRestored}>
               <QuestionCard
                 question={question}
-                isRevealedByDefault
-                isExplanationOpen
+                isRevealedByDefault={false}
                 editUrl={editUrl({ ...row, question })}
                 onRetireChange={onRetireChange}
                 onDeleting={onDeleting}
