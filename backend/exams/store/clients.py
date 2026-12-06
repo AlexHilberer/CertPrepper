@@ -16,6 +16,7 @@ TABLES = [
     "exports",
     "progress",
     "study",
+    "notes",
     "attempts",
     "flags",
     "embeddings",

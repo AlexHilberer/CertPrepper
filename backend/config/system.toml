@@ -132,6 +132,7 @@ max_messages = 100   # messages in the conversation about one flag
 max_tags_per_exam = 50      # different tags one person may use in one exam
 max_tags_per_question = 10  # tags one person may put on one question
 max_tag_length = 30         # characters of a tag name
+max_note_chars = 5000       # characters of one private note on a question
 
 [voice]
 model_attempts = 2          # a spoken turn must answer before the 45 s gateway limit

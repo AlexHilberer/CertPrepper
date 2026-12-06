@@ -19,7 +19,7 @@ It is on the fifth level of [`exams/`](../README.md), above `questions` and `cat
 | `overview.py` | `ExamOverviewView`: the exam, practice progress, study record and attempts in one response, built from the same payload functions as the single endpoints (`exam_payload`, `progress_payload`, `study_payload`, `attempts_payload`) with the questions scanned once. |
 | `practice/` | Practice mode: `views.py` has progress (GET, PUT, DELETE) and the stored answers. |
 | `exam/` | Exam mode: `exam_mode.py` has `build_exam` (picks the questions of an exam), the area allocation, `is_passed` and the constants `PASS_PERCENT` and `DEFAULT_COUNT`; `views.py` has exam start and attempts (list, create, delete one or all). |
-| `record/` | The record all modes share: `memory.py` (outcome of a result, Leitner box rules, per-mode counts, tags and the difficult mark, deleting results, the payload), `recording.py` (validates checked results and stores them) and `views.py` (the study endpoints: record, results, tags, tag rename, delete one question's results). |
+| `record/` | The record all modes share: `memory.py` (outcome of a result, Leitner box rules, per-mode counts, tags and the difficult mark, deleting results, the payload), `recording.py` (validates checked results and stores them) `notes.py` (the private notes endpoints) and `views.py` (the study endpoints: record, results, tags, tag rename, delete one question's results). |
 
 ## How it works
 
@@ -66,6 +66,7 @@ All under `/api/`, signed in:
 - `GET`, `DELETE exams/<slug>/study/` (`?mode=` limits the delete to one mode): `{tracking, boxes, marked, tags, stats, totals}` (`tracking` says per mode whether results are kept)
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
 - `DELETE exams/<slug>/study/marks/?mode=` removes the difficult mark from every question, or only from the questions that have results in that mode
+- `GET exams/<slug>/study/notes/` lists the numbers the person wrote a note on; `GET`/`PUT exams/<slug>/study/notes/<number>/` read and save the person's private Markdown note on one question (`{text}`, at most `max_note_chars`; an empty text removes it). Notes sit in their own `notes` table, so they never load with the study record.
 - `PUT exams/<slug>/study/hidden/` `{number, hidden}` hides a question for the person only (stored in the record as `hidden`, not tied to the `track_*` preferences); hidden questions leave the question list (unless `include_hidden=1`), exam start, practice progress and the voice assistant
 - `PUT exams/<slug>/study/tags/` `{number, tags, marked?}`, `DELETE exams/<slug>/study/tags/?name=`, `POST exams/<slug>/study/tags/rename/` `{from, to}`
 - `DELETE exams/<slug>/study/<number>/` (`?mode=` for one mode)
