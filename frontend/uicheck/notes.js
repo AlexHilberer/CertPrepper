@@ -15,20 +15,26 @@ run(async () => {
   ]) {
     const { browser, context, page } = await open(size);
     const { api } = makeApi(context);
-    const first = (await api('GET', `/api/exams/${slug}/questions/?page_size=1`)).json.results[0].number;
-    await api('PUT', `/api/exams/${slug}/study/notes/${first}/`, { text: '' });
     const card = await openCard(page, slug);
+    const first = Number((await card.getAttribute('id')).replace('question-', ''));
+    await api('PUT', `/api/exams/${slug}/study/notes/${first}/`, { text: '' });
     const label = `${size.width}px`;
     check(`${label}: no Notes button before the answer is shown`, (await card.locator('.note-button').count()) === 0);
     await card.getByRole('button', { name: 'Show solution' }).click();
     await card.locator('.note-button').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Note').fill('**remember** this');
-    await page.waitForTimeout(1500);
+    await dialog.getByText(/^Saved/).waitFor({ timeout: 15000 });
     check(
       `${label}: the note is saved by itself`,
       (await api('GET', `/api/exams/${slug}/study/notes/${first}/`)).json.text === '**remember** this',
     );
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    check(
+      `${label}: the preview renders the Markdown`,
+      (await dialog.locator('.markdown-preview strong').textContent()) === 'remember',
+    );
+    await dialog.getByRole('button', { name: 'Write', exact: true }).click();
     const box = await dialog.boundingBox();
     check(`${label}: the dialog fits the screen`, box.x >= 0 && box.x + box.width <= size.width && (await fits(page)));
     if (size.width < 640) check(`${label}: it is a bottom sheet`, Math.abs(box.y + box.height - size.height) < 2);

@@ -40,7 +40,7 @@ Features never import each other, so everything they share about studying lives 
 | `studyHelp.js`        | The help texts of the study switches (question number, own unverified questions, solutions at once), shared by `StudyOptions` and the practice settings. |
 | `TagInput.jsx`        | The field of the tag popup: the exam's tags that are not on the question are offered while typing (`suggestTags`), ArrowUp/ArrowDown move the highlight, Enter adds it or the typed text, Escape closes the list. |
 | `NoteControl.jsx`     | The Notes button of an answered question ("Add note", or "My note" when one exists); opens `NotesDialog`. |
-| `NotesDialog.jsx`     | The private note of one question: rendered Markdown in view mode, `MarkdownField` (no pictures) in edit mode, saved as the person types and on close; a bottom sheet on a phone. |
+| `NotesDialog.jsx`     | The private note of one question: rendered Markdown in view mode, `MarkdownField` (Write and Preview tabs, no pictures) in edit mode, saved as the person types and on close; a bottom sheet on a phone. |
 | `TagControl.jsx`      | The difficult star and a Tags button that opens a popup with the question's tags (a field to add one, a button to remove each); the tags are not shown on the card; `canTag={false}` shows only the star (exam mode hides everything else while the exam runs).                  |
 
 ## How it works

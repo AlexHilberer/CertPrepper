@@ -75,7 +75,6 @@ export default function NotesDialog({ note, number, onClose }) {
               value={text}
               onChange={change}
               rows={6}
-              hasPreview={false}
               hasImages={false}
               placeholder="Write down what you want to remember about this question. Only you can see it."
               error={text.length > MAX_CHARS ? `At most ${MAX_CHARS} characters.` : null}
