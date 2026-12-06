@@ -7,7 +7,7 @@ import Banners from './Banners.jsx';
 import ErrorBoundary from '../shared/ui/ErrorBoundary.jsx';
 import Status from '../shared/ui/Status.jsx';
 import UserMenu from './UserMenu.jsx';
-import PrevisionzLoader from './PrevisionzLoader.jsx';
+import BrandLoader from './BrandLoader.jsx';
 import { loaderReady } from './loaderReady.js';
 import ThemeToggle from './ThemeToggle.jsx';
 import Admin from '../features/admin/Admin.jsx';
@@ -37,7 +37,7 @@ export default function App() {
   }, [pathname]);
   return (
     <>
-      {showsLoader && <PrevisionzLoader ready={loaderReady({ isSettled, pathname, startDataReady })} />}
+      {showsLoader && <BrandLoader ready={loaderReady({ isSettled, pathname, startDataReady })} />}
       <header className="app-bar">
         <Link to="/" className="brand">
           CertPrepper

@@ -1,4 +1,4 @@
-/* The Previsionz loading screen (app/PrevisionzLoader.jsx): overlay, exit, progress bar. The logo's own animation is in shared/brand-logo.css. */
+/* The loading screen (app/BrandLoader.jsx): overlay, exit, progress bar. The logo's own animation is in shared/brand-logo.css. */
 
 .pzl-overlay {
   --pzl-bg: var(--color-bg);
@@ -25,7 +25,7 @@
 .pzl-exit { opacity: 0; pointer-events: none; }
 .pzl-exit .pzl-logo { transform: scale(1.08); }
 
-/* hand-over on the start page: the backdrop clears while the logo flies to the hero (PrevisionzLoader sets its transform) */
+/* hand-over on the start page: the backdrop clears while the logo flies to the hero (BrandLoader sets its transform) */
 .pzl-handoff { background-color: transparent; pointer-events: none; transition: background-color var(--pzl-exit, 700ms) ease; }
 .pzl-handoff :is(.pzl-bar, .pzl-note) { animation: none; opacity: 0; transition: opacity 0.25s ease; }
 

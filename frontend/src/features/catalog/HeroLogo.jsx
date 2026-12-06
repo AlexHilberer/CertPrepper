@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import PrevisionzLogo from '../../shared/ui/PrevisionzLogo.jsx';
+import BrandLogo from '../../shared/ui/BrandLogo.jsx';
 import { ARRIVED_EVENT, SKIPPED_EVENT, isLoaderShown } from '../../shared/ui/brandHandoff.js';
 
 /**
- * The Previsionz logo beside the start page heading. While the loading screen is up it waits hidden: the
+ * The brand logo beside the start page heading. While the loading screen is up it waits hidden: the
  * loader's logo flies here and this one takes over without a second intro; otherwise it draws itself in.
  */
 export default function HeroLogo() {
@@ -23,7 +23,7 @@ export default function HeroLogo() {
 
   return (
     <div className="hero-art" data-brand-target aria-hidden="true">
-      <PrevisionzLogo className={`hero-logo is-${state}`} />
+      <BrandLogo className={`hero-logo is-${state}`} />
     </div>
   );
 }

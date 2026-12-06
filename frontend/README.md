@@ -12,14 +12,14 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `package.json` | Scripts, dependencies and dev dependencies. |
-| `vite.config.js` | Vite config: the React plugin, file polling for Docker bind mounts, and the dev proxy to the backend. |
-| `index.html` | The single HTML page: sets the colour theme before first paint, pings `/api/health/` to wake a sleeping API, mounts `src/main.jsx` into `#root`. |
-| `Dockerfile` | Dev image (node 20): `npm ci`, copy the sources and run the dev server on 0.0.0.0:5173. |
-| `.prettierrc.json` | Prettier settings: 120 columns, single quotes, semicolons, trailing commas, no parentheses around a single arrow argument. |
-| `public/` | Files copied as they are into the build: `favicon.svg`, `staticwebapp.config.json` and `certprepper-questions-example.zip` (the sample bank linked from the import page). |
+| File               | What it does                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`     | Scripts, dependencies and dev dependencies.                                                                                                                               |
+| `vite.config.js`   | Vite config: the React plugin, file polling for Docker bind mounts, and the dev proxy to the backend.                                                                     |
+| `index.html`       | The single HTML page: sets the colour theme before first paint, pings `/api/health/` to wake a sleeping API, mounts `src/main.jsx` into `#root`.                          |
+| `Dockerfile`       | Dev image (node 20): `npm ci`, copy the sources and run the dev server on 0.0.0.0:5173.                                                                                   |
+| `.prettierrc.json` | Prettier settings: 120 columns, single quotes, semicolons, trailing commas, no parentheses around a single arrow argument.                                                |
+| `public/`          | Files copied as they are into the build: `favicon.svg`, `staticwebapp.config.json` and `certprepper-questions-example.zip` (the sample bank linked from the import page). |
 
 ## How it works
 
@@ -40,7 +40,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 
 ## Interfaces
 
-- Environment: `BACKEND_URL` (dev proxy target) and `VITE_APPINSIGHTS_CONNECTION_STRING` (build time).
+- Environment: `BACKEND_URL` (dev proxy target) `VITE_APPINSIGHTS_CONNECTION_STRING` and `VITE_BRAND` (both build time; `generic` shows the CertPrepper terminal logo, anything else the Previsionz logo).
 - The app expects the JSON API at `/api/`, images at `/api/media/` and `/api/uploads/`, and PDFs at `/api/exports/`.
 
 ## Tests

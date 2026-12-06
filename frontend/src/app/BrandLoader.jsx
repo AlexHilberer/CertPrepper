@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import PrevisionzLogo from '../shared/ui/PrevisionzLogo.jsx';
+import BrandLogo from '../shared/ui/BrandLogo.jsx';
 import {
   ARRIVED_EVENT,
   SKIPPED_EVENT,
@@ -12,11 +12,11 @@ const SLOW_MS = 15_000;
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Full-screen loading screen with the animated Previsionz logo: shown while the app starts, kept until `ready`
+ * Full-screen loading screen with the animated brand logo: shown while the app starts, kept until `ready`
  * is true and the intro animation has had its time (`minDuration`), then faded out and gone.
  * The logo is as wide as the screen allows and never taller than about half of it (phones in landscape).
  */
-export default function PrevisionzLoader({
+export default function BrandLoader({
   ready,
   minDuration = 2000,
   maxDuration = 65_000,
@@ -97,7 +97,7 @@ export default function PrevisionzLoader({
       aria-live="polite"
       aria-label="Loading CertPrepper"
     >
-      <PrevisionzLogo className="pzl-logo" style={{ width: logoWidth }} />
+      <BrandLogo className="pzl-logo" style={{ width: logoWidth }} />
 
       {/* indeterminate progress bar under the logo */}
       <div className="pzl-bar" style={{ width: logoWidth }}>

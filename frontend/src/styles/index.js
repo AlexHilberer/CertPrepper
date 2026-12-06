@@ -19,6 +19,7 @@ import './shared/tabs.css';
 import './shared/dialog.css';
 import './app/shell.css';
 import './shared/brand-logo.css';
+import './shared/brand-logo-generic.css';
 import './app/loader.css';
 import './domain/question.css';
 import './domain/exam.css';
