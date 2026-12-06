@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import BrandLogo from '../shared/ui/BrandLogo.jsx';
+import BrandLogo, { isGenericBrand } from '../shared/ui/BrandLogo.jsx';
+import GenericStage from './GenericStage.jsx';
 import {
   ARRIVED_EVENT,
   SKIPPED_EVENT,
@@ -18,10 +19,10 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
  */
 export default function BrandLoader({
   ready,
-  minDuration = 2000,
+  minDuration = isGenericBrand ? 3000 : 2000,
   maxDuration = 65_000,
   exitDuration = 700,
-  logoWidth = 'min(80vw, 480px, 80vh)',
+  logoWidth = isGenericBrand ? 'min(64vw, 320px, 46vh)' : 'min(80vw, 480px, 80vh)',
 }) {
   const [phase, setPhase] = useState('show'); // show -> exit -> gone
   const [isSlow, setIsSlow] = useState(false);
@@ -97,7 +98,11 @@ export default function BrandLoader({
       aria-live="polite"
       aria-label="Loading CertPrepper"
     >
-      <BrandLogo className="pzl-logo" style={{ width: logoWidth }} />
+      {isGenericBrand ? (
+        <GenericStage width={logoWidth} />
+      ) : (
+        <BrandLogo className="pzl-logo" style={{ width: logoWidth }} />
+      )}
 
       {/* indeterminate progress bar under the logo */}
       <div className="pzl-bar" style={{ width: logoWidth }}>
