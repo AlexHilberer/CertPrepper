@@ -47,7 +47,8 @@ function SegmentTextarea({ control, id, text, rows, placeholder, onChange, onPas
 
 /**
  * A Markdown text field where the app's own pictures show in place of their `![](…)` link; click a
- * picture to crop it. `hasPreview` adds Write/Preview tabs (for places without a live preview).
+ * picture to crop it. `hasPreview` adds Write/Preview tabs (for places without a live preview); `hasImages`
+ * false removes picture upload.
  */
 export default function MarkdownField({
   id,
@@ -60,6 +61,7 @@ export default function MarkdownField({
   rows = 5,
   placeholder = '',
   hasPreview = true,
+  hasImages = true,
 }) {
   const fileInput = useRef(null);
   const caret = useRef({ segment: null, offset: 0, end: 0 });
@@ -107,6 +109,7 @@ export default function MarkdownField({
   }
 
   function handlePaste(event) {
+    if (!hasImages) return;
     const image = imageFrom(event.clipboardData);
     if (!image) return;
     event.preventDefault();
@@ -115,6 +118,7 @@ export default function MarkdownField({
 
   function handleDrop(event) {
     setIsDropTarget(false);
+    if (!hasImages) return;
     const image = imageFrom(event.dataTransfer);
     if (!image) return;
     event.preventDefault();
@@ -189,21 +193,25 @@ export default function MarkdownField({
                 ))}
               </div>
             ) : null}
-            <button
-              type="button"
-              className="markdown-image"
-              onClick={() => fileInput.current.click()}
-              disabled={isUploading}
-            >
-              {isUploading ? 'Uploading…' : '+ Image'}
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/png,image/jpeg,image/gif,image/webp"
-              hidden
-              onChange={handleFile}
-            />
+            {hasImages && (
+              <>
+                <button
+                  type="button"
+                  className="markdown-image"
+                  onClick={() => fileInput.current.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? 'Uploading…' : '+ Image'}
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
+                  hidden
+                  onChange={handleFile}
+                />
+              </>
+            )}
           </div>
           {mode === 'write' || !hasPreview ? (
             <div className="markdown-segments">

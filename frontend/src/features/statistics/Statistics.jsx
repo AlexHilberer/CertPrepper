@@ -149,6 +149,7 @@ export default function Statistics() {
           question={viewing}
           title={`Question ${viewing.number}`}
           isRevealed={false}
+          note={question => forQuestion(question.number)?.note}
           onClose={() => setViewing(null)}
         />
       )}

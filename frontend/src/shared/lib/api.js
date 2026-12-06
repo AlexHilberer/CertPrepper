@@ -202,6 +202,10 @@ export const api = {
     request(`/api/exams/${examSlug}/study/tags/${queryString({ name })}`, { method: 'DELETE' }),
   deleteStudyMarks: (examSlug, mode) =>
     request(`/api/exams/${examSlug}/study/marks/${queryString({ mode })}`, { method: 'DELETE' }),
+  notes: examSlug => request(`/api/exams/${examSlug}/study/notes/`),
+  note: (examSlug, number) => request(`/api/exams/${examSlug}/study/notes/${number}/`),
+  saveNote: (examSlug, number, text) =>
+    request(`/api/exams/${examSlug}/study/notes/${number}/`, { method: 'PUT', body: { text } }),
   setStudyHidden: (examSlug, number, hidden) =>
     request(`/api/exams/${examSlug}/study/hidden/`, { method: 'PUT', body: { number, hidden } }),
   hiddenQuestions: ({ exam, limit } = {}) => request(`/api/admin/hidden-questions/${queryString({ exam, limit })}`),

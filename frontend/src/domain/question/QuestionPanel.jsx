@@ -8,7 +8,7 @@ import { readOnlyQuestion } from './readOnly.js';
 /**
  * The one panel that shows a question: header chips, `above(question)` blocks, the question (a read-only card with
  * the answer revealed unless `isRevealed` is false, or whatever `children(question)` renders) and footer buttons
- * from `footer(question)`. Give the question itself, or `load` (an async function): it runs when the panel opens.
+ * from `footer(question)`; `note(question)` gives the card its private note (from `useStudy().forQuestion(n).note`). Give the question itself, or `load` (an async function): it runs when the panel opens.
  */
 export default function QuestionPanel({
   title,
@@ -16,6 +16,7 @@ export default function QuestionPanel({
   question = null,
   load,
   isRevealed = true,
+  note,
   above,
   footer,
   children,
@@ -33,7 +34,7 @@ export default function QuestionPanel({
           (children ? (
             children(shown)
           ) : (
-            <QuestionCard question={readOnlyQuestion(shown)} isRevealedByDefault={isRevealed} />
+            <QuestionCard question={readOnlyQuestion(shown)} isRevealedByDefault={isRevealed} note={note?.(shown)} />
           ))}
       </div>
       <DialogFooter onClose={onClose}>{shown && footer?.(shown)}</DialogFooter>

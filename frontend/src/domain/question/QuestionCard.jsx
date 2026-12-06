@@ -6,6 +6,7 @@ import HideQuestionDialog from './HideQuestionDialog.jsx';
 import ContextPanel from './ContextPanel.jsx';
 import FlagActions from './FlagActions.jsx';
 import TagControl from '../study/TagControl.jsx';
+import NoteControl from '../study/NoteControl.jsx';
 import RichText from '../../shared/ui/RichText.jsx';
 import { formatDate } from '../../shared/lib/format.js';
 import { emptyResponse, gradeQuestion, isAnswered } from './grading.js';
@@ -39,6 +40,7 @@ export default function QuestionCard({
   onFlag,
   onRetireChange,
   study,
+  note,
   onRevealChange,
   showNumber = false,
 }) {
@@ -172,6 +174,7 @@ export default function QuestionCard({
             </button>
           </>
         )}
+        {isRevealed && (note ?? study?.note) && <NoteControl note={note ?? study.note} number={question.number} />}
         {result && (
           <span className={`result ${result.correct === result.total ? 'is-correct' : 'is-wrong'}`} role="status">
             {result.correct === result.total ? '✓ Correct' : `✗ ${result.correct} of ${result.total} correct`}

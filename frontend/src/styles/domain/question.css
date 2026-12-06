@@ -317,3 +317,7 @@
 
 .question-panel .dialog { width: min(900px, 100%); }
 .question-panel-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.note-button.has-note { color: var(--color-primary-text); font-weight: 600; }
+
+.note-status { margin: 0; }

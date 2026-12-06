@@ -10,9 +10,12 @@ import { EMPTY_STUDY, allTags, isMarked, tagsOf, withHidden, withResult, withTag
  */
 export default function useStudy(examSlug) {
   const fetched = useFetch(() => api.study(examSlug), [examSlug]);
+  const noteList = useFetch(() => api.notes(examSlug), [examSlug]);
   const [record, setRecord] = useState(null);
+  const [noted, setNoted] = useState([]);
   const banners = useNotify();
   useEffect(() => setRecord(fetched.data), [fetched.data]);
+  useEffect(() => setNoted(noteList.data?.numbers ?? []), [noteList.data]);
   const study = record ?? (fetched.error ? EMPTY_STUDY : null);
 
   const fail = useCallback(
@@ -95,7 +98,13 @@ export default function useStudy(examSlug) {
     [examSlug, banners, fetched.reload],
   );
 
-  /** What a question card needs to show and change its tags and mark. */
+  const markNote = useCallback(
+    (number, has) =>
+      setNoted(current => (has ? [...new Set([...current, number])] : current.filter(n => n !== number))),
+    [],
+  );
+
+  /** What a question card needs to show and change its tags and mark, and to open its private note. */
   const forQuestion = useCallback(
     number =>
       study && {
@@ -103,8 +112,9 @@ export default function useStudy(examSlug) {
         isMarked: isMarked(study, number),
         allTags: allTags(study),
         onChange: (tags, marked) => setTags(number, tags, marked),
+        note: { exam: examSlug, has: noted.includes(number), onSaved: has => markNote(number, has) },
       },
-    [study, setTags],
+    [study, setTags, noted, markNote, examSlug],
   );
 
   return {
