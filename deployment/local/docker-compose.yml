@@ -70,6 +70,7 @@ services:
     build: ../../exporter
     environment:
       BACKEND_URL: http://backend:8000
+      VITE_BRAND: ${VITE_BRAND:-}
       EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
       STORAGE_CONNECTION_STRING: *storage-connection
     volumes:
@@ -81,6 +82,7 @@ services:
     build: ../../frontend
     environment:
       BACKEND_URL: http://backend:8000
+      VITE_BRAND: ${VITE_BRAND:-}
     volumes:
       - ../../frontend:/app
       - /app/node_modules

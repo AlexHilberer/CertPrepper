@@ -49,4 +49,6 @@ flowchart LR
 
 ## Testing
 
+Set `VITE_BRAND=generic` (in `.env` or in front of `docker compose up -d frontend`) to show the generic CertPrepper logo instead of the Previsionz one.
+
 Backend tests run in the `backend` container: `docker compose exec backend python manage.py test --parallel 4`. The frontend, the PDF worker and the README checker are described in the [root README](../../README.md#commands).
