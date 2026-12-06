@@ -69,6 +69,43 @@ describe('shuffleQuestion', () => {
   });
 });
 
+describe('mixing dropdown questions', () => {
+  const blanks = ['a', 'b', 'c', 'd', 'e'].map(id => ({
+    id,
+    options: ['1', '2', '3', '4', '5'].map(n => `${id}${n}`),
+    answer: `${id}2`,
+  }));
+  const dropdown = (extra = {}) => ({ id: 'x.6', type: 'dropdown', payload: { blanks, ...extra } });
+  const idsOf = question => question.payload.blanks.map(blank => blank.id).join('');
+
+  it('mixes the order of the dropdowns when there is no template', () => {
+    const orders = new Set([1, 2, 3, 4, 5, 6].map(seed => idsOf(shuffleQuestion(dropdown(), seed))));
+    expect(orders.size).toBeGreaterThan(1);
+    const mixed = shuffleQuestion(dropdown(), 2).payload.blanks;
+    for (const blank of mixed) {
+      expect(blank.answer).toBe(`${blank.id}2`);
+      expect([...blank.options].sort()).toEqual(blanks.find(item => item.id === blank.id).options);
+    }
+  });
+
+  it('keeps the dropdowns of a text template in place but mixes their options', () => {
+    const mixed = shuffleQuestion(dropdown({ template: 'x {{a}} y {{b}}', templateMode: 'prose' }), 3);
+    expect(idsOf(mixed)).toBe('abcde');
+    expect(mixed.payload.blanks[0].options).not.toEqual(blanks[0].options);
+  });
+
+  it('leaves code dropdowns as they are', () => {
+    const code = dropdown({ template: 'x {{a}} y {{b}}', templateMode: 'code' });
+    expect(shuffleQuestion(code, 3)).toBe(code);
+  });
+
+  it('grades a mixed dropdown by blank, whatever the row order', () => {
+    const mixed = shuffleQuestion(dropdown(), 4);
+    const response = Object.fromEntries(blanks.map(blank => [blank.id, blank.answer]));
+    expect(gradeQuestion(mixed, response)).toEqual({ correct: 5, total: 5 });
+  });
+});
+
 describe('saving answers while options are mixed', () => {
   const statements = {
     id: 'x.4',

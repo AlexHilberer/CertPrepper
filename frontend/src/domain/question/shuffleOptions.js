@@ -50,14 +50,12 @@ export function shuffleQuestion(question, seed) {
     const { payload: mixed, labels } = shuffleChoices(payload, random);
     return { ...question, payload: mixed, mixMap: { labels } };
   }
-  if (question.type === 'dropdown')
-    return {
-      ...question,
-      payload: {
-        ...payload,
-        blanks: payload.blanks.map(blank => ({ ...blank, options: shuffled(blank.options, random) })),
-      },
-    };
+  if (question.type === 'dropdown') {
+    // Code keeps its authored order; the blanks of a template sit at fixed places in the text.
+    if (payload.templateMode === 'code') return question;
+    const blanks = payload.blanks.map(blank => ({ ...blank, options: shuffled(blank.options, random) }));
+    return { ...question, payload: { ...payload, blanks: payload.template ? blanks : shuffled(blanks, random) } };
+  }
   if (question.type === 'drag_drop')
     return { ...question, payload: { ...payload, items: shuffled(payload.items, random) } };
   if (question.type === 'statements') {
