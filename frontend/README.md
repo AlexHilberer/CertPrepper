@@ -40,7 +40,7 @@ The browser loads the app from the Vite dev server (compose service `frontend`, 
 
 ## Interfaces
 
-- Environment: `BACKEND_URL` (dev proxy target) `VITE_APPINSIGHTS_CONNECTION_STRING` and `VITE_BRAND` (both build time; `generic` shows the CertPrepper terminal logo, anything else the Previsionz logo).
+- Environment: `BACKEND_URL` (dev proxy target) `VITE_APPINSIGHTS_CONNECTION_STRING` and `VITE_BRAND` (both build time; `previsionz` shows the Previsionz logo, anything else the generic CertPrepper logo).
 - The app expects the JSON API at `/api/`, images at `/api/media/` and `/api/uploads/`, and PDFs at `/api/exports/`.
 
 ## Tests

@@ -107,7 +107,7 @@ api() {
 
 frontend() {
   npm ci --prefix frontend
-  # The remote site is Previsionz unless CERTPREPPER_REMOTE_BRAND=generic; a VITE_BRAND from the shell is ignored on purpose.
+  # The remote site is Previsionz unless CERTPREPPER_REMOTE_BRAND=generic; a VITE_BRAND from the shell is ignored on purpose, because the build default is generic.
   VITE_BRAND="${CERTPREPPER_REMOTE_BRAND:-previsionz}" VITE_APPINSIGHTS_CONNECTION_STRING="$(output appinsights_connection_string 2>/dev/null || true)" npm run build --prefix frontend
   sed -i "s/__ENTRA_TENANT_ID__/$ENTRA_TENANT_ID/" frontend/dist/staticwebapp.config.json
   SWA_CLI_DEPLOYMENT_TOKEN="$(output static_web_deployment_token)" frontend/node_modules/.bin/swa deploy frontend/dist --env production

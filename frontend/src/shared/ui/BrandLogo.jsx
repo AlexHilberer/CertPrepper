@@ -1,8 +1,8 @@
 import CertPrepperLogo from './CertPrepperLogo.jsx';
 import PrevisionzLogo from './PrevisionzLogo.jsx';
 
-/** Whether this build shows the generic CertPrepper brand (`VITE_BRAND=generic`) instead of Previsionz. */
-export const isGenericBrand = import.meta.env.VITE_BRAND === 'generic';
+/** The generic CertPrepper brand is the default; the Previsionz logo needs `VITE_BRAND=previsionz`. */
+export const isGenericBrand = import.meta.env.VITE_BRAND !== 'previsionz';
 
 const BrandLogo = isGenericBrand ? CertPrepperLogo : PrevisionzLogo;
 

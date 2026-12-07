@@ -25,8 +25,8 @@ flowchart LR
 
 ## Files
 
-| File | What it does |
-|------|--------------|
+| File                 | What it does                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docker-compose.yml` | The services above; the code folders are mounted, so edits show at once. `AUTH_MODE` is fixed to `local`; the model settings come from `.env`. |
 
 ## How it works
@@ -40,15 +40,15 @@ flowchart LR
 
 ## Interfaces
 
-| What | Where |
-|---|---|
-| App | http://localhost:5173 |
-| API | http://localhost:8000/api/ |
-| MCP server | http://localhost:8001/mcp |
-| Azurite | ports 10000 (blobs) and 10002 (tables) |
+| What       | Where                                  |
+| ---------- | -------------------------------------- |
+| App        | http://localhost:5173                  |
+| API        | http://localhost:8000/api/             |
+| MCP server | http://localhost:8001/mcp              |
+| Azurite    | ports 10000 (blobs) and 10002 (tables) |
 
 ## Testing
 
-Set `VITE_BRAND=generic` (in `.env` or in front of `docker compose up -d frontend`) to show the generic CertPrepper logo instead of the Previsionz one.
+The frontend shows the generic CertPrepper logo. Set `VITE_BRAND=previsionz` (in `.env` or in front of `docker compose up -d frontend`) to show the Previsionz logo instead.
 
 Backend tests run in the `backend` container: `docker compose exec backend python manage.py test --parallel 4`. The frontend, the PDF worker and the README checker are described in the [root README](../../README.md#commands).
