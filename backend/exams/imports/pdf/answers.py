@@ -5,8 +5,6 @@ a page or more later).
 import hashlib
 import json
 
-from django.conf import settings
-
 from config.system_config import setting
 from exams.ai import llm
 from exams.imports.pdf.extract import window_parts
@@ -59,7 +57,7 @@ def ask(job_id, question, first, last):
         parts,
         ANSWER_SCHEMA,
         tries=ATTEMPTS,
-        deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
+        use="assistant",
         effort="low",
     )
 

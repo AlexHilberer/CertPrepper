@@ -104,6 +104,13 @@ FOUNDRY_EMBEDDINGS_DEPLOYMENT = model_env("EMBEDDINGS_DEPLOYMENT")
 MODEL_NAME = model_env("NAME")  # one chat model for every use; the two settings below override it
 FOUNDRY_PDF_DEPLOYMENT = model_env("PDF_DEPLOYMENT", MODEL_NAME or "pdf")
 FOUNDRY_ASSISTANT_DEPLOYMENT = model_env("ASSISTANT_DEPLOYMENT", MODEL_NAME or "assistant")
+# A use may have its own server: MODEL_<USE>_ENDPOINT, _API_KEY and _PROVIDER; what is left empty comes from the settings above.
+MODEL_OVERRIDES = {}
+for _use in ("pdf", "assistant", "embeddings"):
+    _own = {key: model_env(f"{_use.upper()}_{key.upper()}") for key in ("endpoint", "api_key", "provider")}
+    MODEL_OVERRIDES[_use] = {key: value for key, value in _own.items() if value}
+    if MODEL_OVERRIDES[_use].get("provider", "openai") not in ("foundry", "openai"):
+        raise ImproperlyConfigured(f"MODEL_{_use.upper()}_PROVIDER must be 'foundry' or 'openai'")
 FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(
     os.environ.get("FOUNDRY_CHAT_TOKENS_PER_MINUTE", setting("llm", "chat_tokens_per_minute"))
 )

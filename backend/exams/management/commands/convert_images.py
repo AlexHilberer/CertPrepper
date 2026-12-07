@@ -1,7 +1,6 @@
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from exams.ai import image_text, llm
+from exams.ai import connection, image_text, llm
 from exams.management.slugs import exam_slugs
 from exams.store import lifecycle, questions
 
@@ -25,7 +24,7 @@ class Command(BaseCommand):
         if revert:
             return self.revert(slugs)
         if not self.has_model():
-            raise CommandError("The model is not configured: set FOUNDRY_ENDPOINT and FOUNDRY_API_KEY.")
+            raise CommandError("The model is not configured: set MODEL_ENDPOINT and MODEL_API_KEY.")
         totals = {}
         for slug in slugs:
             counts = image_text.run(slug, limit=limit, dry_run=dry_run, report=self.stdout.write)
@@ -36,7 +35,8 @@ class Command(BaseCommand):
         self.stdout.write(f"Total: {totals}")
 
     def has_model(self):
-        return settings.FOUNDRY_ENDPOINT == llm.FAKE or bool(settings.FOUNDRY_ENDPOINT and settings.FOUNDRY_API_KEY)
+        conn = connection.for_use("pdf")
+        return conn.endpoint == llm.FAKE or bool(conn.endpoint and conn.api_key)
 
     def revert(self, slugs):
         restored = 0

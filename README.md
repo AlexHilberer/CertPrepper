@@ -125,18 +125,19 @@ The two deployments need different settings.
 
 **Local** (`deployment/local/.env`, copy `.env.example`):
 
-| Variable                                                     | Purpose                                                                                                                                |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`     | Admin account, created or updated on every start                                                                                       |
-| `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE` | Second account (role `user`, `maintainer` or `admin`)                                                                                  |
-| `PUBLIC_URL`                                                 | Address of the site (default `http://localhost:5173`)                                                                                  |
-| `STORAGE_CONNECTION_STRING`                                  | Empty uses Azurite from the compose file                                                                                               |
-| `MODEL_PROVIDER`                                             | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama)                                          |
-| `MODEL_ENDPOINT`, `MODEL_API_KEY`                            | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in                    |
-| `MODEL_NAME`                                                 | The chat model for every use (the PDF reader, answer lookup, assistants)                                                               |
-| `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT`         | Optional: a different model for the PDF reader and for the assistants (answer lookup, voice, question helper); empty uses `MODEL_NAME` |
-| `MODEL_EMBEDDINGS_DEPLOYMENT`                                | The embeddings model for duplicate detection                                                                                           |
-| `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`                  | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93)                                                 |
+| Variable                                                                                                        | Purpose                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`                                                        | Admin account, created or updated on every start                                                                                                         |
+| `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE`                                                    | Second account (role `user`, `maintainer` or `admin`)                                                                                                    |
+| `PUBLIC_URL`                                                                                                    | Address of the site (default `http://localhost:5173`)                                                                                                    |
+| `STORAGE_CONNECTION_STRING`                                                                                     | Empty uses Azurite from the compose file                                                                                                                 |
+| `MODEL_PROVIDER`                                                                                                | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama)                                                            |
+| `MODEL_ENDPOINT`, `MODEL_API_KEY`                                                                               | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in                                      |
+| `MODEL_NAME`                                                                                                    | The chat model for every use (the PDF reader, answer lookup, assistants)                                                                                 |
+| `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT`                                                            | Optional: a different model for the PDF reader and for the assistants (answer lookup, voice, question helper); empty uses `MODEL_NAME`                   |
+| `MODEL_PDF_ENDPOINT`, `MODEL_PDF_API_KEY`, `MODEL_PDF_PROVIDER` (and the same with `ASSISTANT` or `EMBEDDINGS`) | Optional: a use gets its own server, key and provider (`foundry` or `openai`); what is empty uses `MODEL_ENDPOINT`, `MODEL_API_KEY` and `MODEL_PROVIDER` |
+| `MODEL_EMBEDDINGS_DEPLOYMENT`                                                                                   | The embeddings model for duplicate detection                                                                                                             |
+| `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`                                                                     | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93)                                                                   |
 
 **Azure** (`deployment/azure/.env`, copy `.env.example`): `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET` of the app registration, optionally `ENTRA_ADMIN_EMAILS`. Everything else is set by Terraform.
 

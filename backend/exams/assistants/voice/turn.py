@@ -2,8 +2,6 @@
 
 import json
 
-from django.conf import settings
-
 from config.system_config import setting
 from exams.ai import llm
 from exams.ai.prompt_text import FOLDER
@@ -99,7 +97,7 @@ def understand(shown, utterance, history=()):
         PROMPT,
         parts,
         SCHEMA,
-        deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
+        use="assistant",
         effort="low",
         max_output=600,
         attempts=ATTEMPTS,

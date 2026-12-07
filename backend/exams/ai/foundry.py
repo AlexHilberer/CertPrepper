@@ -3,9 +3,7 @@ import logging
 import math
 import zlib
 
-from django.conf import settings
-
-from exams.ai import auth, endpoint, retry
+from exams.ai import auth, connection, endpoint, retry
 from exams.ai.budget import BudgetExhausted
 
 logger = logging.getLogger(__name__)
@@ -27,11 +25,11 @@ class EmbeddingBudgetExhausted(BudgetExhausted, EmbeddingUnavailable):
 
 
 def is_enabled():
-    return bool(settings.FOUNDRY_ENDPOINT)
+    return bool(connection.for_use("embeddings").endpoint)
 
 
 def model_name():
-    return FAKE if settings.FOUNDRY_ENDPOINT == FAKE else settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT
+    return FAKE if connection.for_use("embeddings").endpoint == FAKE else connection.deployment_for("embeddings")
 
 
 def fake_embedding(text):
@@ -44,11 +42,12 @@ def fake_embedding(text):
 
 
 def post_batch(texts):
-    model = settings.FOUNDRY_EMBEDDINGS_DEPLOYMENT
+    conn = connection.for_use("embeddings")
+    model = connection.deployment_for("embeddings")
     raw = retry.post_json(
-        endpoint.embeddings_url(model),
-        endpoint.embeddings_body({"input": texts}, model),
-        auth.headers(),
+        endpoint.embeddings_url(model, conn),
+        endpoint.embeddings_body({"input": texts}, model, conn),
+        auth.headers(conn),
         ATTEMPTS,
         TIMEOUT,
         EmbeddingUnavailable,
@@ -79,7 +78,7 @@ def vectors_of(answer, expected):
 
 
 def embed_texts(texts):
-    if settings.FOUNDRY_ENDPOINT == FAKE:
+    if connection.for_use("embeddings").endpoint == FAKE:
         return [fake_embedding(text) for text in texts]
     vectors = []
     for start in range(0, len(texts), BATCH_SIZE):

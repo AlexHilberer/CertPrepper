@@ -7,9 +7,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from django.conf import settings
-
-from exams.ai import auth, embeddings, llm
+from exams.ai import auth, connection, embeddings, llm
 from exams.ai.links import link_location
 from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, strict
@@ -73,7 +71,7 @@ def transcribe(link):
         SYSTEM,
         [llm.text_part("Picture:"), llm.image_part(data)],
         SCHEMA,
-        deployment=settings.FOUNDRY_PDF_DEPLOYMENT,
+        use="pdf",
         effort="medium",
     )
     files.put("imports", key, json.dumps(result).encode(), "application/json")
@@ -191,9 +189,9 @@ RAW_TEXT_KEYS = ("stem", "text", "explanation", "answer", "answerText", "answer_
 
 
 def model_is_ready():
+    conn = connection.for_use("pdf")
     return bool(
-        settings.FOUNDRY_ENDPOINT
-        and (auth.is_configured() or (settings.FOUNDRY_ENDPOINT == llm.FAKE and llm.FAKE_HANDLER is not None))
+        conn.endpoint and (auth.is_configured(conn) or (conn.endpoint == llm.FAKE and llm.FAKE_HANDLER is not None))
     )
 
 

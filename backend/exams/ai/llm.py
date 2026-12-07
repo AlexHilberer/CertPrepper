@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
-from exams.ai import auth, endpoint, retry, tracing
+from exams.ai import auth, connection, endpoint, retry, tracing
 
 logger = logging.getLogger(__name__)
 
@@ -108,11 +108,11 @@ def request_body(system, parts, schema, effort, max_output, shots=()):
     return body
 
 
-def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT):
+def post(deployment, body, attempts=ATTEMPTS, timeout=TIMEOUT, conn=None):
     raw = retry.post_json(
-        endpoint.chat_url(deployment),
-        endpoint.chat_body(body, deployment),
-        auth.headers(),
+        endpoint.chat_url(deployment, conn),
+        endpoint.chat_body(body, deployment, conn),
+        auth.headers(conn),
         attempts,
         timeout,
         LlmError,
@@ -146,19 +146,29 @@ def chat_listing(system, items, schema, header="", **options):
 
 
 def chat(
-    system, parts, schema, deployment=None, effort="low", max_output=16000, shots=(), attempts=ATTEMPTS, timeout=TIMEOUT
+    system,
+    parts,
+    schema,
+    deployment=None,
+    effort="low",
+    max_output=16000,
+    shots=(),
+    attempts=ATTEMPTS,
+    timeout=TIMEOUT,
+    use="pdf",
 ):
-    """(answer matching `schema`, Usage); raises LlmError."""
-    if settings.FOUNDRY_ENDPOINT == FAKE:
+    """(answer matching `schema`, Usage); raises LlmError. `use` picks the server and the default model."""
+    conn = connection.for_use(use)
+    if conn.endpoint == FAKE:
         if FAKE_HANDLER is None:
             raise LlmError("No fake model handler is set.")
         return FAKE_HANDLER(system, parts, schema), Usage(estimate_tokens(system, parts), 100)
-    if not settings.FOUNDRY_ENDPOINT:
+    if not conn.endpoint:
         raise LlmError("The model is not configured: set FOUNDRY_ENDPOINT.")
     pacer().acquire(estimate_tokens(system, parts, shots) + max_output // 4)
-    model = deployment or settings.FOUNDRY_PDF_DEPLOYMENT
+    model = deployment or connection.deployment_for(use)
     with tracing.span(f"chat {model}", **{"gen_ai.operation.name": "chat", "gen_ai.request.model": model}) as current:
-        answer = post(model, request_body(system, parts, schema, effort, max_output, shots), attempts, timeout)
+        answer = post(model, request_body(system, parts, schema, effort, max_output, shots), attempts, timeout, conn)
         try:
             choice = answer["choices"][0]
             if choice.get("finish_reason") == "length":

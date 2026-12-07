@@ -7,8 +7,6 @@ import io
 import json
 import re
 
-from django.conf import settings
-
 from exams.ai import llm
 from exams.ai.prompt_text import prompt
 from exams.ai.repair import previous, repair_request
@@ -204,18 +202,14 @@ def ask(system, parts, shots=(), repairs=0):
     sent back with its problems that many times.
     """
     usage = llm.Usage()
-    result, used = llm.chat(
-        system, parts, CONVERT_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="medium", shots=shots
-    )
+    result, used = llm.chat(system, parts, CONVERT_SCHEMA, use="pdf", effort="medium", shots=shots)
     usage.add(used)
     for _ in range(repairs):
         problems = shape_problems(result)
         if not problems:
             break
         again = parts + [llm.text_part(feedback(result, problems))]
-        result, used = llm.chat(
-            system, again, CONVERT_SCHEMA, deployment=settings.FOUNDRY_PDF_DEPLOYMENT, effort="medium", shots=shots
-        )
+        result, used = llm.chat(system, again, CONVERT_SCHEMA, use="pdf", effort="medium", shots=shots)
         usage.add(used)
     return result, usage
 

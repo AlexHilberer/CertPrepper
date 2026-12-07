@@ -24,7 +24,7 @@ class Command(BaseCommand):
     def handle(self, exam=None, batch=embeddings.BATCH, check=False, **options):
         if not embeddings.is_enabled():
             raise CommandError(
-                "Embeddings are off: set FOUNDRY_ENDPOINT (and the key and deployment), or FOUNDRY_ENDPOINT=fake."
+                "Embeddings are off: set MODEL_ENDPOINT (and the key and deployment), or MODEL_ENDPOINT=fake."
             )
         slugs = exam_slugs(exam)
         totals = {"questions": 0, "current": 0, "missing": 0, "stale": 0, "embedded": 0, "failed": 0}

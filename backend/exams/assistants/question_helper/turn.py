@@ -5,7 +5,6 @@ question as the editor's draft. Stateless: the page sends the conversation along
 import json
 import time
 
-from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from config.system_config import setting
@@ -127,7 +126,7 @@ def turn(exam, message, links, draft, history):
             SYSTEM,
             [*parts, *extra],
             SCHEMA,
-            deployment=settings.FOUNDRY_ASSISTANT_DEPLOYMENT,
+            use="assistant",
             effort=effort,
             attempts=1,
             timeout=max(deadline - time.monotonic(), 1),

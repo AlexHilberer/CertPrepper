@@ -22,13 +22,13 @@ class DeploymentChoiceTests(SimpleTestCase):
 
     def test_call_sites_use_their_model(self):
         sources = {
-            extract: "FOUNDRY_PDF_DEPLOYMENT",
-            build: "FOUNDRY_PDF_DEPLOYMENT",
-            answers: "FOUNDRY_ASSISTANT_DEPLOYMENT",
-            helper_turn: "FOUNDRY_ASSISTANT_DEPLOYMENT",
-            voice_turn: "FOUNDRY_ASSISTANT_DEPLOYMENT",
+            extract: "pdf",
+            build: "pdf",
+            answers: "assistant",
+            helper_turn: "assistant",
+            voice_turn: "assistant",
         }
-        for module, setting in sources.items():
+        for module, use in sources.items():
             text = open(module.__file__).read()
-            self.assertIn(f"settings.{setting}", text, module.__name__)
+            self.assertIn(f'use="{use}"', text, module.__name__)
             self.assertNotIn("FOUNDRY_CHAT_DEPLOYMENT", text)
