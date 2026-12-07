@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import BrandLogo from '../../shared/ui/BrandLogo.jsx';
+import BrandLogo, { isGenericBrand } from '../../shared/ui/BrandLogo.jsx';
+import CertPrepperWord from '../../shared/ui/CertPrepperWord.jsx';
 import { ARRIVED_EVENT, SKIPPED_EVENT, isLoaderShown } from '../../shared/ui/brandHandoff.js';
 
 /**
@@ -24,6 +25,7 @@ export default function HeroLogo() {
   return (
     <div className="hero-art" data-brand-target aria-hidden="true">
       <BrandLogo className={`hero-logo is-${state}`} />
+      {isGenericBrand && <CertPrepperWord className={`hero-word is-${state}`} />}
     </div>
   );
 }
