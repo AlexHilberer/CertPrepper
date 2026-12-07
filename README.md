@@ -15,15 +15,15 @@ A certification exam trainer on Azure. Learners practise exams from curated ques
 - **Operations.** One Parquet archive per backup with a weekly job and an admin button, restore into a fresh subscription, Terraform for the whole resource group.
 - Dark and light themes, a mobile layout, Microsoft Entra sign-in.
 
-| Practice | Exam mode |
-|---|---|
-| ![Practice](docs/images/practice.png) | ![Exam mode](docs/images/exam-mode.png) |
-| **Study tiles** | **Index cards** |
-| ![Study tiles](docs/images/study.png) | ![Index cards](docs/images/cards.png) |
-| **Statistics** | **Settings** |
-| ![Statistics](docs/images/statistics.png) | ![Settings](docs/images/settings.png) |
-| **Review** | **Import** |
-| ![Review](docs/images/review.png) | ![Import](docs/images/import.png) |
+| Practice                                  | Exam mode                               |
+| ----------------------------------------- | --------------------------------------- |
+| ![Practice](docs/images/practice.png)     | ![Exam mode](docs/images/exam-mode.png) |
+| **Study tiles**                           | **Index cards**                         |
+| ![Study tiles](docs/images/study.png)     | ![Index cards](docs/images/cards.png)   |
+| **Statistics**                            | **Settings**                            |
+| ![Statistics](docs/images/statistics.png) | ![Settings](docs/images/settings.png)   |
+| **Review**                                | **Import**                              |
+| ![Review](docs/images/review.png)         | ![Import](docs/images/import.png)       |
 
 ## Architecture
 
@@ -39,14 +39,14 @@ flowchart TB
     Assistant["AI assistants"] --> MCP["MCP server"] --> Store
 ```
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, Vite, plain JavaScript and CSS, Vitest, Playwright checks |
-| API | Python 3.12, Django 5 and Django REST Framework, JSON only |
-| Data | Azure Table Storage (no relational database), Blob Storage, Storage Queues |
-| Models | Azure AI Foundry (two chat deployments and embeddings, hosted agents built with the Microsoft Agent Framework) or, with `MODEL_PROVIDER=external` on Azure, any OpenAI-compatible provider |
-| Jobs | Container Apps jobs triggered by queue messages, a LaTeX PDF worker (pandoc, LuaLaTeX) |
-| Infrastructure | Terraform, Static Web Apps, Flex Consumption Functions, managed identities, Key Vault |
+| Layer          | Technology                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend       | React 18, Vite, plain JavaScript and CSS, Vitest, Playwright checks                                                                                                                        |
+| API            | Python 3.12, Django 5 and Django REST Framework, JSON only                                                                                                                                 |
+| Data           | Azure Table Storage (no relational database), Blob Storage, Storage Queues                                                                                                                 |
+| Models         | Azure AI Foundry (two chat deployments and embeddings, hosted agents built with the Microsoft Agent Framework) or, with `MODEL_PROVIDER=external` on Azure, any OpenAI-compatible provider |
+| Jobs           | Container Apps jobs triggered by queue messages, a LaTeX PDF worker (pandoc, LuaLaTeX)                                                                                                     |
+| Infrastructure | Terraform, Static Web Apps, Flex Consumption Functions, managed identities, Key Vault                                                                                                      |
 
 More diagrams (data model, sign-in, backup, deployment) are on the [architecture page](docs/architecture.md); the reasons behind the choices are in [design decisions](docs/design-decisions.md).
 
@@ -64,12 +64,12 @@ docker compose up --build -d
 
 The first start creates the storage and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job).
 
-| What | Where |
-|---|---|
-| App | http://localhost:5173 |
-| API | http://localhost:8000/api/ |
-| MCP server | http://localhost:8001/mcp |
-| Storage emulator (Azurite) | ports 10000 and 10002 |
+| What                       | Where                      |
+| -------------------------- | -------------------------- |
+| App                        | http://localhost:5173      |
+| API                        | http://localhost:8000/api/ |
+| MCP server                 | http://localhost:8001/mcp  |
+| Storage emulator (Azurite) | ports 10000 and 10002      |
 
 Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`; no Microsoft account is needed.
 
@@ -79,14 +79,14 @@ Locally Docker Compose runs the same code as Azure: Azurite instead of Azure Sto
 
 Every folder with code has its own README; [`docs/README.md`](docs/README.md) indexes them all.
 
-| Path | Contents |
-|---|---|
-| [`backend/`](backend/README.md) | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
-| [`frontend/`](frontend/README.md) | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md) |
-| [`exporter/`](exporter/README.md) | The PDF worker |
-| [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose with Azurite, `.env.example`, a folder for backup archives |
-| [`deployment/azure/`](deployment/azure/README.md) | `deploy.sh`, the Dockerfiles, [Terraform](deployment/azure/terraform/README.md) and the hosted [agents](deployment/azure/agents/common/README.md) |
-| [`docs/`](docs/README.md) | Architecture, design decisions, recovery runbook, README checker |
+| Path                                              | Contents                                                                                                                                                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`backend/`](backend/README.md)                   | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
+| [`frontend/`](frontend/README.md)                 | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md)                                                                                        |
+| [`exporter/`](exporter/README.md)                 | The PDF worker                                                                                                                                                                                              |
+| [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose with Azurite, `.env.example`, a folder for backup archives                                                                                                                      |
+| [`deployment/azure/`](deployment/azure/README.md) | `deploy.sh`, the Dockerfiles, [Terraform](deployment/azure/terraform/README.md) and the hosted [agents](deployment/azure/agents/common/README.md)                                                           |
+| [`docs/`](docs/README.md)                         | Architecture, design decisions, recovery runbook, README checker                                                                                                                                            |
 
 ## Engineering rules
 
@@ -125,17 +125,18 @@ The two deployments need different settings.
 
 **Local** (`deployment/local/.env`, copy `.env.example`):
 
-| Variable | Purpose |
-|---|---|
-| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` | Admin account, created or updated on every start |
-| `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE` | Second account (role `user`, `maintainer` or `admin`) |
-| `PUBLIC_URL` | Address of the site (default `http://localhost:5173`) |
-| `STORAGE_CONNECTION_STRING` | Empty uses Azurite from the compose file |
-| `MODEL_PROVIDER` | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama) |
-| `MODEL_ENDPOINT`, `MODEL_API_KEY` | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in |
-| `MODEL_NAME` | The chat model for every use (the PDF reader, answer lookup, assistants) |
-| `MODEL_EMBEDDINGS_DEPLOYMENT` | The embeddings model for duplicate detection |
-| `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93) |
+| Variable                                                     | Purpose                                                                                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`     | Admin account, created or updated on every start                                                                                       |
+| `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE` | Second account (role `user`, `maintainer` or `admin`)                                                                                  |
+| `PUBLIC_URL`                                                 | Address of the site (default `http://localhost:5173`)                                                                                  |
+| `STORAGE_CONNECTION_STRING`                                  | Empty uses Azurite from the compose file                                                                                               |
+| `MODEL_PROVIDER`                                             | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama)                                          |
+| `MODEL_ENDPOINT`, `MODEL_API_KEY`                            | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in                    |
+| `MODEL_NAME`                                                 | The chat model for every use (the PDF reader, answer lookup, assistants)                                                               |
+| `MODEL_PDF_DEPLOYMENT`, `MODEL_ASSISTANT_DEPLOYMENT`         | Optional: a different model for the PDF reader and for the assistants (answer lookup, voice, question helper); empty uses `MODEL_NAME` |
+| `MODEL_EMBEDDINGS_DEPLOYMENT`                                | The embeddings model for duplicate detection                                                                                           |
+| `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`                  | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93)                                                 |
 
 **Azure** (`deployment/azure/.env`, copy `.env.example`): `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET` of the app registration, optionally `ENTRA_ADMIN_EMAILS`. Everything else is set by Terraform.
 
