@@ -19,6 +19,7 @@ NAMES = [
     "exams",
     "exams.ai",
     "exams.ai.budget",
+    "exams.ai.connection",
     "exams.questions",
     "exams.questions.verification",
     "exams.store",
@@ -35,6 +36,7 @@ class VerifyBudgetTests(unittest.TestCase):
         modules = {name: mock.MagicMock() for name in NAMES}
         modules["pydantic"].BaseModel = object
         modules["exams.ai"].budget = modules["exams.ai.budget"]
+        modules["exams.ai"].connection = modules["exams.ai.connection"]
         modules["exams.ai.budget"].MARKER = "Budget exceeded for cost control"
         modules["exams.ai.budget"].CAUSE = "budget_exceeded"
         modules["exams.questions"].verification = modules["exams.questions.verification"]
@@ -69,16 +71,13 @@ class VerifyBudgetTests(unittest.TestCase):
         self.assertEqual(asyncio.run(self.main.check_one(agent, exam, 1, "run", "m")), "failed")
 
     def test_model_client_follows_the_provider(self):
-        settings = self.main.settings
-        settings.MODEL_PROVIDER = "openai"
-        settings.FOUNDRY_ENDPOINT = "https://api.example/v1"
-        settings.FOUNDRY_API_KEY = "k"
+        conn = self.main.connection
+        conn.for_use.return_value = SimpleNamespace(provider="openai", endpoint="https://api.example/v1", api_key="k")
         self.main.model_client("gpt-x")
         self.main.OpenAIChatCompletionClient.assert_called_once_with(
             model="gpt-x", base_url="https://api.example/v1", api_key="k"
         )
-        settings.MODEL_PROVIDER = "foundry"
-        settings.FOUNDRY_ENDPOINT = "https://account.example"
+        conn.for_use.return_value = SimpleNamespace(provider="foundry", endpoint="https://account.example", api_key="")
         self.main.model_client("pdf")
         self.assertEqual(self.main.OpenAIChatClient.call_args.kwargs["azure_endpoint"], "https://account.example")
 

@@ -18,7 +18,7 @@ django_boot()
 
 from django.conf import settings  # noqa: E402
 
-from exams.ai import budget  # noqa: E402
+from exams.ai import budget, connection  # noqa: E402
 from exams.questions import verification  # noqa: E402
 from exams.store import catalog, questions  # noqa: E402
 
@@ -103,11 +103,10 @@ async def check_one(agent, exam, number, run_id, model):
 
 def model_client(model):
     """The hosted Foundry model, or with MODEL_PROVIDER=openai any OpenAI-compatible server (chat completions)."""
-    if settings.MODEL_PROVIDER == "openai":
-        return OpenAIChatCompletionClient(
-            model=model, base_url=settings.FOUNDRY_ENDPOINT, api_key=settings.FOUNDRY_API_KEY or "none"
-        )
-    return OpenAIChatClient(model=model, azure_endpoint=settings.FOUNDRY_ENDPOINT, credential=DefaultAzureCredential())
+    conn = connection.for_use("pdf")
+    if conn.provider == "openai":
+        return OpenAIChatCompletionClient(model=model, base_url=conn.endpoint, api_key=conn.api_key or "none")
+    return OpenAIChatClient(model=model, azure_endpoint=conn.endpoint, credential=DefaultAzureCredential())
 
 
 async def check_exam(request):

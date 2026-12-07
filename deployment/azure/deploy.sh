@@ -14,10 +14,19 @@ export TF_VAR_entra_tenant_id="$ENTRA_TENANT_ID"
 # MODEL_PROVIDER is foundry (default: the Foundry resource of this deployment) or external (any OpenAI-compatible provider, set by the MODEL_* values below).
 export TF_VAR_model_provider="${MODEL_PROVIDER:-foundry}"
 if [ "$TF_VAR_model_provider" = external ]; then
-  for name in MODEL_ENDPOINT MODEL_NAME MODEL_EMBEDDINGS_DEPLOYMENT MODEL_API_KEY; do
-    test -n "${!name:-}" || { echo "$name is not set in deployment/azure/.env (needed for MODEL_PROVIDER=external)" >&2; exit 2; }
+  # Each use (PDF, ASSISTANT, EMBEDDINGS) needs an endpoint and a key: its own MODEL_<USE>_ENDPOINT / MODEL_<USE>_API_KEY or the global MODEL_ENDPOINT / MODEL_API_KEY.
+  for use in PDF ASSISTANT EMBEDDINGS; do
+    for field in ENDPOINT API_KEY; do
+      own="MODEL_${use}_${field}"; global="MODEL_${field}"
+      test -n "${!own:-}" || test -n "${!global:-}" || { echo "Set $own or $global in deployment/azure/.env (needed for MODEL_PROVIDER=external)" >&2; exit 2; }
+    done
   done
-  export TF_VAR_model_endpoint="$MODEL_ENDPOINT" TF_VAR_model_name="$MODEL_NAME" TF_VAR_model_embeddings_name="$MODEL_EMBEDDINGS_DEPLOYMENT" TF_VAR_model_api_key="$MODEL_API_KEY"
+  test -n "${MODEL_EMBEDDINGS_DEPLOYMENT:-}" || { echo "MODEL_EMBEDDINGS_DEPLOYMENT is not set in deployment/azure/.env (needed for MODEL_PROVIDER=external)" >&2; exit 2; }
+  test -n "${MODEL_NAME:-}" || { test -n "${MODEL_PDF_DEPLOYMENT:-}" && test -n "${MODEL_ASSISTANT_DEPLOYMENT:-}"; } || { echo "Set MODEL_NAME, or both MODEL_PDF_DEPLOYMENT and MODEL_ASSISTANT_DEPLOYMENT, in deployment/azure/.env" >&2; exit 2; }
+  export TF_VAR_model_endpoint="${MODEL_ENDPOINT:-}" TF_VAR_model_name="${MODEL_NAME:-}" TF_VAR_model_embeddings_name="$MODEL_EMBEDDINGS_DEPLOYMENT" TF_VAR_model_api_key="${MODEL_API_KEY:-}"
+  export TF_VAR_model_pdf_name="${MODEL_PDF_DEPLOYMENT:-}" TF_VAR_model_assistant_name="${MODEL_ASSISTANT_DEPLOYMENT:-}"
+  export TF_VAR_model_pdf_endpoint="${MODEL_PDF_ENDPOINT:-}" TF_VAR_model_assistant_endpoint="${MODEL_ASSISTANT_ENDPOINT:-}" TF_VAR_model_embeddings_endpoint="${MODEL_EMBEDDINGS_ENDPOINT:-}"
+  export TF_VAR_model_pdf_api_key="${MODEL_PDF_API_KEY:-}" TF_VAR_model_assistant_api_key="${MODEL_ASSISTANT_API_KEY:-}" TF_VAR_model_embeddings_api_key="${MODEL_EMBEDDINGS_API_KEY:-}"
 fi
 terraform="terraform -chdir=deployment/azure/terraform"
 approve="${AUTO_APPROVE:+-auto-approve}"

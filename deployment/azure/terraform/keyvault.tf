@@ -20,9 +20,10 @@ locals {
     "django-secret-key"    = random_password.django_secret_key.result
     "export-service-token" = random_password.export_service_token.result
     "entra-client-secret"  = var.entra_client_secret
-    }, local.use_foundry ? {} : {
-    "model-api-key" = var.model_api_key
-  })
+    },
+    local.use_foundry || !local.has_global_key ? {} : { "model-api-key" = var.model_api_key },
+    local.use_foundry ? {} : { for use in local.own_key_uses : "model-${use}-api-key" => local.use_key_vars[use] },
+  )
 }
 
 resource "azurerm_key_vault_secret" "secrets" {

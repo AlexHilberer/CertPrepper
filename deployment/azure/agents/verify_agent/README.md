@@ -22,14 +22,14 @@ flowchart LR
 
 ## Files
 
-| File | What it does |
+| File               | What it does                                                                                                                                                                                                                                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `main.py`          | `VerifyRequest`, the `Verdict` schema and `run_verify`, which [`common.host.serve`](../common/README.md) hosts behind the Responses protocol, or, started with `--queue [--once]`, `serve_queue` runs on the `verify-requests` queue (the job used with an external model provider). |
-| `requirements.txt` | Pinned prerelease hosting packages and the OpenAI client of the Agent Framework. |
+| `requirements.txt` | Pinned prerelease hosting packages and the OpenAI client of the Agent Framework.                                                                                                                                                                                                     |
 
 ## How it works
 
-- The workflow's single executor builds an `Agent` on the `pdf` deployment through `OpenAIChatClient` (the Responses API) with the agent's identity; with `MODEL_PROVIDER=openai` `model_client` uses `OpenAIChatCompletionClient` against `MODEL_ENDPOINT` with `MODEL_API_KEY`. Its only tool is the Learn MCP server (`https://learn.microsoft.com/api/mcp`) restricted to `microsoft_docs_search` and `microsoft_docs_fetch`.
+- The workflow's single executor builds an `Agent` on the `pdf` deployment through `OpenAIChatClient` (the Responses API) with the agent's identity; with the provider `openai` (the server of the `pdf` use, see `exams/ai/connection.py`) `model_client` uses `OpenAIChatCompletionClient` against `MODEL_ENDPOINT` with `MODEL_API_KEY`. Its only tool is the Learn MCP server (`https://learn.microsoft.com/api/mcp`) restricted to `microsoft_docs_search` and `microsoft_docs_fetch`.
 - Questions are checked `VERIFY_PARALLEL` at a time (default 3). The model receives the question text and up to four exhibit pictures, each under 4 MB, and answers with a structured `Verdict`: `ok`, `outdated`, `answer_differs`, `ambiguous` or `inconclusive`, with sources and confidence.
 - `exams.questions.verification.save_result` normalises the verdict and stores it in `qchecks`. A question that cannot be checked is stored as `failed`. When the model call is refused by the monthly cost control (HTTP 429, `Budget exceeded for cost control` or `budget_exceeded` in the error), the question is stored as `failed` with a reset hint and the rest of the batch is not sent to the model, so those questions stay pending.
 - A question edited while the model worked is judged again on its new text without applying a correction; if it changes a second time it counts as `changed` and is skipped.
@@ -38,12 +38,12 @@ flowchart LR
 
 ## Interfaces
 
-| Item | Value |
+| Item         | Value                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Protocol | Responses on port 8088 |
-| Request text | JSON `{"exam": "<slug>", "numbers": [1, 2]}` |
-| Environment | `LEARN_MCP_URL` (default the Learn server), `VERIFY_PARALLEL`, plus the `agent_environment` output of Terraform |
-| Output | One row per question in the `qchecks` table |
+| Protocol     | Responses on port 8088                                                                                          |
+| Request text | JSON `{"exam": "<slug>", "numbers": [1, 2]}`                                                                    |
+| Environment  | `LEARN_MCP_URL` (default the Learn server), `VERIFY_PARALLEL`, plus the `agent_environment` output of Terraform |
+| Output       | One row per question in the `qchecks` table                                                                     |
 
 ## Tests
 

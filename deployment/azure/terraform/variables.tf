@@ -128,7 +128,7 @@ variable "model_endpoint" {
 }
 
 variable "model_name" {
-  description = "Chat model of the external provider (used for every purpose)"
+  description = "Chat model of the external provider (used for every purpose unless model_pdf_name or model_assistant_name is set)"
   type        = string
   default     = ""
 }
@@ -141,6 +141,57 @@ variable "model_embeddings_name" {
 
 variable "model_api_key" {
   description = "API key of the external provider; stored in Key Vault"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "model_pdf_name" {
+  description = "Chat model of the PDF reader (and verifier, image text) with an external provider; empty uses model_name"
+  type        = string
+  default     = ""
+}
+
+variable "model_assistant_name" {
+  description = "Chat model of the assistants (answer lookup, voice, question helper) with an external provider; empty uses model_name"
+  type        = string
+  default     = ""
+}
+
+variable "model_pdf_endpoint" {
+  description = "Own base URL for the PDF use with an external provider; empty uses model_endpoint"
+  type        = string
+  default     = ""
+}
+
+variable "model_assistant_endpoint" {
+  description = "Own base URL for the assistant use with an external provider; empty uses model_endpoint"
+  type        = string
+  default     = ""
+}
+
+variable "model_embeddings_endpoint" {
+  description = "Own base URL for the embeddings use with an external provider; empty uses model_endpoint"
+  type        = string
+  default     = ""
+}
+
+variable "model_pdf_api_key" {
+  description = "Own API key for the PDF use with an external provider; empty uses model_api_key; stored in Key Vault"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "model_assistant_api_key" {
+  description = "Own API key for the assistant use with an external provider; empty uses model_api_key; stored in Key Vault"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "model_embeddings_api_key" {
+  description = "Own API key for the embeddings use with an external provider; empty uses model_api_key; stored in Key Vault"
   type        = string
   default     = ""
   sensitive   = true
