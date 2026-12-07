@@ -1,48 +1,57 @@
-/* The generic CertPrepper logo (shared/ui/CertPrepperLogo.jsx, app/GenericStage.jsx): check lines run past, the chevron draws itself with a light running along it, the block-letter word appears letter by letter, then a slow glow and a shimmer through the word. Classes are prefixed `gl-`. */
+/* The generic CertPrepper logo (shared/ui/CertPrepperLogo.jsx, app/GenericStage.jsx): the chevron draws itself, the block-letter word appears under it, then a slow glow and a shimmer through the word. Classes are prefixed `gl-`. */
 :root { --gl-font: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; }
 .gl-stop-a { stop-color: #43ccff; }
 .gl-stop-b { stop-color: #1e64fe; }
 :root[data-theme='light'] .gl-stop-a { stop-color: #1f8bff; }
 
-/* `--gl-base` is when the mark starts (the loading screen waits for its check lines), `--pzl-pace` scales the intro. */
+/* `--pzl-pace` scales the intro (the hero runs it faster); `--gl-base` and `--gl-wbase` set when the mark and the word start. */
 .gl-mark { display: block; width: 100%; height: auto; overflow: visible; animation: gl-glow 5s ease-in-out calc((var(--gl-base, .1s) + 1.6s) * var(--pzl-pace, 1)) infinite; }
 @keyframes gl-glow {
   0%, 100% { filter: drop-shadow(0 0 0 rgba(67, 204, 255, 0)); }
   50%      { filter: drop-shadow(0 0 10px rgba(67, 204, 255, .5)); }
 }
 .gl-chev { fill: none; stroke-width: 5.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pzl-draw calc(.9s * var(--pzl-pace, 1)) cubic-bezier(.6, 0, .2, 1) calc(var(--gl-base, .1s) * var(--pzl-pace, 1)) forwards; }
-.gl-comet { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .07 1; opacity: 0; filter: drop-shadow(0 0 1.2px #bfefff); animation: gl-comet 6s linear calc(var(--gl-base, .1s) * var(--pzl-pace, 1)) infinite; }
-@keyframes gl-comet { 0% { opacity: 1; stroke-dashoffset: .07; } 20% { opacity: 1; stroke-dashoffset: -1; } 21%, 100% { opacity: 0; stroke-dashoffset: -1; } }
 .gl-cur { transform-box: fill-box; opacity: 0; animation: gl-slide .35s cubic-bezier(.2, .8, .3, 1) calc((var(--gl-base, .1s) + .8s) * var(--pzl-pace, 1)) both; }
 @keyframes gl-slide { from { opacity: 0; transform: translateX(-4px) scaleX(.3); transform-origin: left center; } to { opacity: 1; transform: none; } }
 
-/* loading screen scene */
-.gl-stage { container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 7cqw; }
-.gl-markbox { position: relative; width: 100%; }
-.gl-boot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35em; font: 5.2cqw var(--gl-font); color: var(--color-text-muted); animation: gl-out .3s ease 1s forwards; }
-.gl-boot div { opacity: 0; animation: pzl-show .15s ease calc(.1s + var(--r) * .2s) forwards; }
-.gl-boot span { color: var(--color-primary-text, var(--color-primary)); }
-@keyframes gl-out { to { opacity: 0; } }
-.gl-word { display: block; width: calc(100% + 60cqw); max-width: 86vw; height: auto; overflow: visible; }
-.gl-wl { transform-box: fill-box; opacity: 0; animation: gl-flicker .4s steps(1) both, gl-rise .4s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--gl-wbase, 1.9s) + var(--i) * .07s); }
+.gl-wl { transform-box: fill-box; opacity: 0; animation: gl-flicker .4s steps(1) both, gl-rise .4s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc((var(--gl-wbase, .9s) + var(--i) * .07s) * var(--pzl-pace, 1)); }
 @keyframes gl-rise { from { transform: translateY(1.6px); } to { transform: none; } }
 @keyframes gl-flicker { 0% { opacity: 0; } 25% { opacity: 1; } 45% { opacity: .2; } 65% { opacity: 1; } 80% { opacity: .5; } 100% { opacity: 1; } }
-.pzl-handoff .gl-extra { animation: none; opacity: 0; transition: opacity .25s ease; }
+
+/* the mark with the word under it; the loading screen's stage and the start page hero lay them out alike so the stage can fly into the hero */
+.gl-stage { display: block; }
+.gl-under, .hero-word { display: block; width: 100%; margin-top: 7%; --gl-wbase: .9s; }
+.hero-word.is-intro { --gl-wbase: .7s; }
+.hero-word.is-awaiting { visibility: hidden; }
 
 /* arrived: the mark came over from the loading screen, so no second intro */
 .is-arrived .gl-chev { animation: none; stroke-dashoffset: 0; }
 .is-arrived .gl-cur { opacity: 1; animation: none; }
 .is-arrived .gl-wl { animation: none; opacity: 1; }
-.hero-word.is-awaiting { visibility: hidden; }
-.hero-word { --gl-wbase: .7s; display: block; width: 100%; margin-top: 7%; }
-.hero-word.is-intro { --gl-wbase: .7s; }
 .is-arrived.gl-mark { animation-delay: 0s; }
 
 @media (min-width: 901px) { .hero-art:has(.gl-mark) { width: min(100%, 320px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .gl-mark, .gl-wl, .gl-cur { animation: none !important; opacity: 1; }
-  .gl-comet { display: none; }
   .gl-chev { animation: none !important; stroke-dashoffset: 0; }
-  .gl-boot { display: none; }
 }
+
+/* rsync-style progress line under the loading screen's stage: a file name and a bar that fill over and over */
+@property --gl-p { syntax: '<integer>'; initial-value: 0; inherits: true; }
+.pzl-sync { margin-top: 22px; font: 13px/1.6 var(--gl-font); color: var(--color-text-muted); text-align: center; white-space: nowrap; opacity: 0; animation: pzl-show .4s ease 1.3s forwards; }
+.pzl-sync b { font-weight: 400; color: var(--color-primary-text, var(--color-primary)); }
+.gl-names { position: relative; display: block; height: 1.6em; }
+.gl-names span { position: absolute; inset: 0; opacity: 0; animation: gl-name 7.2s steps(1) 1.3s infinite; }
+.gl-names span:nth-child(2) { animation-delay: 3.7s; }
+.gl-names span:nth-child(3) { animation-delay: 6.1s; }
+@keyframes gl-name { 0% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+.gl-meter { display: inline-flex; gap: 1ch; animation: gl-fill 2.4s linear 1.3s infinite; }
+.gl-track { position: relative; display: inline-block; width: 18ch; text-align: left; color: var(--color-primary-text, var(--color-primary)); }
+.gl-track::after { content: ']'; position: absolute; right: 0; }
+.gl-bar-fill { display: inline-block; overflow: hidden; vertical-align: bottom; width: calc(var(--gl-p) * .16ch); }
+.gl-pct { display: inline-block; min-width: 4ch; text-align: right; }
+.gl-pct::after { counter-reset: gl-p var(--gl-p); content: counter(gl-p) '%'; }
+@keyframes gl-fill { from { --gl-p: 0; } to { --gl-p: 100; } }
+.pzl-handoff .pzl-sync { animation: none; opacity: 0; transition: opacity .25s ease; }
+@media (prefers-reduced-motion: reduce) { .pzl-sync, .gl-names span, .gl-meter { animation: none !important; opacity: 1; } .gl-names span:not(:first-child) { display: none; } }
