@@ -10,7 +10,7 @@ A booklet holds the questions, optional solutions and explanations, and case stu
 
 A separate Python program next to the Django backend. It reads exam data only through the backend's public API with a read-only service token (`EXPORT_SERVICE_TOKEN`) and talks to Azure Storage directly for the queue, the export records and the PDF blobs. It imports nothing from `backend/`.
 
-Locally it is the compose service `exporter` (`app.worker --forever`). In Azure it is a Container Apps job started by a queue message (`app.worker --once`) plus a weekly job (`app.weekly`); see the [deploy README](../deployment/azure/README.md).
+Locally it is the compose service `exporter` (`app.worker --forever`). In Azure it is a Container Apps job started by a queue message (`app.worker --once`) plus a weekly job (`app.weekly`); see the Azure edition.
 
 ```mermaid
 flowchart LR

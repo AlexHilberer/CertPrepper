@@ -12,13 +12,13 @@ Layer `imports` of the backend. Layer order: `core` -> `store` -> `ai`, `account
 
 Sub-packages: [jobs](jobs/README.md) (job state machine, views, worker steps), [formats](formats/README.md) (ZIP and JSON readers), [matching](matching/README.md) (duplicate and panel matching), [pdf](pdf/README.md) (the PDF pipeline).
 
-The worker runs as the import agent ([agents/import_agent](../../../deployment/azure/agents/import_agent/README.md)): queue-triggered functions in `function_app.py` forward every message of `import-jobs`, `import-commit` and `import-embed` to it through `dispatch.send`. Locally, `process_imports` polls the same queues.
+In the Azure edition the worker runs as the import agent: queue-triggered functions forward every message of `import-jobs`, `import-commit` and `import-embed` to it through `dispatch.send`. Locally, `process_imports` polls the same queues.
 
 ## Files
 
 | File | What it does |
 |------|--------------|
-| `dispatch.py` | `send(content, url=None)`: posts one queue message to a hosted agent (the import agent unless `url` names another, such as `VERIFY_AGENT_URL`) as a background response; used by the queue triggers in `function_app.py`. |
+| `dispatch.py` | `send(content, url=None)`: posts one queue message to a hosted agent (the import agent unless `url` names another, such as `VERIFY_AGENT_URL`) as a background response; used by the Azure edition's queue triggers. |
 | `walk.py` | `walk_strings(value, change)`: a copy of nested lists and dicts with `change` applied to every text (used to rewrite image links). |
 | `urls.py` | The routes under `/api/imports/` (list, create, pieces, complete, start, exam, retry, commit, items, decision, bulk). |
 

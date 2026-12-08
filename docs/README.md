@@ -10,7 +10,7 @@ How the documentation is organised: where to start, what each page covers, and t
 | See how the pieces fit together, with diagrams | [`architecture.md`](architecture.md) |
 | Know why it is built this way | [`design-decisions.md`](design-decisions.md) |
 | Run it on my own machine | [`../deployment/local/README.md`](../deployment/local/README.md) |
-| Deploy it or move it to another subscription | [`../deployment/azure/README.md`](../deployment/azure/README.md), [`../deployment/azure/terraform/README.md`](../deployment/azure/terraform/README.md) |
+| Deploy it to Azure | The `certprepper-azure` repository |
 | Back up, check or restore the data | [`runbook-recovery.md`](runbook-recovery.md) |
 | Work on the API | [`../backend/README.md`](../backend/README.md) |
 | Work on the web app | [`../frontend/README.md`](../frontend/README.md) |
@@ -112,19 +112,9 @@ Check them after changing files: `python3 docs/check_readmes.py`.
 | [`exporter/`](../exporter/README.md) | A booklet holds the questions, optional solutions and explanations, and case studies and scenarios. |
 | [`exporter/app/templates/`](../exporter/app/templates/README.md) | `document.tex.j2` is the whole document (preamble, styles, placement macros, title page, contents, sections, appendix). |
 
-### Agents
-
-| Folder | What it is |
-|---|---|
-| [`deployment/azure/agents/common/`](../deployment/azure/agents/common/README.md) | `host.py` contains what `import_agent` and `verify_agent` would otherwise repeat, so an agent's `main.py` has only its request model and its work function. |
-| [`deployment/azure/agents/import_agent/`](../deployment/azure/agents/import_agent/README.md) | It processes import jobs, import commits and embedding requests, running the same code as the local import worker. |
-| [`deployment/azure/agents/verify_agent/`](../deployment/azure/agents/verify_agent/README.md) | It checks questions against current Microsoft Learn documentation and stores a verdict with cited sources. |
-
 ### Deployment
 
 | Folder | What it is |
 |---|---|
 | [`deployment/local/`](../deployment/local/README.md) | `deployment/local/` runs the whole product on one machine with Docker Compose: the same Django API, import worker, MCP server, PDF worker and React app as in Azure, with the Azurite storage emulator in place of Azure Storage and a username and password in place of Static Web Apps. |
-| [`deployment/azure/`](../deployment/azure/README.md) | - `deploy.sh` builds images in the registry, applies the Terraform, uploads the API and the frontend, creates the hosted agents and loads the question bank. |
-| [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md) | One resource group, `rg-certprepper` by default, with no virtual network. |
 

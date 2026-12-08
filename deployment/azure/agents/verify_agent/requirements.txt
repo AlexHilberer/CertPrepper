@@ -1,4 +1,0 @@
---pre
-agent-framework-core==1.26.0
-agent-framework-foundry-hosting==1.0.0b261112
-agent-framework-openai==1.18.2

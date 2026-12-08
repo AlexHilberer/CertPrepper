@@ -8,7 +8,7 @@ The backend has no Django admin site and no relational database; data lives in A
 
 ## Where it fits
 
-It sits between the browser (the React app in [`../frontend/`](../frontend/README.md), which reaches it through `/api`) and the storage. The PDF worker in [`../exporter/`](../exporter/README.md) reads questions through this API and writes finished PDFs to storage. [`../deploy/`](../deployment/azure/README.md) packages this folder into the Function and into the job images.
+It sits between the browser (the React app in [`../frontend/`](../frontend/README.md), which reaches it through `/api`) and the storage. The PDF worker in [`../exporter/`](../exporter/README.md) reads questions through this API and writes finished PDFs to storage. The Azure edition packages this folder into the Function and into the job images.
 
 ```mermaid
 flowchart LR
@@ -26,8 +26,6 @@ flowchart LR
 | File | What it does |
 |------|--------------|
 | `Dockerfile` | The development and job image: Python 3.12, poppler (to render PDF pages) and the three requirements files; on start it creates the storage and the users, imports the question banks from `/data` once, then runs the dev server. |
-| `function_app.py` | The Azure Functions entry point: wraps Django's WSGI application so the Function serves the API, and defines the queue triggers `import-jobs`, `import-commit`, `import-embed` and `verify-requests`, which hand each message to the import agent or the verifier agent. |
-| `host.json` | Azure Functions host settings: version 2, an empty route prefix (the API answers at `/api/...`), the queue batch size (4 messages at a time) and the extension bundle that queue triggers need. |
 | `manage.py` | Django's command line; every management command is described in [`exams/management/`](exams/management/README.md). |
 | `requirements.txt` | Runtime packages: Django, Django REST Framework, the Azure storage and identity libraries, msal, azure-functions, numpy, pillow. |
 | `requirements-backup.txt` | `pyarrow` for the Parquet files of the backup archive; the dev and importer images install it, the Function does not. |
@@ -40,7 +38,6 @@ flowchart LR
 - [`exams/`](exams/README.md) is the single Django app, split into area packages with a fixed direction of dependencies.
 - [`mcp_server/`](mcp_server/README.md) is a separate ASGI application for assistants; it reuses the data layer of `exams/`.
 - Code that the Function imports must not import `mcp`, because the Function image does not install it.
-- The queue triggers in `function_app.py` are switched off per function through `AzureWebJobs.dispatch_<name>.Disabled` unless the matching agent URL is configured.
 
 ## Interfaces
 

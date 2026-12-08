@@ -88,7 +88,7 @@ Details: [jobs](../backend/exams/imports/jobs/README.md), [matching](../backend/
 | Why | A wrong model answer in an exam bank costs more than a slow review. |
 | Trade-off | Maintainers carry a review queue. |
 
-Details: [questions](../backend/exams/questions/README.md), [verify agent](../deployment/azure/agents/verify_agent/README.md), [review screens](../frontend/src/features/review/README.md).
+Details: [questions](../backend/exams/questions/README.md), verify agent, [review screens](../frontend/src/features/review/README.md).
 
 ### A used-up model budget stops work cleanly and resumes by itself
 
@@ -120,7 +120,7 @@ Details: [study](../backend/exams/study/README.md), [study](../frontend/src/doma
 | Why | Agents bring an identity per agent, tracing, versioned releases and crash recovery. The pipeline code runs unchanged inside them, so it stays testable without Azure. |
 | Trade-off | The hosting packages are prerelease and pinned, and a queue message is deleted once the agent accepts it, so only checkpointed recovery covers a crash. |
 
-Details: [import agent](../deployment/azure/agents/import_agent/README.md), [verify agent](../deployment/azure/agents/verify_agent/README.md).
+Details: import agent, verify agent.
 
 ### Foundry is optional on Azure
 
@@ -130,7 +130,7 @@ Details: [import agent](../deployment/azure/agents/import_agent/README.md), [ver
 | Why | Deploying to Azure should not force Microsoft models: the application already speaks to any OpenAI-compatible server locally, and hosted agents are the only part that needs Foundry. |
 | Trade-off | An external model must support strict JSON schemas, tool calls and images; embeddings of another model are not comparable, so `deploy.sh embed` must run after a switch; no agent tracing in the Foundry portal. |
 
-Details: [Azure deployment](../deployment/azure/README.md), [Terraform](../deployment/azure/terraform/README.md).
+Details: Azure deployment, Terraform.
 
 ### Deterministic jobs are Container Apps jobs scaled by the queue
 
@@ -140,7 +140,7 @@ Details: [Azure deployment](../deployment/azure/README.md), [Terraform](../deplo
 | Why | Work that needs no model reasoning does not need an agent. Scaling to zero keeps idle cost near nothing. |
 | Trade-off | Identity-based scale rules cannot be expressed by the standard Terraform provider, so these resources use `azapi`. |
 
-Details: [Terraform](../deployment/azure/terraform/README.md), [exports](../backend/exams/exports/README.md).
+Details: Terraform, [exports](../backend/exams/exports/README.md).
 
 ### Two deployments: self-hosted and Azure
 
@@ -160,7 +160,7 @@ Details: [accounts](../backend/exams/accounts/README.md).
 | Why | There are no account keys to leak or rotate. |
 | Trade-off | Services keep public endpoints protected by Entra roles alone, because no virtual network is used. Role changes take time to propagate. |
 
-Details: [Terraform](../deployment/azure/terraform/README.md).
+Details: Terraform.
 
 ### One backup archive per backup
 

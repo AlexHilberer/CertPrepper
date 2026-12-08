@@ -28,9 +28,9 @@ flowchart TB
 | API | [`backend/`](../backend/README.md), [`backend/exams/`](../backend/exams/README.md) |
 | Data layer | [`backend/exams/store/`](../backend/exams/store/README.md) |
 | MCP server | [`backend/mcp_server/`](../backend/mcp_server/README.md) |
-| Hosted agents | [`deployment/azure/agents/`](../deployment/azure/agents/common/README.md) |
+| Hosted agents | `deployment/azure/agents/` |
 | PDF worker | [`exporter/`](../exporter/README.md) |
-| Infrastructure | [`deployment/azure/`](../deployment/azure/README.md), [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md) |
+| Infrastructure | `deployment/azure/`, `deployment/azure/terraform/` |
 
 ## Two deployments
 
@@ -53,7 +53,7 @@ flowchart LR
     Shared --> Azure
 ```
 
-See [`deployment/local/`](../deployment/local/README.md) and [`deployment/azure/`](../deployment/azure/README.md).
+See [`deployment/local/`](../deployment/local/README.md) and `deployment/azure/`.
 
 ## Layers
 
@@ -179,7 +179,7 @@ stateDiagram-v2
     Unverified --> Verified: previous version restored
 ```
 
-See [`backend/exams/questions/`](../backend/exams/questions/README.md) and [`agents/verify_agent/`](../deployment/azure/agents/verify_agent/README.md).
+See [`backend/exams/questions/`](../backend/exams/questions/README.md) and `agents/verify_agent/`.
 
 ## PDF export
 
@@ -218,4 +218,4 @@ flowchart LR
     Snapshot["Snapshot of the data"] --> Images["Build images<br/>in the registry"] --> TF["terraform apply<br/>resource group, roles"] --> Static["Deploy API and frontend"] --> Bank["Restore the bank<br/>if BANK is set"]
 ```
 
-See [`deployment/azure/`](../deployment/azure/README.md) and [`deployment/azure/terraform/`](../deployment/azure/terraform/README.md).
+See `deployment/azure/` and `deployment/azure/terraform/`.

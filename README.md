@@ -52,7 +52,7 @@ More diagrams (data model, sign-in, backup, deployment) are on the [architecture
 
 ## Quick start
 
-There are two ways to run CertPrepper: on your own machine with Docker (self-hosted, below) or in Azure ([Deployment to Azure](#deployment-to-azure)). The code is the same; only the folder [`deployment/local/`](deployment/local/README.md) or [`deployment/azure/`](deployment/azure/README.md) differs.
+There are two ways to run CertPrepper: on your own machine with Docker (self-hosted, below) or in Azure ([Azure](#azure)). The code is the same; the Azure deployment lives in the separate `certprepper-azure` repository, which builds on this one.
 
 You need Docker.
 
@@ -85,7 +85,6 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 | [`frontend/`](frontend/README.md)                 | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md)                                                                                        |
 | [`exporter/`](exporter/README.md)                 | The PDF worker                                                                                                                                                                                              |
 | [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose with Azurite, `.env.example`, a folder for backup archives                                                                                                                      |
-| [`deployment/azure/`](deployment/azure/README.md) | `deploy.sh`, the Dockerfiles, [Terraform](deployment/azure/terraform/README.md) and the hosted [agents](deployment/azure/agents/common/README.md)                                                           |
 | [`docs/`](docs/README.md)                         | Architecture, design decisions, recovery runbook, README checker                                                                                                                                            |
 
 ## Engineering rules
@@ -139,7 +138,7 @@ The two deployments need different settings.
 | `MODEL_EMBEDDINGS_DEPLOYMENT`                                                                                   | The embeddings model for duplicate detection                                                                                                             |
 | `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`                                                                     | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93)                                                                   |
 
-**Azure** (`deployment/azure/.env`, copy `.env.example`): `ENTRA_TENANT_ID`, `ENTRA_BACKEND_CLIENT_ID` and `ENTRA_BACKEND_CLIENT_SECRET` of the app registration, optionally `ENTRA_ADMIN_EMAILS`. Everything else is set by Terraform.
+**Azure**: configured in the `certprepper-azure` repository.
 
 [`backend/config/README.md`](backend/config/README.md) lists every setting the backend reads.
 
@@ -153,32 +152,17 @@ An exam package is a folder `exam_questions/<provider>/<exam>/` with `exam.json`
 
 Loading a package is an admin action: existing exams are skipped unless `--replace`, which deletes the exam's questions and loads the package fresh.
 
-## Deployment to Azure
+## Azure
 
-`deployment/azure/deploy.sh` builds and ships everything; Terraform in `deployment/azure/terraform` describes one resource group: a Static Web App in front of a Flex Consumption Function running Django, a storage account only Entra identities can use, Container Apps jobs and apps, a container registry, Key Vault, Application Insights, an AI Foundry account with its model deployments (or, with `MODEL_PROVIDER=external` in `deployment/azure/.env`, an external OpenAI-compatible provider and queue-triggered jobs instead of Foundry), and the role assignments for every identity.
-
-```bash
-az login
-deployment/azure/deploy.sh up          # first deployment: registry, images, infrastructure, site, bank restore
-deployment/azure/deploy.sh static      # API and frontend only
-deployment/azure/deploy.sh agents      # the hosted import and verify agents
-```
-
-It needs `az`, Terraform, Docker, Node and the `ENTRA_*` values in `deployment/azure/.env` (the Entra app registration is created once by hand). Another subscription is a Terraform workspace. Every command and variable is in [`deployment/azure/README.md`](deployment/azure/README.md).
+The Azure deployment (Terraform, `deploy.sh`, the Functions entry point and the hosted agents) lives in the `certprepper-azure` repository, which takes this repository as its upstream and adds only those files. Feature work happens here.
 
 ## Backup and restore
 
 All tables (except import state and sign-in tokens) and all pictures are written to one Parquet archive per backup, so a lost deployment can be rebuilt.
 
-```bash
-deployment/azure/deploy.sh backup                       # write a backup now (a weekly job does it too)
-deployment/azure/deploy.sh restore                      # read the latest backup into the current, empty system
-deployment/azure/deploy.sh redeploy                     # clean new instance: up + restore
-```
-
 To use an archive in a self-hosted installation, download it and put it in `deployment/local/backups/` (see [`deployment/local/`](deployment/local/README.md)); an empty system restores it on start.
 
-`snapshot`, `restore-check` and `bank-export` are described in [`docs/runbook-recovery.md`](docs/runbook-recovery.md), which also holds what a backup holds and the step-by-step recovery; `up` snapshots first ([`deployment/azure/README.md`](deployment/azure/README.md)); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
+The recovery steps are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
 
 ## License
 
