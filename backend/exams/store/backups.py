@@ -2,11 +2,9 @@ import json
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from azure.core import MatchConditions
-from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
-
 from config.system_config import setting
 from exams.core.clock import utc_now
+from exams.store.backend import RowChanged, RowExists, RowNotFound
 from exams.store.clients import queue, table
 from exams.store.records import BackupRequest
 from exams.store.tables import get_record, list_records, save_record
@@ -48,23 +46,21 @@ def claim_lock(request_id):
     """Takes the single open-request row atomically; False while another request holds it."""
     entity = {"PartitionKey": LOCK[0], "RowKey": LOCK[1], "request_id": request_id, "claimed_at": utc_now().isoformat()}
     try:
-        table(TABLE).create_entity(entity)
+        table(TABLE).create(entity)
         return True
-    except ResourceExistsError:
+    except RowExists:
         pass
     try:
-        held = table(TABLE).get_entity(*LOCK)
+        held = table(TABLE).get(*LOCK)
         holder = get_request(held["request_id"])
         claimed = datetime.fromisoformat(held["claimed_at"])
         if holder is None and utc_now() - claimed < timedelta(seconds=setting("backup", "request_stale_seconds")):
             return False
         if holder is not None and is_open(holder):
             return False
-        table(TABLE).update_entity(
-            entity, mode="replace", etag=held.metadata["etag"], match_condition=MatchConditions.IfNotModified
-        )
+        table(TABLE).replace(entity, held.etag)
         return True
-    except (ResourceModifiedError, ResourceNotFoundError):
+    except (RowChanged, RowNotFound):
         return False
 
 

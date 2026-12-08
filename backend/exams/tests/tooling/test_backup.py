@@ -7,7 +7,6 @@ from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from azure.core.exceptions import ResourceNotFoundError
 from azure.data.tables import EdmType, EntityProperty
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase
@@ -16,6 +15,7 @@ from exams.backup import archives, export, layout, restore, tables
 from exams.backup.target import backup_container
 from exams.store import clients, files, panels, questions
 from exams.store import embeddings as embedding_store
+from exams.store.backend import RowNotFound
 from exams.store.records import Panel
 from exams.tests.support import StorageTestCase
 
@@ -85,15 +85,15 @@ class BackupTests(StorageTestCase):
         for name in layout.tables_of(False):
             found[name] = sorted(
                 (entity["PartitionKey"], entity["RowKey"], entity_line(entity))
-                for entity in clients.table(name).query_entities("PartitionKey ne ''")
+                for entity in clients.table(name).query()
             )
         return found
 
     def wipe(self):
         for name in layout.tables_of(True):
             table = clients.table(name)
-            for entity in list(table.query_entities("PartitionKey ne ''", select=["PartitionKey", "RowKey"])):
-                table.delete_entity(entity["PartitionKey"], entity["RowKey"])
+            for entity in list(table.query(select=["PartitionKey", "RowKey"])):
+                table.delete(entity["PartitionKey"], entity["RowKey"])
         for container_name in layout.containers_of(True):
             for blob in list(clients.container(container_name).list_blobs()):
                 clients.container(container_name).delete_blob(blob.name)
@@ -136,7 +136,7 @@ class BackupTests(StorageTestCase):
         )
         self.assertEqual(
             manifest["tables"]["questions"]["rows"],
-            len(list(clients.table("questions").query_entities("PartitionKey ne ''"))),
+            len(list(clients.table("questions").query())),
         )
         self.assertEqual({image["name"] for image in manifest["images"]["media"]}, {"microsoft/demo-100/images/a.png"})
         meta = archives.list_archives(self.target)[0].metadata
@@ -326,8 +326,8 @@ class BackupTests(StorageTestCase):
         self.wipe()
         call_command("restore_data", "--skip-tables", "embeddings", stdout=out)
         self.assertIn("embeddings: skipped", out.getvalue())
-        self.assertEqual(list(clients.table("embeddings").query_entities("PartitionKey ne ''")), [])
-        self.assertTrue(list(clients.table("questions").query_entities("PartitionKey ne ''")))
+        self.assertEqual(list(clients.table("embeddings").query()), [])
+        self.assertTrue(list(clients.table("questions").query()))
 
     def test_the_start_up_command_restores_the_newest_archive_only_into_an_empty_system(self):
         before = self.everything()
@@ -361,17 +361,17 @@ class BackupTests(StorageTestCase):
 
 
 class MissingTable:
-    def query_entities(self, *args, **kwargs):
-        raise ResourceNotFoundError("TableNotFound")
+    def query(self, *args, **kwargs):
+        raise RowNotFound("TableNotFound")
 
 
 class TableFileTests(StorageTestCase):
     def roundtrip(self, entities, name="questions"):
         table = clients.table(name)
-        for entity in list(table.query_entities("PartitionKey ne ''", select=["PartitionKey", "RowKey"])):
-            table.delete_entity(entity["PartitionKey"], entity["RowKey"])
+        for entity in list(table.query(select=["PartitionKey", "RowKey"])):
+            table.delete(entity["PartitionKey"], entity["RowKey"])
         for entity in entities:
-            table.upsert_entity(entity)
+            table.upsert(entity)
         with layout.scratch_file(".parquet") as path:
             info = tables.write_file(path, name)
             announced, rows = tables.read_file(path)
@@ -435,7 +435,7 @@ class TableFileTests(StorageTestCase):
             {"PartitionKey": "p", "RowKey": "1", "a": naive, "b": aware, "c": naive},
             {"PartitionKey": "p", "RowKey": "2", "c": aware},
         ]
-        fake = mock.Mock(query_entities=lambda *args, **kwargs: iter(rows))
+        fake = mock.Mock(query=lambda *args, **kwargs: iter(rows))
         with mock.patch.object(clients, "table", return_value=fake), layout.scratch_file(".parquet") as path:
             info = tables.write_file(path, "questions")
             back = list(tables.read_file(path)[1])

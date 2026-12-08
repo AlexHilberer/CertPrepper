@@ -407,9 +407,7 @@ class McpServerTests(StorageTestCase):
         _, tokens = self.connect()
         from exams.store.clients import table
 
-        stored = json.dumps(
-            [dict(row) for row in table(vault.TOKENS).query_entities("PartitionKey ne ''")], default=str
-        )
+        stored = json.dumps([dict(row) for row in table(vault.TOKENS).query()], default=str)
         self.assertNotIn(tokens["access_token"], stored)
         self.assertNotIn(tokens["refresh_token"], stored)
 

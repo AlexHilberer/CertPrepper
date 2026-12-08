@@ -1,8 +1,7 @@
 from unittest.mock import patch
 
-from azure.data.tables import TableClient
-
 from exams.store import catalog, lifecycle, questions
+from exams.store.azure_tables import AzureTable
 from exams.store.clients import table_name
 from exams.store.records import Provider
 from exams.tests.support import StorageTestCase
@@ -10,17 +9,17 @@ from exams.tests.support import StorageTestCase
 
 def rival_after_exam_read(rival):
     """Run `rival()` right after the first read of an exam row, the way a second request would."""
-    real, calls = TableClient.get_entity, []
+    real, calls = AzureTable.get, []
 
-    def racing(client, *args, **kwargs):
-        entity = real(client, *args, **kwargs)
-        if client.table_name == table_name("exams"):
+    def racing(table, *args, **kwargs):
+        entity = real(table, *args, **kwargs)
+        if table.client.table_name == table_name("exams"):
             calls.append(1)
             if len(calls) == 1:
                 rival()
         return entity
 
-    return patch.object(TableClient, "get_entity", racing)
+    return patch.object(AzureTable, "get", racing)
 
 
 class ExamRowTests(StorageTestCase):

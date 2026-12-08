@@ -5,7 +5,6 @@ import logging
 import os
 import tempfile
 
-from azure.core.exceptions import ResourceNotFoundError
 from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
@@ -20,6 +19,7 @@ from exams.imports.matching import duplicates, panel_match
 from exams.imports.matching.panel_text import panel_text
 from exams.store import catalog, files, imports
 from exams.store import panels as panel_store
+from exams.store.backend import RowNotFound
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def claim(job_id, status="processing", started="Reading the file"):
 
     try:
         imports.update_job(job_id, mark)
-    except (NotWaiting, ResourceNotFoundError):
+    except (NotWaiting, RowNotFound):
         return None
     return imports.get_job(job_id)
 

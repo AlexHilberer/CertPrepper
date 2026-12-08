@@ -1,3 +1,4 @@
+from exams.store.backend import Where
 from exams.store.clients import table
 from exams.store.documents import decode
 from exams.store.records import Attempt
@@ -16,10 +17,7 @@ def save_attempt(attempt):
 
 def list_attempts(user_id, exam_slug):
     """The user's attempts at an exam, newest first (rows are `<user>|<id>`; `}` sorts right after `|`)."""
-    rows = table(ATTEMPTS).query_entities(
-        "PartitionKey eq @exam and RowKey ge @low and RowKey lt @high",
-        parameters={"exam": exam_slug, "low": f"{user_id}|", "high": f"{user_id}}}"},
-    )
+    rows = table(ATTEMPTS).query(Where(partition=exam_slug, row_from=f"{user_id}|", row_to=f"{user_id}}}"))
     return sorted((Attempt.from_dict(decode(row)) for row in rows), key=lambda attempt: attempt.id, reverse=True)
 
 
@@ -34,10 +32,8 @@ def delete_attempts(user_id, exam_slug):
 
 def delete_for_user(user_id):
     """Every attempt of one person at any exam (a range over the `<user>|` row-key prefix across the partitions)."""
-    rows = table(ATTEMPTS).query_entities(
-        "RowKey ge @low and RowKey lt @high",
-        parameters={"low": f"{user_id}|", "high": f"{user_id}}}"},
-        select=["PartitionKey", "RowKey"],
+    rows = table(ATTEMPTS).query(
+        Where(row_from=f"{user_id}|", row_to=f"{user_id}}}"), select=["PartitionKey", "RowKey"]
     )
     by_exam = {}
     for row in rows:

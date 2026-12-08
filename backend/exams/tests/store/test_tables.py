@@ -1,4 +1,5 @@
 from exams.store import tables
+from exams.store.backend import Where
 from exams.store.clients import table
 from exams.store.records import Provider
 from exams.tests.support import StorageTestCase
@@ -19,7 +20,7 @@ class TableHelperTests(StorageTestCase):
         wanted = keys[::2] + ["999999"]
         found = [row["RowKey"] for row in tables.query_by_rows("importitems", "j", wanted)]
         self.assertEqual(sorted(found), sorted(keys[::2]))
-        self.assertEqual(len(list(table("importitems").query_entities("PartitionKey eq 'j'"))), 95)
+        self.assertEqual(len(list(table("importitems").query(Where(partition="j")))), 95)
 
     def test_nothing_is_queried_without_keys(self):
         self.assertEqual(list(tables.query_by_rows("importitems", "j", [])), [])

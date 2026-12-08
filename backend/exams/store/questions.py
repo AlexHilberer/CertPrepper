@@ -1,26 +1,18 @@
 import json
 import re
 
-from azure.core import MatchConditions
-from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
-
 from exams.core.errors import QuestionChanged
+from exams.store.backend import RowChanged, RowExists, RowNotFound, Where
 from exams.store.clients import table
 from exams.store.documents import decode, encode
 from exams.store.memo import TtlCache
 from exams.store.question_text import SEARCH_CHARS, content_hash, search_text
 from exams.store.records import PANEL_KINDS, STATUS_UNVERIFIED, STATUS_VERIFIED, Question
-from exams.store.tables import (
-    BATCH_SIZE,
-    FETCH_SIZE,
-    delete_row,
-    delete_rows,
-    number_key,
-    query_by_rows,
-    upsert_batched,
-)
+from exams.store.tables import delete_row, delete_rows, number_key, query_by_rows, upsert_batched
 
 QUESTIONS = "questions"
+# Above this many questions one partition read beats point lookups.
+FETCH_SIZE = 40
 
 # The light rows of whole exams, for the reads of a request; anything that decides on them (numbering, counts) reads fresh.
 _light_rows = TtlCache(list)
@@ -61,12 +53,11 @@ def forget_rows(exam_slug):
 
 def create_question(question):
     try:
-        result = table(QUESTIONS).create_entity(entity_of(question))
-    except ResourceExistsError as error:
+        question.version = table(QUESTIONS).create(entity_of(question))
+    except RowExists as error:
         raise QuestionNumberTaken(f"{question.exam} already has question {question.number}") from error
     finally:
         forget_rows(question.exam)
-    question.version = result["etag"]
 
 
 def save_question(question):
@@ -77,14 +68,11 @@ def save_question(question):
     forget_rows(question.exam)
     if version:
         try:
-            result = table(QUESTIONS).update_entity(
-                entity_of(question), mode="replace", etag=version, match_condition=MatchConditions.IfNotModified
-            )
-        except ResourceModifiedError as error:
+            question.version = table(QUESTIONS).replace(entity_of(question), version)
+        except RowChanged as error:
             raise QuestionChanged(f"{question.exam}.{question.number} was changed by someone else") from error
     else:
-        result = table(QUESTIONS).upsert_entity(entity_of(question), mode="replace")
-    question.version = result["etag"]
+        question.version = table(QUESTIONS).upsert(entity_of(question))
 
 
 def save_questions(questions):
@@ -97,37 +85,19 @@ def save_questions(questions):
 
 def search_texts(exam_slug=None):
     """{(exam, number): text} of the `search` column; None for a row saved before the column existed."""
-    rows = table(QUESTIONS).query_entities(
-        "PartitionKey eq @exam" if exam_slug else "PartitionKey ne ''",
-        parameters={"exam": exam_slug} if exam_slug else None,
-        select=["PartitionKey", "RowKey", "search"],
-    )
+    rows = table(QUESTIONS).query(Where(partition=exam_slug), select=["PartitionKey", "RowKey", "search"])
     return {(row["PartitionKey"], int(row["RowKey"])): row.get("search") for row in rows}
 
 
 def content_hashes_missing(exam_slug):
     """The numbers of the exam's questions saved before the `content_hash` column existed."""
-    rows = table(QUESTIONS).query_entities(
-        "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey", "content_hash"]
-    )
+    rows = table(QUESTIONS).query(Where(partition=exam_slug), select=["RowKey", "content_hash"])
     return [int(row["RowKey"]) for row in rows if not row.get("content_hash")]
 
 
 def index_content_hashes(exam_slug, numbers):
-    """Write only the `content_hash` column of these questions of one exam, leaving the documents untouched."""
-    client = table(QUESTIONS)
-    updates = [
-        (
-            "update",
-            {"PartitionKey": exam_slug, "RowKey": number_key(number), "content_hash": content_hash(question)},
-            {"mode": "merge"},
-        )
-        for number, question in sorted(fetch_exam(exam_slug, numbers).items())
-    ]
-    for start in range(0, len(updates), BATCH_SIZE):
-        client.submit_transaction(updates[start : start + BATCH_SIZE])
-    forget_rows(exam_slug)
-    return len(updates)
+    """Refresh the `content_hash` column of these questions of one exam (their rows are written again)."""
+    return rewrite_exam(exam_slug, numbers)
 
 
 def is_complete(text):
@@ -136,19 +106,21 @@ def is_complete(text):
 
 
 def index_search(exam_slug, numbers):
-    """Write only the `search` column of these questions of one exam, leaving the documents untouched."""
-    client = table(QUESTIONS)
-    updates = [
-        (
-            "update",
-            {"PartitionKey": exam_slug, "RowKey": number_key(number), "search": search_text(question)},
-            {"mode": "merge"},
-        )
-        for number, question in sorted(fetch_exam(exam_slug, numbers).items())
-    ]
-    for start in range(0, len(updates), BATCH_SIZE):
-        client.submit_transaction(updates[start : start + BATCH_SIZE])
-    return len(updates)
+    """Refresh the `search` column of these questions of one exam (their rows are written again)."""
+    return rewrite_exam(exam_slug, numbers)
+
+
+def rewrite_exam(exam_slug, numbers):
+    """Write these questions again so their derived columns are current; one changed meanwhile was saved fresh anyway."""
+    written = 0
+    for _, question in sorted(fetch_exam(exam_slug, numbers).items()):
+        try:
+            table(QUESTIONS).replace(entity_of(question), question.version)
+            written += 1
+        except (RowChanged, RowNotFound):
+            pass
+    forget_rows(exam_slug)
+    return written
 
 
 def delete_question(exam_slug, number):
@@ -159,12 +131,7 @@ def delete_question(exam_slug, number):
 def delete_questions(exam_slug, numbers=None):
     forget_rows(exam_slug)
     wanted = None if numbers is None else set(numbers)
-    keys = [
-        row["RowKey"]
-        for row in table(QUESTIONS).query_entities(
-            "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["RowKey"]
-        )
-    ]
+    keys = [row["RowKey"] for row in table(QUESTIONS).query(Where(partition=exam_slug), select=["RowKey"])]
     keys = [key for key in keys if wanted is None or int(key) in wanted]
     delete_rows(QUESTIONS, exam_slug, keys)
 
@@ -183,10 +150,8 @@ def light_of(rows, include_deleted, retired):
     return sorted(shown, key=lambda row: (row["exam"], row["number"]))
 
 
-def query_light(where, parameters, include_deleted, retired, columns=LIGHT_COLUMNS):
-    rows = table(QUESTIONS).query_entities(
-        where or "PartitionKey ne ''", parameters=parameters, select=["PartitionKey", *columns]
-    )
+def query_light(where, include_deleted, retired, columns=LIGHT_COLUMNS):
+    rows = table(QUESTIONS).query(where, select=["PartitionKey", *columns])
     return light_of(rows, include_deleted, retired)
 
 
@@ -212,47 +177,31 @@ def scan(
     if cached and exam_slug and not (status or created_by_set or verified_at_set or deleted_only or area_unset_or_type):
         rows = _light_rows.get_or_load(
             (exam_slug, tuple(columns)),
-            lambda: list(
-                table(QUESTIONS).query_entities(
-                    "PartitionKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", *columns]
-                )
-            ),
+            lambda: list(table(QUESTIONS).query(Where(partition=exam_slug), select=["PartitionKey", *columns])),
         )
         return light_of(rows, include_deleted, retired)
-    conditions, parameters = [], {}
-    if exam_slug:
-        conditions.append("PartitionKey eq @exam")
-        parameters["exam"] = exam_slug
+    equals, differs = {}, {}
     if status is not None:
-        conditions.append("status eq @status")
-        parameters["status"] = status
+        equals["status"] = status
     if created_by_set:
-        conditions.append("created_by ne ''")
+        differs["created_by"] = ""
     if verified_at_set:
-        conditions.append("verified_at ne ''")
+        differs["verified_at"] = ""
     if deleted_only:
-        conditions.append("deleted_at ne ''")
+        differs["deleted_at"] = ""
         include_deleted = True
-    if area_unset_or_type is not None:
-        conditions.append("( area_id eq 0 or type eq @type )")
-        parameters["type"] = area_unset_or_type
-    return query_light(" and ".join(conditions), parameters, include_deleted, retired, columns)
+    either = ({"area_id": 0}, {"type": area_unset_or_type}) if area_unset_or_type is not None else ()
+    where = Where(partition=exam_slug or None, equals=equals, differs=differs, either=either)
+    return query_light(where, include_deleted, retired, columns)
 
 
 def fetch(refs):
+    pairs = [(exam, number_key(number)) for exam, number in refs]
     found = {}
-    refs = list(refs)
-    for start in range(0, len(refs), FETCH_SIZE):
-        group = refs[start : start + FETCH_SIZE]
-        parameters = {}
-        terms = []
-        for index, (exam, number) in enumerate(group):
-            parameters[f"e{index}"], parameters[f"r{index}"] = exam, number_key(number)
-            terms.append(f"( PartitionKey eq @e{index} and RowKey eq @r{index} )")
-        for entity in table(QUESTIONS).query_entities(" or ".join(terms), parameters=parameters):
-            question = Question.from_dict(decode(entity))
-            question.version = entity.metadata["etag"]
-            found[(question.exam, question.number)] = question
+    for entity in table(QUESTIONS).query(Where(pairs=pairs)) if pairs else ():
+        question = Question.from_dict(decode(entity))
+        question.version = entity.etag
+        found[(question.exam, question.number)] = question
     return found
 
 
@@ -262,10 +211,10 @@ def fetch_exam(exam_slug, numbers):
     """
     wanted = {number_key(number) for number in numbers}
     found = {}
-    for entity in table(QUESTIONS).query_entities("PartitionKey eq @exam", parameters={"exam": exam_slug}):
+    for entity in table(QUESTIONS).query(Where(partition=exam_slug)):
         if entity["RowKey"] in wanted:
             question = Question.from_dict(decode(entity))
-            question.version = entity.metadata["etag"]
+            question.version = entity.etag
             found[question.number] = question
     return found
 
@@ -278,11 +227,11 @@ def light_rows(exam_slug, numbers):
 
 def get_question(exam_slug, number):
     try:
-        entity = table(QUESTIONS).get_entity(exam_slug, number_key(number))
-    except ResourceNotFoundError:
+        entity = table(QUESTIONS).get(exam_slug, number_key(number))
+    except RowNotFound:
         return None
     question = Question.from_dict(decode(entity))
-    question.version = entity.metadata["etag"]
+    question.version = entity.etag
     return question
 
 

@@ -26,8 +26,7 @@ from exams.store.clients import (
     create_storage,
     queue,
     queue_service,
-    table_name,
-    table_service,
+    table_backend,
 )
 from exams.store.records import Exam, Question, User
 
@@ -103,8 +102,7 @@ def choice_question(number, area=AREAS[0], text="Which service?"):
 
 
 def delete_storage():
-    for name in TABLES:
-        table_service().delete_table(table_name(name))
+    table_backend().drop_tables(TABLES)
     for name in CONTAINERS:
         blob_service().delete_container(container_name(name))
     for name in QUEUES:

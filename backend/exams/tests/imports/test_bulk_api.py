@@ -477,9 +477,9 @@ class ImportApiTests(StorageTestCase):
         job_id = self.ready("dp-700")
         from exams.store.clients import table
 
-        entity = table("importitems").get_entity(job_id, "000000")
+        entity = table("importitems").get(job_id, "000000")
         entity.pop("type", None)
-        table("importitems").update_entity(entity, mode="replace")
+        table("importitems").upsert(entity)
         self.assertTrue(all(row["type"] is not None for row in imports.scan_items(job_id)))
         self.assertTrue(imports.scan_items(job_id)[0]["type"])
 

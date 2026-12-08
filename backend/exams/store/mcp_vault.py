@@ -5,8 +5,7 @@ one-time codes and hashed tokens, each with an expiry.
 import hashlib
 import time
 
-from azure.core.exceptions import ResourceNotFoundError
-
+from exams.store.backend import RowNotFound, Where
 from exams.store.clients import table
 from exams.store.documents import decode, encode
 from exams.store.tables import delete_row
@@ -22,14 +21,14 @@ def digest(secret):
 
 def put(table_key, row, document, lifetime=None, **columns):
     document = {**document, "expires_at": time.time() + lifetime if lifetime else None}
-    table(table_key).upsert_entity(encode(PARTITION, row, document, columns), mode="replace")
+    table(table_key).upsert(encode(PARTITION, row, document, columns))
 
 
 def fetch(table_key, row):
     """The record, or None when it is missing or expired (an expired one is removed)."""
     try:
-        document = decode(table(table_key).get_entity(PARTITION, row))
-    except ResourceNotFoundError:
+        document = decode(table(table_key).get(PARTITION, row))
+    except RowNotFound:
         return None
     if document.get("expires_at") and document["expires_at"] < time.time():
         drop(table_key, row)
@@ -50,19 +49,13 @@ def take(table_key, row):
 
 
 def count(table_key):
-    return sum(
-        1 for _ in table(table_key).query_entities("PartitionKey eq @p", parameters={"p": PARTITION}, select=["RowKey"])
-    )
+    return sum(1 for _ in table(table_key).query(Where(partition=PARTITION), select=["RowKey"]))
 
 
 def rows_of(table_key, user, kind=None, client=None):
     """A user's records, optionally only of one kind or one client."""
-    conditions, parameters = ["user eq @user"], {"user": user}
+    equals = {"user": user}
     for name, value in (("kind", kind), ("client", client)):
         if value is not None:
-            conditions.append(f"{name} eq @{name}")
-            parameters[name] = value
-    return [
-        decode(row) | {"row": row["RowKey"]}
-        for row in table(table_key).query_entities(" and ".join(conditions), parameters=parameters)
-    ]
+            equals[name] = value
+    return [decode(row) | {"row": row["RowKey"]} for row in table(table_key).query(Where(equals=equals))]

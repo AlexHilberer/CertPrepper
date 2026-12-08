@@ -10,6 +10,7 @@ from exams.store import flags as flag_store
 from exams.store import progress as progress_store
 from exams.store import questions
 from exams.store import users as user_store
+from exams.store.azure_tables import AzureTable
 from exams.store.clients import table
 from exams.store.concurrency import ATTEMPTS, modify
 from exams.store.records import Flag
@@ -17,24 +18,25 @@ from exams.tests.support import StorageTestCase
 
 
 def rival_writes_after_read(client, rival, number=1):
-    """Patch `client.get_entity` so `rival()` writes right after the `number`th read, the way a second request would."""
-    real, calls = client.get_entity, []
+    """Patch the reads of `client`'s table so `rival()` writes right after the `number`th one, the way a second request would."""
+    real, calls = AzureTable.get, []
 
-    def racing(*args, **kwargs):
-        entity = real(*args, **kwargs)
-        calls.append(1)
-        if len(calls) == number:
-            rival()
+    def racing(self, *args, **kwargs):
+        entity = real(self, *args, **kwargs)
+        if self.client.table_name == client.client.table_name:
+            calls.append(1)
+            if len(calls) == number:
+                rival()
         return entity
 
-    return patch.object(client, "get_entity", racing)
+    return patch.object(AzureTable, "get", racing)
 
 
 class ModifyTests(StorageTestCase):
     def setUp(self):
         super().setUp()
         self.client_table = table("progress")
-        self.client_table.upsert_entity({"PartitionKey": "u", "RowKey": "r", "mine": 0, "theirs": 0})
+        self.client_table.upsert({"PartitionKey": "u", "RowKey": "r", "mine": 0, "theirs": 0})
 
     def bump(self, name):
         def change(entity):
@@ -43,10 +45,10 @@ class ModifyTests(StorageTestCase):
         return change
 
     def test_a_write_between_the_read_and_the_write_is_not_lost(self):
-        rival = lambda: self.client_table.upsert_entity({"PartitionKey": "u", "RowKey": "r", "mine": 0, "theirs": 5})
+        rival = lambda: self.client_table.upsert({"PartitionKey": "u", "RowKey": "r", "mine": 0, "theirs": 5})
         with rival_writes_after_read(self.client_table, rival):
             modify(self.client_table, "u", "r", self.bump("mine"))
-        stored = self.client_table.get_entity("u", "r")
+        stored = self.client_table.get("u", "r")
         self.assertEqual((stored["mine"], stored["theirs"]), (1, 5))
 
     def test_a_missing_row_is_created_or_raises(self):
@@ -57,7 +59,7 @@ class ModifyTests(StorageTestCase):
             lambda entity: {**entity, "mine": 1},
             create=lambda: {"PartitionKey": "u", "RowKey": "new", "mine": 0},
         )
-        self.assertEqual(self.client_table.get_entity("u", "new")["mine"], 1)
+        self.assertEqual(self.client_table.get("u", "new")["mine"], 1)
         with self.assertRaises(Exception):
             modify(self.client_table, "u", "absent", self.bump("mine"))
 
@@ -66,7 +68,7 @@ class ModifyTests(StorageTestCase):
 
         def rival():
             counter.append(1)
-            self.client_table.upsert_entity({"PartitionKey": "u", "RowKey": "r", "mine": len(counter), "theirs": 0})
+            self.client_table.upsert({"PartitionKey": "u", "RowKey": "r", "mine": len(counter), "theirs": 0})
 
         def always_racing(entity):
             rival()

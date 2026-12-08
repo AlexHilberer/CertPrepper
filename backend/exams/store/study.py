@@ -1,5 +1,4 @@
-from azure.core.exceptions import ResourceNotFoundError
-
+from exams.store.backend import RowNotFound, Where
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode
@@ -30,7 +29,7 @@ def delete_study(user_id, exam_slug):
 
 
 def rows_of_exam(exam_slug):
-    return list(table(STUDY).query_entities("RowKey eq @exam", parameters={"exam": exam_slug}))
+    return list(table(STUDY).query(Where(row=exam_slug)))
 
 
 def delete_for_exam(exam_slug):
@@ -60,13 +59,13 @@ def forget_question(exam_slug, number):
         ):
             try:
                 modify_study(row["PartitionKey"], row["RowKey"], change)
-            except ResourceNotFoundError:
+            except RowNotFound:
                 pass  # the person's record was removed meanwhile
 
 
 def hidden_rows():
     """(person id, exam slug, {"number": when}) of every record that hides at least one question."""
-    for row in table(STUDY).query_entities("RowKey ne ''"):
+    for row in table(STUDY).query(Where()):
         saved = Study.from_dict(decode(row))
         if saved.hidden:
             yield saved.user, saved.exam, saved.hidden

@@ -1,6 +1,4 @@
-from azure.core import MatchConditions
-from azure.core.exceptions import ResourceModifiedError
-
+from exams.store.backend import RowChanged, Where
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode
@@ -32,7 +30,7 @@ def find_user(username):
     that finds nobody (rows not indexed yet), the full scan, so an unmigrated store answers the same.
     """
     wanted = username.lower()
-    for user in list_records(USERS, USER_PARTITION, User, f"{USERNAME_COLUMN} eq @name", {"name": wanted}):
+    for user in list_records(USERS, USER_PARTITION, User, Where(equals={USERNAME_COLUMN: wanted})):
         if user.username.lower() == wanted:
             return user
     return next((user for user in list_users() if user.username.lower() == wanted), None)
@@ -43,22 +41,17 @@ def index_usernames():
     rows saved before the column existed; safe to repeat). Returns how many rows it changed.
     """
     client, changed = table(USERS), 0
-    for entity in list(client.query_entities("PartitionKey eq @p", parameters={"p": USER_PARTITION})):
+    for entity in list(client.query(Where(partition=USER_PARTITION))):
         wanted = User.from_dict(decode(entity)).username.lower()
         for _ in range(3):
             if entity.get(USERNAME_COLUMN) == wanted:
                 break
             try:
-                client.update_entity(
-                    {"PartitionKey": USER_PARTITION, "RowKey": entity["RowKey"], USERNAME_COLUMN: wanted},
-                    mode="merge",
-                    etag=entity.metadata["etag"],
-                    match_condition=MatchConditions.IfNotModified,
-                )
+                client.replace({**entity, USERNAME_COLUMN: wanted}, entity.etag)
                 changed += 1
                 break
-            except ResourceModifiedError:
-                entity = client.get_entity(USER_PARTITION, entity["RowKey"])
+            except RowChanged:
+                entity = client.get(USER_PARTITION, entity["RowKey"])
                 wanted = User.from_dict(decode(entity)).username.lower()
     return changed
 

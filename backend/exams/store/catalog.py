@@ -1,7 +1,6 @@
 from copy import deepcopy
 
-from azure.core.exceptions import ResourceNotFoundError
-
+from exams.store.backend import RowNotFound
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.memo import TtlCache
@@ -63,7 +62,7 @@ def update_exam(slug, change):
     """
     try:
         return modify_record(table(EXAMS), EXAM_PARTITION, slug, Exam, change)
-    except ResourceNotFoundError:
+    except RowNotFound:
         return None
     finally:
         forget()

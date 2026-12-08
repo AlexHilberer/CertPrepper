@@ -4,11 +4,11 @@ import itertools
 import json
 from datetime import datetime
 
-from azure.core.exceptions import ResourceNotFoundError
 from azure.data.tables import EdmType, EntityProperty
 
 from exams.backup import layout
 from exams.store import clients
+from exams.store.backend import RowNotFound, Where
 
 ROW_GROUP = 5000
 KEYS = ("PartitionKey", "RowKey")
@@ -51,8 +51,8 @@ def arrow_types():
 def entities_of(name):
     """The rows of a table; a table that Terraform has not created yet counts as empty."""
     try:
-        yield from clients.table(name).query_entities("PartitionKey ne ''")
-    except ResourceNotFoundError:
+        yield from clients.table(name).query(Where())
+    except RowNotFound:
         return
 
 
@@ -96,7 +96,9 @@ def write_file(path, name):
     with pq.ParquetWriter(path, schema, compression="zstd") as writer:
         while batch := list(itertools.islice(entities, ROW_GROUP)):
             arrays = [
-                pa.array([cell(entity.get(column), column in tagged) for entity in batch], type=schema.field(column).type)
+                pa.array(
+                    [cell(entity.get(column), column in tagged) for entity in batch], type=schema.field(column).type
+                )
                 for column in columns
             ]
             writer.write_table(pa.Table.from_arrays(arrays, schema=schema))

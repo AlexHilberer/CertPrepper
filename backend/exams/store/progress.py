@@ -1,8 +1,7 @@
 import json
 
-from azure.core.exceptions import ResourceNotFoundError
-
 from config.system_config import setting
+from exams.store.backend import RowNotFound, Where
 from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode
@@ -52,16 +51,14 @@ def delete_progress(user_id, exam_slug):
 
 def delete_for_exam(exam_slug):
     """Every user's progress in one exam (rows are keyed by user, then exam)."""
-    rows = table(PROGRESS).query_entities(
-        "RowKey eq @exam", parameters={"exam": exam_slug}, select=["PartitionKey", "RowKey"]
-    )
+    rows = table(PROGRESS).query(Where(row=exam_slug), select=["PartitionKey", "RowKey"])
     for row in list(rows):
         delete_progress(row["PartitionKey"], row["RowKey"])
 
 
 def forget_question(exam_slug, number):
     """Drop one question from everybody's progress (rows are keyed by user, then exam)."""
-    rows = table(PROGRESS).query_entities("RowKey eq @exam", parameters={"exam": exam_slug})
+    rows = table(PROGRESS).query(Where(row=exam_slug))
 
     def change(saved):
         saved.results.pop(str(number), None)
@@ -73,5 +70,5 @@ def forget_question(exam_slug, number):
         if str(number) in saved.results or saved.last_number == number:
             try:
                 modify_record(table(PROGRESS), row["PartitionKey"], row["RowKey"], Progress, change)
-            except ResourceNotFoundError:
+            except RowNotFound:
                 pass  # the person's progress was removed meanwhile

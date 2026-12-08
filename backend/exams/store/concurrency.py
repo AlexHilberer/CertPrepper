@@ -1,7 +1,5 @@
-from azure.core import MatchConditions
-from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
-
 from exams.core.errors import UpdateConflict
+from exams.store.backend import RowChanged, RowExists, RowNotFound
 from exams.store.documents import decode, encode
 
 ATTEMPTS = 5
@@ -13,20 +11,18 @@ def modify(table_client, partition, row, change, create=None):
     """
     for _ in range(ATTEMPTS):
         try:
-            stored = table_client.get_entity(partition, row)
-        except ResourceNotFoundError:
+            stored = table_client.get(partition, row)
+        except RowNotFound:
             if create is None:
                 raise
             stored = None
         updated = change(create() if stored is None else stored)
         try:
             if stored is None:
-                table_client.create_entity(updated)
+                table_client.create(updated)
             else:
-                table_client.update_entity(
-                    updated, mode="replace", etag=stored.metadata["etag"], match_condition=MatchConditions.IfNotModified
-                )
-        except (ResourceModifiedError, ResourceExistsError):
+                table_client.replace(updated, stored.etag)
+        except (RowChanged, RowExists):
             continue
         return updated
     raise UpdateConflict(f"{partition}/{row} kept changing; gave up after {ATTEMPTS} attempts")

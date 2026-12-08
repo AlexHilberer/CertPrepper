@@ -1,11 +1,11 @@
 import os
 
 from azure.core.exceptions import ResourceExistsError
-from azure.data.tables import TableServiceClient
 from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 from azure.storage.blob import BlobServiceClient
 from azure.storage.queue import QueueServiceClient
 from django.conf import settings
+from django.utils.module_loading import import_string
 
 TABLES = [
     "providers",
@@ -58,8 +58,14 @@ def cached_client(kind, service_class):
     return _clients[key]
 
 
-def table_service():
-    return cached_client("table", TableServiceClient)
+TABLE_BACKENDS = {"azure_tables": "exams.store.azure_tables.AzureTables"}
+
+
+def table_backend():
+    """The table store chosen by `STORE_BACKEND` (one per process)."""
+    if "tables" not in _clients:
+        _clients["tables"] = import_string(TABLE_BACKENDS[settings.STORE_BACKEND])()
+    return _clients["tables"]
 
 
 def blob_service():
@@ -79,7 +85,7 @@ def container_name(name):
 
 
 def table(name):
-    return table_service().get_table_client(table_name(name))
+    return table_backend().table(name)
 
 
 def queue(name):
@@ -91,8 +97,7 @@ def container(name):
 
 
 def create_storage():
-    for name in TABLES:
-        table_service().create_table_if_not_exists(table_name(name))
+    table_backend().create_tables(TABLES)
     for service, create, names in (
         (blob_service(), "create_container", CONTAINERS),
         (queue_service(), "create_queue", QUEUES),

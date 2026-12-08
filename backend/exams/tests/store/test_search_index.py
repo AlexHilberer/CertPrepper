@@ -33,7 +33,7 @@ class SearchIndexTests(StorageTestCase):
     def drop_column(self, exam, number):
         entity = questions.entity_of(questions.get_question(exam, number))
         del entity["search"]
-        table(questions.QUESTIONS).upsert_entity(entity, mode="replace")
+        table(questions.QUESTIONS).upsert(entity)
 
     def test_a_save_stores_the_lowercase_text_of_stem_and_choices(self):
         text = questions.search_texts("dp-700")[("dp-700", 1)]

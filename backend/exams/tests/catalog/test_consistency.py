@@ -3,6 +3,7 @@ from unittest.mock import patch
 from exams.store import catalog, lifecycle, questions
 from exams.store import exports as export_store
 from exams.store import panels as panel_store
+from exams.store.backend import Where
 from exams.store.clients import table
 from exams.store.documents import encode
 from exams.tests.questions.test_flags import GOOD
@@ -179,9 +180,7 @@ class PanelSummaryTests(StorageTestCase):
         self.import_fixtures()
 
     def test_summaries_come_from_light_columns_without_the_texts(self):
-        rows = list(
-            table("panels").query_entities("PartitionKey eq 'demo-100'", select=["RowKey", "kind", "title", "ref"])
-        )
+        rows = list(table("panels").query(Where(partition="demo-100"), select=["RowKey", "kind", "title", "ref"]))
         self.assertEqual([(row["kind"], bool(row["title"])) for row in rows], [("case_study", True)])
         summary = panel_store.list_panel_summaries("demo-100")[0]
         self.assertEqual((summary.kind, summary.html), ("case_study", ""))
@@ -189,7 +188,7 @@ class PanelSummaryTests(StorageTestCase):
 
     def test_a_panel_stored_without_the_columns_is_still_listed(self):
         panel = panel_store.list_panels("demo-100")[0]
-        table("panels").upsert_entity(encode("demo-100", panel.id, panel.to_dict()), mode="replace")
+        table("panels").upsert(encode("demo-100", panel.id, panel.to_dict()))
         summary = panel_store.list_panel_summaries("demo-100")[0]
         self.assertEqual((summary.id, summary.title, summary.kind), (panel.id, panel.title, panel.kind))
 

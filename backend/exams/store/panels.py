@@ -1,3 +1,4 @@
+from exams.store.backend import Where
 from exams.store.clients import table
 from exams.store.documents import decode
 from exams.store.records import Panel
@@ -15,9 +16,7 @@ def list_panel_summaries(exam_slug):
     """Panels without their texts (id, kind, title, ref); rows stored before the light columns existed
     are read in full.
     """
-    rows = table(PANELS).query_entities(
-        "PartitionKey eq @partition", parameters={"partition": exam_slug}, select=["RowKey", *PANEL_COLUMNS]
-    )
+    rows = table(PANELS).query(Where(partition=exam_slug), select=["RowKey", *PANEL_COLUMNS])
     return [
         Panel(exam=exam_slug, id=row["RowKey"], kind=row["kind"], ref=row["ref"], title=row["title"])
         if "title" in row

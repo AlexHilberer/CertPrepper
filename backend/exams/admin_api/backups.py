@@ -105,9 +105,7 @@ class BackupDownloadView(APIView):
         if archives.is_archived(properties):
             return Response({"detail": archives.ARCHIVE_TIER_TEXT}, status=409)
         name = layout.archive_name(stamp)
-        response = StreamingHttpResponse(
-            container.download_blob(name).chunks(), content_type="application/zip"
-        )
+        response = StreamingHttpResponse(container.download_blob(name).chunks(), content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="{name}"'
         response["Content-Length"] = properties.size
         return response

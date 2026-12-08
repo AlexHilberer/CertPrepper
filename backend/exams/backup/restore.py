@@ -2,6 +2,7 @@
 holds data unless told to overwrite.
 """
 
+import itertools
 import json
 import shutil
 import zipfile
@@ -9,9 +10,8 @@ from contextlib import contextmanager
 
 from exams.backup import archives, layout, tables
 from exams.store import clients, memo
+from exams.store.backend import Where
 
-BATCH_ROWS = 100
-BATCH_BYTES = 3_000_000
 CHUNK = 1 << 20
 
 
@@ -49,7 +49,7 @@ def opened_archive(source, stamp):
 
 
 def is_empty():
-    return next(iter(clients.table("exams").query_entities("PartitionKey ne ''", select=["RowKey"])), None) is None
+    return next(iter(clients.table("exams").query(Where(), select=["RowKey"])), None) is None
 
 
 @contextmanager
@@ -63,30 +63,19 @@ def table_file(archive, name):
         yield tables.read_file(path)
 
 
-def entity_size(entity):
-    return sum(len(key) + (len(value) if isinstance(value, (str, bytes)) else 8) for key, value in entity.items())
-
-
 def restore_table(archive, name):
-    """Upserts every row of one table in transactions per partition; returns the row count."""
-    table, rows, batch, size, partition = clients.table(name), 0, [], 0, None
+    """Upserts every row of one table, one partition at a time; returns the row count."""
+    table, rows = clients.table(name), 0
 
-    def flush():
-        nonlocal batch, size
-        if batch:
-            table.submit_transaction(batch)
-        batch, size = [], 0
+    def counted(group):
+        nonlocal rows
+        for entity in group:
+            rows += 1
+            yield entity
 
     with table_file(archive, name) as (_, entities):
-        for entity in entities:
-            weight = entity_size(entity)
-            if entity["PartitionKey"] != partition or len(batch) == BATCH_ROWS or size + weight > BATCH_BYTES:
-                flush()
-                partition = entity["PartitionKey"]
-            batch.append(("upsert", entity, {"mode": "replace"}))
-            size += weight
-            rows += 1
-        flush()
+        for partition, group in itertools.groupby(entities, key=lambda entity: entity["PartitionKey"]):
+            table.upsert_many(partition, counted(group))
     return rows
 
 

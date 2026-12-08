@@ -12,7 +12,16 @@ from exams.store.clients import TABLES
 
 FORMAT = "certprepper-backup/v2"
 # Working data of imports is not backed up; PDF state (table and files) is only backed up together.
-SKIPPED_TABLES = ("imports", "importitems", "exports", "mcpclients", "mcpstates", "mcpcodes", "mcptokens", "backuprequests")
+SKIPPED_TABLES = (
+    "imports",
+    "importitems",
+    "exports",
+    "mcpclients",
+    "mcpstates",
+    "mcpcodes",
+    "mcptokens",
+    "backuprequests",
+)
 IMAGE_CONTAINERS = ("media", "uploads")
 EXPORT_CONTAINER = "exports"
 STAMP = "%Y%m%dT%H%M%SZ"

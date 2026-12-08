@@ -1,12 +1,12 @@
 import json
 from dataclasses import dataclass, field
 
+from exams.store.backend import Where
 from exams.store.clients import queue, table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode, encode
 from exams.store.records import Record, now_iso
-from exams.store.tables import (  # noqa: F401
-    FETCH_SIZE,
+from exams.store.tables import (
     delete_partition,
     delete_row,
     get_record,
@@ -16,6 +16,8 @@ from exams.store.tables import (  # noqa: F401
     upsert_batched,
 )
 
+# How many items callers read per request.
+FETCH_SIZE = 40
 IMPORTS = "imports"
 JOBS_QUEUE = "import-jobs"
 COMMIT_QUEUE = "import-commit"
@@ -110,7 +112,7 @@ def item_entity(item):
 
 
 def create_job(job):
-    table(IMPORTS).create_entity(encode(JOBS, job.id, job.to_dict(), job_columns(job)))
+    table(IMPORTS).create(encode(JOBS, job.id, job.to_dict(), job_columns(job)))
     return job
 
 
@@ -130,7 +132,7 @@ def update_job(job_id, change):
 
 def list_jobs(user=None):
     """Newest first; every job when `user` is None."""
-    jobs = list_records(IMPORTS, JOBS, ImportJob, "user eq @user" if user else None, {"user": user})
+    jobs = list_records(IMPORTS, JOBS, ImportJob, Where(equals={"user": user}) if user else None)
     return sorted(jobs, key=lambda job: job.created_at, reverse=True)
 
 
@@ -154,9 +156,7 @@ def update_item(job_id, index, change):
 
 def scan_items(job_id):
     """Light rows (index, category, decision, top_score, type) of a job in order."""
-    rows = table(ITEMS).query_entities(
-        "PartitionKey eq @job", parameters={"job": job_id}, select=["RowKey", *ITEM_COLUMNS]
-    )
+    rows = table(ITEMS).query(Where(partition=job_id), select=["RowKey", *ITEM_COLUMNS])
     found = sorted(
         ({"index": int(row["RowKey"]), **{name: row.get(name) for name in ITEM_COLUMNS}} for row in rows),
         key=lambda row: row["index"],

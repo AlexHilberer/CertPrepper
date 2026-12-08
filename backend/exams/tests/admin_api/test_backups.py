@@ -5,18 +5,15 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
-from azure.core.exceptions import (
-    ClientAuthenticationError,
-    HttpResponseError,
-    ResourceModifiedError,
-    ResourceNotFoundError,
-)
+from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceNotFoundError
 from django.core.management import call_command
 
 from exams.backup import archives, export, layout
 from exams.backup.target import backup_container
 from exams.core.clock import utc_now
 from exams.store import backups
+from exams.store.azure_tables import AzureTable
+from exams.store.backend import RowChanged
 from exams.store.clients import queue
 from exams.tests.support import StorageTestCase
 
@@ -54,7 +51,9 @@ class BackupApiTests(StorageTestCase):
         response = self.post({"include_exports": True})
         record = response.json()["request"]
         self.assertEqual(response.status_code, 202)
-        self.assertEqual((record["status"], record["requested_by"], record["include_exports"]), ("queued", "boss", True))
+        self.assertEqual(
+            (record["status"], record["requested_by"], record["include_exports"]), ("queued", "boss", True)
+        )
         self.assertEqual(queued(), [{"id": record["id"]}])
         self.assertEqual(self.client.get(URL).json()["request"]["id"], record["id"])
 
@@ -82,11 +81,7 @@ class BackupApiTests(StorageTestCase):
         stale = backups.create_request("boss")
         stale.requested_at = (utc_now() - timedelta(hours=3)).isoformat()
         backups.save_request(stale)
-        real = backups.table(backups.TABLE)
-        with mock.patch("exams.store.backups.table") as table:
-            table.return_value.create_entity = real.create_entity
-            table.return_value.get_entity = real.get_entity
-            table.return_value.update_entity.side_effect = ResourceModifiedError("taken")
+        with mock.patch.object(AzureTable, "replace", side_effect=RowChanged("taken")):
             self.assertFalse(backups.claim_lock("someone"))
         self.assertTrue(backups.claim_lock("real"))
 
@@ -120,9 +115,12 @@ class BackupApiTests(StorageTestCase):
         newest = body["backups"][0]
         self.assertEqual(newest["created_at"], "2999-01-01T00:00:00+00:00")
         self.assertEqual(
-            set(newest), {"stamp", "created_at", "size", "rows", "tables", "images", "bytes", "includes_exports", "tier"}
+            set(newest),
+            {"stamp", "created_at", "size", "rows", "tables", "images", "bytes", "includes_exports", "tier"},
         )
-        self.assertEqual(newest["size"], backup_container().get_blob_client(layout.archive_name(second)).get_blob_properties().size)
+        self.assertEqual(
+            newest["size"], backup_container().get_blob_client(layout.archive_name(second)).get_blob_properties().size
+        )
         self.assertGreater(newest["rows"], 0)
         self.assertGreater(newest["tables"], 0)
         self.assertGreater(newest["bytes"], 0)
@@ -210,7 +208,9 @@ class BackupApiTests(StorageTestCase):
         stamp = export.backup(backup_container(), say=lambda text: None)
         self.login(self.admin)
         real = archives.archive_properties
-        with mock.patch.object(archives, "archive_properties", lambda c, s: real(c, s) and mock.Mock(blob_tier="Archive", size=1)):
+        with mock.patch.object(
+            archives, "archive_properties", lambda c, s: real(c, s) and mock.Mock(blob_tier="Archive", size=1)
+        ):
             response = self.client.get(f"{URL}{stamp}/download/")
         self.assertEqual(
             (response.status_code, response.json()),
@@ -226,12 +226,15 @@ class BackupApiTests(StorageTestCase):
         with mock.patch("exams.admin_api.backups.backup_container", side_effect=RuntimeError("no role")):
             response = self.client.get(URL)
         body = response.json()
-        self.assertEqual((response.status_code, body["backups"], body["error"]), (200, [], "The backups could not be read."))
+        self.assertEqual(
+            (response.status_code, body["backups"], body["error"]), (200, [], "The backups could not be read.")
+        )
 
     def test_the_other_account_is_named_as_target(self):
         self.login(self.admin)
-        with self.settings(BACKUP_STORAGE_ACCOUNT_NAME="otheracct"), mock.patch(
-            "exams.admin_api.backups.backup_container", side_effect=RuntimeError("x")
+        with (
+            self.settings(BACKUP_STORAGE_ACCOUNT_NAME="otheracct"),
+            mock.patch("exams.admin_api.backups.backup_container", side_effect=RuntimeError("x")),
         ):
             self.assertEqual(self.client.get(URL).json()["target"], "otheracct")
 
@@ -247,7 +250,9 @@ class RunBackupRequestTests(StorageTestCase):
         done = backups.get_request(record.id)
         self.assertEqual((done.status, done.error), ("done", ""))
         self.assertTrue(done.started_at and done.finished_at)
-        self.assertEqual([layout.stamp_of(blob.name) for blob in archives.list_archives(backup_container())], [done.stamp])
+        self.assertEqual(
+            [layout.stamp_of(blob.name) for blob in archives.list_archives(backup_container())], [done.stamp]
+        )
         self.assertEqual(queued(), [])
 
     def test_a_failing_backup_is_marked_failed_with_a_generic_text(self):
@@ -260,9 +265,7 @@ class RunBackupRequestTests(StorageTestCase):
 
     def test_a_prune_failure_keeps_the_request_done(self):
         record = backups.create_request("boss")
-        with mock.patch(
-            "exams.backup.export.prune", side_effect=lambda target, keep, say: keep and 1 / 0
-        ):
+        with mock.patch("exams.backup.export.prune", side_effect=lambda target, keep, say: keep and 1 / 0):
             run_command()
         self.assertEqual(backups.get_request(record.id).status, "done")
 
@@ -297,8 +300,9 @@ class RunBackupRequestTests(StorageTestCase):
 
     def test_a_message_handed_out_too_often_fails_the_request(self):
         record = backups.create_request("boss")
-        with mock.patch("exams.backup.export.backup") as run, mock.patch(
-            "exams.management.commands.run_backup_request.MAX_ATTEMPTS", 0
+        with (
+            mock.patch("exams.backup.export.backup") as run,
+            mock.patch("exams.management.commands.run_backup_request.MAX_ATTEMPTS", 0),
         ):
             run_command()
         run.assert_not_called()

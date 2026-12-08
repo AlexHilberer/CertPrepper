@@ -1,5 +1,6 @@
 import json
 
+from exams.store.backend import Where
 from exams.store.clients import queue, table
 from exams.store.documents import decode
 from exams.store.records import ExportRecord
@@ -15,7 +16,7 @@ def get_export(exam_slug, key):
 
 def all_exports():
     """Every export record, keyed by (exam, key), in one query."""
-    rows = table(EXPORTS).query_entities("PartitionKey ne ''")
+    rows = table(EXPORTS).query(Where())
     records = [ExportRecord.from_dict(decode(row)) for row in rows]
     return {(record.exam, record.key): record for record in records}
 
