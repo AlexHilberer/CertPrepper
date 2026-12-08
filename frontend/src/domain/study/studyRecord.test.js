@@ -7,6 +7,7 @@ import {
   cleanTag,
   suggestTags,
   tagsOf,
+  visibleTags,
   withResult,
   withHidden,
   withTags,
@@ -88,5 +89,13 @@ describe('withHidden', () => {
     const hidden = withHidden(withHidden(EMPTY_STUDY, 4, true), 4, true);
     expect(hidden.hidden).toEqual([4]);
     expect(withHidden(hidden, 4, false).hidden).toEqual([]);
+  });
+});
+
+describe('visibleTags', () => {
+  it('caps the tags shown and counts the rest', () => {
+    expect(visibleTags(['a', 'b', 'c', 'd', 'e'], 3)).toEqual({ shown: ['a', 'b', 'c'], more: 2 });
+    expect(visibleTags(['a'], 3)).toEqual({ shown: ['a'], more: 0 });
+    expect(visibleTags([], 3)).toEqual({ shown: [], more: 0 });
   });
 });

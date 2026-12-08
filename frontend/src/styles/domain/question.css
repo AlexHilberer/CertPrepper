@@ -296,6 +296,8 @@
 .tag-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .star-button.is-on { color: var(--color-warning); }
 .star-button.is-on svg { fill: currentColor; }
+.tag-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tag-chips .chip { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-tag { background: var(--color-primary-soft); color: var(--color-primary-text); }
 .tag-picker { position: relative; display: inline-block; }
 .tag-panel {
