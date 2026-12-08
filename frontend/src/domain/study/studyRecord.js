@@ -16,9 +16,6 @@ export const tagsOf = (study, number) =>
     .filter(name => study.tags[name].includes(number))
     .sort((first, second) => first.localeCompare(second));
 
-/** The first `max` tags to show on a card and how many more there are. */
-export const visibleTags = (tags, max) => ({ shown: tags.slice(0, max), more: Math.max(0, tags.length - max) });
-
 /** True when the person has never answered the question in any remembered mode (it has no Leitner box yet). */
 export const isUnseen = (study, number) => !(study.boxes[String(number)] > 0);
 
