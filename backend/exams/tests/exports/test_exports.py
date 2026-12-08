@@ -17,7 +17,7 @@ TOKEN = "worker-secret-token"
 def queued_messages():
     return [
         json.loads(message.content)
-        for message in queue("export-requests").receive_messages(max_messages=32, visibility_timeout=1)
+        for message in queue("export-requests").receive(max_messages=32, visibility_timeout=1)
     ]
 
 

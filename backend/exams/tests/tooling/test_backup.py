@@ -7,7 +7,6 @@ from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from azure.data.tables import EdmType, EntityProperty
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase
 
@@ -34,12 +33,12 @@ class LayoutTests(SimpleTestCase):
             "x": 0.5,
             "flag": True,
             "vec": b"\x00\x01\xfe",
-            "big": EntityProperty(2**40, EdmType.INT64),
+            "big": 2**40,
             "when": datetime(2026, 11, 3, tzinfo=timezone.utc),
         }
         back = {key: layout.decode_value(json.loads(json.dumps(layout.encode_value(v)))) for key, v in entity.items()}
         self.assertEqual({k: v for k, v in back.items() if k != "big"}, {k: v for k, v in entity.items() if k != "big"})
-        self.assertEqual((back["big"].value, back["big"].edm_type), (2**40, EdmType.INT64))
+        self.assertEqual(back["big"], 2**40)
 
     def test_exports_are_only_backed_up_together(self):
         self.assertNotIn("exports", layout.tables_of(False))
@@ -95,14 +94,13 @@ class BackupTests(StorageTestCase):
             for entity in list(table.query(select=["PartitionKey", "RowKey"])):
                 table.delete(entity["PartitionKey"], entity["RowKey"])
         for container_name in layout.containers_of(True):
-            for blob in list(clients.container(container_name).list_blobs()):
-                clients.container(container_name).delete_blob(blob.name)
+            clients.container(container_name).delete_prefix("")
 
-    def archive_blob(self, stamp):
-        return self.target.get_blob_client(layout.archive_name(stamp))
+    def put_archive(self, stamp, data):
+        self.target.put(layout.archive_name(stamp), data, "application/zip")
 
     def archive_zip(self, stamp):
-        data = self.archive_blob(stamp).download_blob().readall()
+        data = self.target.get(layout.archive_name(stamp))
         return zipfile.ZipFile(io.BytesIO(data))
 
     def rewrite(self, stamp, change):
@@ -116,11 +114,11 @@ class BackupTests(StorageTestCase):
                 data = change(name, source.read(name))
                 if data is not None:
                     archive.writestr(name, data)
-        self.archive_blob(stamp).upload_blob(out.getvalue(), overwrite=True)
+        self.put_archive(stamp, out.getvalue())
 
     def test_a_backup_is_one_archive_with_tables_images_manifest_and_metadata(self):
         stamp = export.backup(self.target, say=self.say)
-        self.assertEqual([blob.name for blob in self.target.list_blobs()], [layout.archive_name(stamp)])
+        self.assertEqual([blob.name for blob in self.target.list()], [layout.archive_name(stamp)])
         archive = self.archive_zip(stamp)
         names = set(archive.namelist())
         self.assertLessEqual(
@@ -169,8 +167,8 @@ class BackupTests(StorageTestCase):
         restore.restore(self.target, "latest", overwrite=True, say=self.say)
 
     def test_the_oldest_archives_are_pruned_by_listing_and_other_blobs_are_ignored(self):
-        self.target.upload_blob("notes.txt", b"x", overwrite=True)
-        self.target.upload_blob("certprepper-20261101T020000Z.zip.tmp", b"x", overwrite=True)
+        self.target.put("notes.txt", b"x", "text/plain")
+        self.target.put("certprepper-20261101T020000Z.zip.tmp", b"x", "text/plain")
         stamps = iter(["20261101T020000Z", "20261102T020000Z", "20261103T020000Z"])
         with mock.patch.object(layout, "new_stamp", lambda: next(stamps)):
             for _ in range(3):
@@ -180,7 +178,7 @@ class BackupTests(StorageTestCase):
             ["20261103T020000Z", "20261102T020000Z"],
         )
         self.assertEqual(
-            {blob.name for blob in self.target.list_blobs()}
+            {blob.name for blob in self.target.list()}
             - {"certprepper-20261102T020000Z.zip", "certprepper-20261103T020000Z.zip"},
             {"notes.txt", "certprepper-20261101T020000Z.zip.tmp"},
         )
@@ -201,7 +199,7 @@ class BackupTests(StorageTestCase):
         with mock.patch.object(layout, "new_stamp", lambda: next(stamps)):
             export.backup(self.target, say=self.say)
             export.backup(self.target, say=self.say)
-        self.archive_blob("20261102T020000Z").delete_blob()
+        self.target.delete(layout.archive_name("20261102T020000Z"))
         self.assertEqual(restore.chosen_backup(self.target, "latest"), "20261101T020000Z")
         with self.assertRaisesRegex(restore.RestoreRefused, "Backup 20261102T020000Z does not exist"):
             restore.chosen_backup(self.target, "20261102T020000Z")
@@ -210,21 +208,6 @@ class BackupTests(StorageTestCase):
         for call in (restore.restore, restore.verify):
             with self.assertRaisesRegex(restore.RestoreRefused, "There is no backup"):
                 call(self.target, "latest", say=self.say)
-
-    def test_an_archived_blob_is_refused_with_a_clear_text(self):
-        stamp = export.backup(self.target, say=self.say)
-        archived = mock.Mock(blob_tier="Archive")
-        with mock.patch.object(archives, "archive_properties", return_value=archived):
-            with self.assertRaisesRegex(restore.RestoreRefused, "Archive tier and has to be rehydrated"):
-                restore.restore(self.target, stamp, say=self.say)
-
-    def test_latest_in_the_archive_tier_is_refused_like_a_named_stamp(self):
-        export.backup(backup_container(), say=lambda text: None)
-        listed = archives.list_archives(backup_container())
-        listed[0].blob_tier = "Archive"
-        with mock.patch.object(archives, "list_archives", return_value=listed):
-            with self.assertRaisesMessage(restore.RestoreRefused, archives.ARCHIVE_TIER_TEXT):
-                restore.chosen_backup(backup_container(), "latest")
 
     def test_a_damaged_backup_is_noticed(self):
         stamp = export.backup(self.target, say=self.say)
@@ -278,11 +261,11 @@ class BackupTests(StorageTestCase):
 
     def test_verify_catches_a_member_that_fails_its_checksum(self):
         stamp = export.backup(self.target, say=self.say)
-        data = bytearray(self.archive_blob(stamp).download_blob().readall())
+        data = bytearray(self.target.get(layout.archive_name(stamp)))
         info = self.archive_zip(stamp).getinfo("images/uploads/questions/b.png")
         extra = int.from_bytes(data[info.header_offset + 28 : info.header_offset + 30], "little")
         data[info.header_offset + 30 + len(info.filename.encode()) + extra + 1] ^= 0xFF
-        self.archive_blob(stamp).upload_blob(bytes(data), overwrite=True)
+        self.put_archive(stamp, bytes(data))
         problems = restore.verify(self.target, stamp, say=self.say)
         self.assertEqual(len(problems), 1)
         self.assertIn("uploads/questions/b.png: cannot be read", problems[0])
@@ -291,7 +274,7 @@ class BackupTests(StorageTestCase):
         stamp = export.backup(self.target, say=self.say)
         self.rewrite(stamp, lambda name, data: None if name == "manifest.json" else data)
         self.assertIn("manifest.json cannot be read", restore.verify(self.target, "latest", say=self.say)[0])
-        self.archive_blob(stamp).upload_blob(b"not a zip", overwrite=True)
+        self.put_archive(stamp, b"not a zip")
         self.assertIn("archive cannot be read", restore.verify(self.target, "latest", say=self.say)[0])
 
     def test_the_verify_flag_exits_with_an_error_on_a_damaged_backup_and_changes_nothing(self):
@@ -299,7 +282,7 @@ class BackupTests(StorageTestCase):
         before, out = self.everything(), StringIO()
         call_command("restore_data", "--verify", stdout=out)
         self.assertIn("images checked", out.getvalue())
-        self.archive_blob(stamp).upload_blob(b"x", overwrite=True)
+        self.put_archive(stamp, b"x")
         with self.assertRaises(CommandError):
             call_command("restore_data", "--verify", stdout=out)
         self.assertEqual(self.everything(), before)
@@ -308,12 +291,12 @@ class BackupTests(StorageTestCase):
         before = self.everything()
         out = StringIO()
         call_command("backup_data", stdout=out)
-        name = next(iter(self.target.list_blobs())).name
+        name = self.target.list()[0].name
         with TemporaryDirectory() as folder:
             path = os.path.join(folder, name)
             with open(path, "wb") as local:
-                self.target.download_blob(name).readinto(local)
-            self.target.delete_blob(name)
+                local.write(self.target.get(name))
+            self.target.delete(name)
             self.wipe()
             call_command("restore_data", "--file", path, stdout=out)
             self.assertEqual(self.everything(), before)
@@ -333,15 +316,15 @@ class BackupTests(StorageTestCase):
         before = self.everything()
         out = StringIO()
         call_command("backup_data", stdout=out)
-        name = next(iter(self.target.list_blobs())).name
+        name = self.target.list()[0].name
         with TemporaryDirectory() as folder:
             call_command("restore_start_backup", folder, stdout=out)
             self.assertIn("No backup archive", out.getvalue())
             with open(os.path.join(folder, name), "wb") as local:
-                self.target.download_blob(name).readinto(local)
+                local.write(self.target.get(name))
             call_command("restore_start_backup", folder, stdout=out)
             self.assertIn("already holds data", out.getvalue())
-            self.target.delete_blob(name)
+            self.target.delete(name)
             self.wipe()
             call_command("restore_start_backup", folder, stdout=out)
             self.assertEqual(self.everything(), {**before, "embeddings": []})
@@ -399,14 +382,14 @@ class TableFileTests(StorageTestCase):
             "x": 0.5,
             "flag": True,
             "vec": b"\x00\x01\xfe" * 100,
-            "big": EntityProperty(2**40, EdmType.INT64),
+            "big": 2**40,
             "when": aware,
         }
         rows, info, _ = self.roundtrip([entity, {"PartitionKey": "p", "RowKey": "2", "text": "other"}])
         self.assertEqual(info["tagged"], [])
         back = rows[0]
         self.assertEqual({k: v for k, v in back.items() if k != "big"}, {k: v for k, v in entity.items() if k != "big"})
-        self.assertEqual((back["big"].value, back["big"].edm_type), (2**40, EdmType.INT64))
+        self.assertEqual(back["big"], 2**40)
         self.assertIs(type(back["n"]), int)
         self.assertEqual(back["when"].utcoffset().total_seconds(), 0)
         self.assertEqual(rows[1], {"PartitionKey": "p", "RowKey": "2", "text": "other"})
@@ -415,7 +398,7 @@ class TableFileTests(StorageTestCase):
         mixed = [
             {"PartitionKey": "p", "RowKey": "1", "v": 1},
             {"PartitionKey": "p", "RowKey": "2", "v": "text"},
-            {"PartitionKey": "p", "RowKey": "3", "v": EntityProperty(2**40, EdmType.INT64)},
+            {"PartitionKey": "p", "RowKey": "3", "v": 2**40},
             {"PartitionKey": "p", "RowKey": "4", "v": b"\x01"},
             {"PartitionKey": "p", "RowKey": "5", "v": datetime(2026, 1, 1, tzinfo=timezone.utc)},
             {"PartitionKey": "p", "RowKey": "6", "v": datetime(2026, 1, 1)},
@@ -424,7 +407,7 @@ class TableFileTests(StorageTestCase):
         rows, info, _ = self.roundtrip(mixed)
         self.assertEqual(info["tagged"], ["v"])
         self.assertEqual([row.get("v") for row in rows[:2]], [1, "text"])
-        self.assertEqual(rows[2]["v"].value, 2**40)
+        self.assertEqual(rows[2]["v"], 2**40)
         self.assertEqual(rows[3]["v"], b"\x01")
         self.assertEqual(rows[4]["v"], datetime(2026, 1, 1, tzinfo=timezone.utc))
         self.assertNotIn("v", rows[6])

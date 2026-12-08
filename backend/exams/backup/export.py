@@ -21,10 +21,10 @@ def write_images(archive, container_name, say):
     """Streams every image of one container into `images/<container>/`; returns [{name, size}]."""
     source = clients.container(container_name)
     listed = []
-    for blob in source.list_blobs():
+    for blob in source.list():
         size = 0
         with archive.open(f"images/{container_name}/{blob.name}", "w", force_zip64=True) as out:
-            for chunk in source.download_blob(blob.name).chunks():
+            for chunk in source.open_stream(blob.name)[0]:
                 out.write(chunk)
                 size += len(chunk)
         listed.append({"name": blob.name, "size": size})
@@ -35,7 +35,7 @@ def write_images(archive, container_name, say):
 def prune(target, keep, say):
     """Removes the oldest archives beyond `keep`."""
     for blob in archives.list_archives(target)[keep:] if keep else []:
-        target.delete_blob(blob.name)
+        target.delete(blob.name)
         say(f"  removed the old backup {layout.stamp_of(blob.name)}")
 
 
@@ -69,8 +69,8 @@ def backup(target, keep=None, include_exports=False, say=print):
             "format": layout.FORMAT,
         }
         with open(path, "rb") as source:
-            target.upload_blob(
-                layout.archive_name(stamp), source, overwrite=True, metadata={k: str(v) for k, v in metadata.items()}
+            target.put(
+                layout.archive_name(stamp), source, "application/zip", metadata={k: str(v) for k, v in metadata.items()}
             )
     prune(target, keep, say)
     say(f"Backup {stamp} is complete.")

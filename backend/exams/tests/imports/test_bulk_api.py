@@ -88,7 +88,7 @@ class ImportApiTests(StorageTestCase):
 
     def test_deleting_an_import_is_instant_and_a_worker_removes_what_is_left(self):
         job_id = self.ready("dp-700")
-        self.assertTrue(list(files.container("imports").list_blobs(name_starts_with=f"{job_id}/")))
+        self.assertTrue(list(files.container("imports").list(f"{job_id}/")))
         self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 204)
         self.assertEqual(self.client.get(f"/api/imports/{job_id}/").status_code, 404)
         self.assertEqual([job["id"] for job in self.client.get("/api/imports/").json()], [])
@@ -182,7 +182,7 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual((response.status_code, response.json()["status"]), (202, "processing"))
         messages = [
             json.loads(message.content)
-            for message in queue(imports.JOBS_QUEUE).receive_messages(max_messages=5, visibility_timeout=1)
+            for message in queue(imports.JOBS_QUEUE).receive(max_messages=5, visibility_timeout=1)
         ]
         self.assertEqual(messages, [{"job": job_id, "action": "process"}])
         self.assertEqual(json_post(self.client, f"/api/imports/{job_id}/start/", {"exam": "dp-700"}).status_code, 400)
@@ -526,7 +526,7 @@ class ImportApiTests(StorageTestCase):
         self.assertEqual(self.client.delete(f"/api/imports/{job_id}/").status_code, 204)
         processing.purge(job_id)
         self.assertIsNone(imports.get_job(job_id))
-        self.assertEqual(list(files.container("imports").list_blobs(name_starts_with=f"{job_id}/")), [])
+        self.assertEqual(list(files.container("imports").list(f"{job_id}/")), [])
         self.assertEqual(imports.scan_items(job_id), [])
 
     def test_a_job_cannot_be_started_or_committed_twice(self):

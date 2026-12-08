@@ -21,11 +21,9 @@ from exams.store.clients import (
     CONTAINERS,
     QUEUES,
     TABLES,
-    blob_service,
-    container_name,
+    backend_of,
     create_storage,
     queue,
-    queue_service,
     table_backend,
 )
 from exams.store.records import Exam, Question, User
@@ -103,10 +101,8 @@ def choice_question(number, area=AREAS[0], text="Which service?"):
 
 def delete_storage():
     table_backend().drop_tables(TABLES)
-    for name in CONTAINERS:
-        blob_service().delete_container(container_name(name))
-    for name in QUEUES:
-        queue_service().delete_queue(container_name(name))
+    backend_of("blobs").drop_containers(CONTAINERS)
+    backend_of("queues").drop_queues(QUEUES)
 
 
 class StorageTestCase(SimpleTestCase):
@@ -144,7 +140,7 @@ class StorageTestCase(SimpleTestCase):
         )
         user_store.delete_user(admin.id)
         for name in imports.QUEUES:
-            queue(name).clear_messages()
+            queue(name).clear()
         # Workaround: an upload needs an area, a text answer and a user, so the legacy shape is restored after the load.
         for number in (1, 2, 3):
             self.change_question("demo-100", number, created_by="", verified_by="", created_at="", verified_at="")

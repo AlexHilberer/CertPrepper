@@ -23,7 +23,7 @@ class VerifyCommandTests(StorageTestCase):
             self.add_question("dp-700", number)
 
     def messages(self):
-        return [json.loads(m.content) for m in queue("verify-requests").receive_messages(max_messages=10)]
+        return [json.loads(m.content) for m in queue("verify-requests").receive(max_messages=10)]
 
     def test_verify_questions_queues_one_message_with_the_pending_numbers(self):
         run("verify_questions", "dp-700", "--limit", "3")

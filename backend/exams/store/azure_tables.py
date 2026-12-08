@@ -2,7 +2,7 @@
 
 from azure.core import MatchConditions
 from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
-from azure.data.tables import TableServiceClient
+from azure.data.tables import EdmType, EntityProperty, TableServiceClient
 
 from exams.store import clients
 from exams.store.backend import Entity, RowChanged, RowExists, RowNotFound, Table, TableBackend, Where
@@ -12,8 +12,18 @@ BATCH_BYTES = 3_000_000
 FETCH_SIZE = 40
 
 
+def to_stored(entity):
+    """The row as Azure takes it: integers beyond 32 bits must say they are Int64."""
+    return {
+        key: EntityProperty(value, EdmType.INT64)
+        if isinstance(value, int) and not isinstance(value, bool) and not -(2**31) <= value < 2**31
+        else value
+        for key, value in entity.items()
+    }
+
+
 def entity_of(stored):
-    entity = Entity(stored)
+    entity = Entity({key: value.value if isinstance(value, EntityProperty) else value for key, value in stored.items()})
     entity.etag = stored.metadata["etag"]
     return entity
 
@@ -80,7 +90,7 @@ class AzureTable(Table):
                 raise RowNotFound("the table does not exist") from None
 
     def upsert(self, entity):
-        return self.client.upsert_entity(entity, mode="replace")["etag"]
+        return self.client.upsert_entity(to_stored(entity), mode="replace")["etag"]
 
     def upsert_many(self, partition, entities):
         batch, size = [], 0
@@ -89,21 +99,21 @@ class AzureTable(Table):
             if batch and (len(batch) == BATCH_SIZE or size + entity_size > BATCH_BYTES):
                 self.client.submit_transaction(batch)
                 batch, size = [], 0
-            batch.append(("upsert", entity, {"mode": "replace"}))
+            batch.append(("upsert", to_stored(entity), {"mode": "replace"}))
             size += entity_size
         if batch:
             self.client.submit_transaction(batch)
 
     def create(self, entity):
         try:
-            return self.client.create_entity(entity)["etag"]
+            return self.client.create_entity(to_stored(entity))["etag"]
         except ResourceExistsError:
             raise RowExists(f"{entity['PartitionKey']}/{entity['RowKey']}") from None
 
     def replace(self, entity, etag):
         try:
             return self.client.update_entity(
-                entity, mode="replace", etag=etag, match_condition=MatchConditions.IfNotModified
+                to_stored(entity), mode="replace", etag=etag, match_condition=MatchConditions.IfNotModified
             )["etag"]
         except ResourceModifiedError:
             raise RowChanged(f"{entity['PartitionKey']}/{entity['RowKey']}") from None

@@ -30,7 +30,7 @@ def delete_export(exam_slug, key):
 
 
 def enqueue(message):
-    queue(QUEUE).send_message(json.dumps(message))
+    queue(QUEUE).send(json.dumps(message))
 
 
 def pdf_name(provider_slug, exam_slug, key):

@@ -4,8 +4,6 @@ import itertools
 import json
 from datetime import datetime
 
-from azure.data.tables import EdmType, EntityProperty
-
 from exams.backup import layout
 from exams.store import clients
 from exams.store.backend import RowNotFound, Where
@@ -19,7 +17,9 @@ def kind_of(value):
     if isinstance(value, bool):
         return "bool"
     if isinstance(value, int):
-        return "int32" if -(2**31) <= value < 2**31 else "other"
+        if -(2**31) <= value < 2**31:
+            return "int32"
+        return "int64" if -(2**63) <= value < 2**63 else "other"
     if isinstance(value, float):
         return "float"
     if isinstance(value, str):
@@ -28,8 +28,6 @@ def kind_of(value):
         return "bytes"
     if isinstance(value, datetime):
         return "datetime" if value.tzinfo else "naive"
-    if isinstance(value, EntityProperty) and value.edm_type == EdmType.INT64:
-        return "int64"
     return "other"
 
 
@@ -71,7 +69,7 @@ def cell(value, tagged):
         return None
     if tagged:
         return json.dumps(layout.encode_value(value), ensure_ascii=False)
-    return value.value if isinstance(value, EntityProperty) else value
+    return value
 
 
 def write_file(path, name):
@@ -108,15 +106,12 @@ def write_file(path, name):
 
 def decoded(batch, tagged):
     """The entities of one row group."""
-    import pyarrow as pa
 
     columns = {}
     for field in batch.schema:
         values = batch.column(field.name).to_pylist()
         if field.name in tagged:
             values = [None if value is None else layout.decode_value(json.loads(value)) for value in values]
-        elif field.type == pa.int64():
-            values = [None if value is None else EntityProperty(value, EdmType.INT64) for value in values]
         columns[field.name] = values
     for index in range(batch.num_rows):
         yield {name: values[index] for name, values in columns.items() if values[index] is not None}

@@ -122,7 +122,7 @@ class ConvertTests(StorageTestCase):
         from exams.store.clients import queue
 
         self.run_command("--exam", "quiz-1")
-        self.assertEqual(queue(imports.EMBED_QUEUE).get_queue_properties().approximate_message_count, 0)
+        self.assertEqual(queue(imports.EMBED_QUEUE).length(), 0)
 
     def test_the_exam_version_changes_when_questions_were_converted(self):
         from exams.store import catalog

@@ -188,7 +188,7 @@ def checkable(exam):
 
 
 def enqueue(exam_slug, numbers):
-    queue(QUEUE).send_message(json.dumps({"exam": exam_slug, "numbers": list(numbers)}))
+    queue(QUEUE).send(json.dumps({"exam": exam_slug, "numbers": list(numbers)}))
 
 
 def check_data(check, question=None):

@@ -5,7 +5,6 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
-from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceNotFoundError
 from django.core.management import call_command
 
 from exams.backup import archives, export, layout
@@ -21,7 +20,7 @@ URL = "/api/admin/backups/"
 
 
 def queued():
-    messages = queue(backups.QUEUE).receive_messages(max_messages=32, visibility_timeout=1)
+    messages = queue(backups.QUEUE).receive(max_messages=32, visibility_timeout=1)
     return [json.loads(message.content) for message in messages]
 
 
@@ -105,8 +104,8 @@ class BackupApiTests(StorageTestCase):
     def test_listing_shows_archives_newest_first_with_their_metadata(self):
         self.add_question("dp-700", 1)
         first, second = self.make_backups()
-        backup_container().upload_blob("notes.txt", b"x", overwrite=True)
-        backup_container().upload_blob("certprepper-29990101T000000Z.zip.tmp", b"x", overwrite=True)
+        backup_container().put("notes.txt", b"x", "text/plain")
+        backup_container().put("certprepper-29990101T000000Z.zip.tmp", b"x", "text/plain")
         self.login(self.admin)
         response = self.client.get(URL)
         self.assertEqual(response["Cache-Control"], "no-store")
@@ -116,15 +115,13 @@ class BackupApiTests(StorageTestCase):
         self.assertEqual(newest["created_at"], "2999-01-01T00:00:00+00:00")
         self.assertEqual(
             set(newest),
-            {"stamp", "created_at", "size", "rows", "tables", "images", "bytes", "includes_exports", "tier"},
+            {"stamp", "created_at", "size", "rows", "tables", "images", "bytes", "includes_exports"},
         )
-        self.assertEqual(
-            newest["size"], backup_container().get_blob_client(layout.archive_name(second)).get_blob_properties().size
-        )
+        self.assertEqual(newest["size"], backup_container().size_of(layout.archive_name(second)))
         self.assertGreater(newest["rows"], 0)
         self.assertGreater(newest["tables"], 0)
         self.assertGreater(newest["bytes"], 0)
-        self.assertEqual((newest["includes_exports"], newest["tier"]), (False, "Hot"))
+        self.assertFalse(newest["includes_exports"])
         self.assertEqual(
             (body["request"], body["schedule"], body["target"], "error" in body),
             (None, "Saturdays at 03:00 UTC", "this storage account", False),
@@ -132,7 +129,7 @@ class BackupApiTests(StorageTestCase):
 
     def test_the_listing_is_capped(self):
         for day in range(1, 4):
-            backup_container().upload_blob(f"certprepper-2026110{day}T000000Z.zip", b"x", overwrite=True)
+            backup_container().put(f"certprepper-2026110{day}T000000Z.zip", b"x", "text/plain")
         self.login(self.admin)
         with mock.patch("exams.admin_api.backups.LISTED", 2):
             body = self.client.get(URL).json()
@@ -145,7 +142,7 @@ class BackupApiTests(StorageTestCase):
         stamp = backups.get_request(record.id).stamp
         self.login(self.admin)
         self.assertEqual(self.client.get(URL).json()["request"]["archive_missing"], False)
-        backup_container().delete_blob(layout.archive_name(stamp))
+        backup_container().delete(layout.archive_name(stamp))
         body = self.client.get(URL).json()
         self.assertEqual((body["backups"], body["request"]["archive_missing"]), ([], True))
         self.assertNotIn("error", body)
@@ -161,26 +158,6 @@ class BackupApiTests(StorageTestCase):
         for bad in ("nope", "99999999T999999Z", "..%2Fx"):
             self.assertEqual(self.client.delete(f"{URL}{bad}/").status_code, 404)
         self.assertEqual(len(archives.list_archives(backup_container())), 1)
-
-    def test_deleting_without_write_access_is_a_clear_403(self):
-        stamp = export.backup(backup_container(), say=lambda text: None)
-        self.login(self.admin)
-        denied = HttpResponseError("no")
-        denied.status_code = 403
-        for error in (denied, ClientAuthenticationError("no")):
-            with mock.patch("exams.admin_api.backups.backup_container") as container:
-                container.return_value.delete_blob.side_effect = error
-                response = self.client.delete(f"{URL}{stamp}/")
-            self.assertEqual(
-                (response.status_code, response.json()),
-                (403, {"detail": "This identity may not delete backups in that storage account."}),
-            )
-
-    def test_a_missing_container_lists_as_empty_and_is_not_created(self):
-        self.login(self.admin)
-        with mock.patch.object(archives, "list_archives", side_effect=ResourceNotFoundError("none")):
-            body = self.client.get(URL).json()
-        self.assertEqual((body["backups"], "error" in body), ([], False))
 
     def test_only_admins_delete_or_download(self):
         stamp = export.backup(backup_container(), say=lambda text: None)
@@ -200,26 +177,9 @@ class BackupApiTests(StorageTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/zip")
         self.assertEqual(response["Content-Disposition"], f'attachment; filename="certprepper-{stamp}.zip"')
-        self.assertEqual(data, backup_container().download_blob(layout.archive_name(stamp)).readall())
+        self.assertEqual(data, backup_container().get(layout.archive_name(stamp)))
         self.assertIn("manifest.json", zipfile.ZipFile(io.BytesIO(data)).namelist())
         self.assertEqual(int(response["Content-Length"]), len(data))
-
-    def test_an_archive_in_the_archive_tier_is_listed_as_such_and_cannot_be_downloaded(self):
-        stamp = export.backup(backup_container(), say=lambda text: None)
-        self.login(self.admin)
-        real = archives.archive_properties
-        with mock.patch.object(
-            archives, "archive_properties", lambda c, s: real(c, s) and mock.Mock(blob_tier="Archive", size=1)
-        ):
-            response = self.client.get(f"{URL}{stamp}/download/")
-        self.assertEqual(
-            (response.status_code, response.json()),
-            (409, {"detail": "This backup is in the Archive tier and has to be rehydrated first."}),
-        )
-        listed = list(archives.list_archives(backup_container()))
-        listed[0].blob_tier = "Archive"
-        with mock.patch.object(archives, "list_archives", return_value=listed):
-            self.assertEqual(self.client.get(URL).json()["backups"][0]["tier"], "Archive")
 
     def test_an_unreadable_container_gives_an_error_not_a_failure(self):
         self.login(self.admin)
@@ -229,14 +189,6 @@ class BackupApiTests(StorageTestCase):
         self.assertEqual(
             (response.status_code, body["backups"], body["error"]), (200, [], "The backups could not be read.")
         )
-
-    def test_the_other_account_is_named_as_target(self):
-        self.login(self.admin)
-        with (
-            self.settings(BACKUP_STORAGE_ACCOUNT_NAME="otheracct"),
-            mock.patch("exams.admin_api.backups.backup_container", side_effect=RuntimeError("x")),
-        ):
-            self.assertEqual(self.client.get(URL).json()["target"], "otheracct")
 
 
 class RunBackupRequestTests(StorageTestCase):
@@ -277,7 +229,7 @@ class RunBackupRequestTests(StorageTestCase):
 
     def test_a_stale_pop_receipt_on_delete_does_not_crash_the_job(self):
         record = backups.create_request("boss")
-        with mock.patch("azure.storage.queue.QueueClient.delete_message", side_effect=HttpResponseError("stale")):
+        with mock.patch("exams.store.azure_queues.AzureQueue.delete", side_effect=RuntimeError("stale")):
             run_command()
         self.assertEqual(backups.get_request(record.id).status, "done")
 
@@ -291,8 +243,8 @@ class RunBackupRequestTests(StorageTestCase):
         self.assertEqual(backups.get_request(record.id).stamp, "20261101T000000Z")
 
     def test_a_message_without_a_record_is_dropped(self):
-        queue(backups.QUEUE).send_message(json.dumps({"id": "nope"}))
-        queue(backups.QUEUE).send_message("not json")
+        queue(backups.QUEUE).send(json.dumps({"id": "nope"}))
+        queue(backups.QUEUE).send("not json")
         with mock.patch("exams.backup.export.backup") as run:
             run_command()
         run.assert_not_called()

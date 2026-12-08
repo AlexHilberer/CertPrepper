@@ -1,9 +1,6 @@
 import os
 
-from azure.core.exceptions import ResourceExistsError
 from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
-from azure.storage.blob import BlobServiceClient
-from azure.storage.queue import QueueServiceClient
 from django.conf import settings
 from django.utils.module_loading import import_string
 
@@ -58,22 +55,24 @@ def cached_client(kind, service_class):
     return _clients[key]
 
 
-TABLE_BACKENDS = {"azure_tables": "exams.store.azure_tables.AzureTables"}
+BACKENDS = {
+    "tables": ("STORE_BACKEND", {"azure_tables": "exams.store.azure_tables.AzureTables"}),
+    "blobs": ("BLOB_BACKEND", {"azure_blobs": "exams.store.azure_blobs.AzureBlobBackend"}),
+    "queues": ("QUEUE_BACKEND", {"azure_queues": "exams.store.azure_queues.AzureQueueBackend"}),
+}
+
+
+def backend_of(kind):
+    """The store of one kind (tables, blobs, queues) named by its setting: a short name or a dotted path (one per process)."""
+    if kind not in _clients:
+        setting, known = BACKENDS[kind]
+        name = getattr(settings, setting)
+        _clients[kind] = import_string(known.get(name, name))()
+    return _clients[kind]
 
 
 def table_backend():
-    """The table store chosen by `STORE_BACKEND` (one per process)."""
-    if "tables" not in _clients:
-        _clients["tables"] = import_string(TABLE_BACKENDS[settings.STORE_BACKEND])()
-    return _clients["tables"]
-
-
-def blob_service():
-    return cached_client("blob", BlobServiceClient)
-
-
-def queue_service():
-    return cached_client("queue", QueueServiceClient)
+    return backend_of("tables")
 
 
 def table_name(name):
@@ -89,21 +88,14 @@ def table(name):
 
 
 def queue(name):
-    return queue_service().get_queue_client(container_name(name))
+    return backend_of("queues").queue(name)
 
 
 def container(name):
-    return blob_service().get_container_client(container_name(name))
+    return backend_of("blobs").container(name)
 
 
 def create_storage():
     table_backend().create_tables(TABLES)
-    for service, create, names in (
-        (blob_service(), "create_container", CONTAINERS),
-        (queue_service(), "create_queue", QUEUES),
-    ):
-        for name in names:
-            try:
-                getattr(service, create)(container_name(name))
-            except ResourceExistsError:
-                pass
+    backend_of("blobs").create_containers(CONTAINERS)
+    backend_of("queues").create_queues(QUEUES)

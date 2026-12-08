@@ -25,16 +25,11 @@ def chosen_backup(source, backup):
         found = archives.list_archives(source)
         if not found:
             raise RestoreRefused("There is no backup")
-        if archives.is_archived(found[0]):
-            raise RestoreRefused(archives.ARCHIVE_TIER_TEXT)
         return layout.stamp_of(found[0].name)
     if not layout.is_stamp(backup):
         raise RestoreRefused(f"{backup!r} is not the name of a backup (they look like 20261103T020000Z)")
-    properties = archives.archive_properties(source, backup)
-    if properties is None:
+    if source.size_of(layout.archive_name(backup)) is None:
         raise RestoreRefused(f"Backup {backup} does not exist")
-    if archives.is_archived(properties):
-        raise RestoreRefused(archives.ARCHIVE_TIER_TEXT)
     return backup
 
 
@@ -43,7 +38,8 @@ def opened_archive(source, stamp):
     """The downloaded archive of `stamp` as an open ZipFile."""
     with layout.scratch_file(".zip") as path:
         with open(path, "wb") as out:
-            source.download_blob(layout.archive_name(stamp)).readinto(out)
+            for chunk in source.open_stream(layout.archive_name(stamp))[0]:
+                out.write(chunk)
         with zipfile.ZipFile(path) as archive:
             yield archive
 
@@ -83,7 +79,7 @@ def restore_images(archive, container_name, listed, say):
     target = clients.container(container_name)
     for image in listed:
         with archive.open(f"images/{container_name}/{image['name']}") as data:
-            target.upload_blob(image["name"], data, overwrite=True)
+            target.put(image["name"], data, "application/octet-stream")
     say(f"  {container_name}: {len(listed)} images")
 
 

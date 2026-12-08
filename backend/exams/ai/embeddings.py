@@ -77,7 +77,7 @@ def refresh_later(question):
     if not is_enabled():
         return
     try:
-        queue(imports.queue_of("embed")).send_message(
+        queue(imports.queue_of("embed")).send(
             json.dumps({"action": "embed", "exam": question.exam, "number": question.number})
         )
     except Exception as error:

@@ -71,13 +71,13 @@ class Command(BaseCommand):
     def handle(self, forever=False, once=False, **options):
         client = queue(backups.QUEUE)
         while True:
-            messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
+            messages = list(client.receive(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
             for message in messages:
                 try:
                     handle_message(message)
                 finally:
                     try:
-                        client.delete_message(message)
+                        client.delete(message)
                     except Exception:
                         logger.warning("Could not delete backup message %s", message.id, exc_info=True)
             if not messages:

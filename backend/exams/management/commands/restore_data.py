@@ -1,10 +1,9 @@
 import os
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from exams.backup import layout, restore
-from exams.backup.target import DEFAULT_CONTAINER, add_location_arguments, backup_container
+from exams.backup.target import backup_container
 from exams.store import users
 
 
@@ -12,7 +11,6 @@ class Command(BaseCommand):
     help = "Restore a backup (tables and images) into this system, normally a fresh one"
 
     def add_arguments(self, parser):
-        add_location_arguments(parser, "source", "holding the backup")
         parser.add_argument(
             "--backup", default="latest", help="name of the backup, such as 20261103T020000Z (default: the latest)"
         )
@@ -34,8 +32,6 @@ class Command(BaseCommand):
 
     def handle(
         self,
-        source_account="",
-        container=DEFAULT_CONTAINER,
         backup="latest",
         overwrite=False,
         verify=False,
@@ -43,7 +39,7 @@ class Command(BaseCommand):
         skip_tables=(),
         **options,
     ):
-        source = backup_container(source_account, settings.BACKUP_STORAGE_CONNECTION_STRING, container)
+        source = backup_container()
         if file:
             backup = self.upload(source, file)
         try:
@@ -62,7 +58,7 @@ class Command(BaseCommand):
             raise CommandError(f"{path!r} is not a backup archive (certprepper-<stamp>.zip)")
         try:
             with open(path, "rb") as archive:
-                source.upload_blob(layout.archive_name(stamp), archive, overwrite=True)
+                source.put(layout.archive_name(stamp), archive, "application/zip")
         except OSError as error:
             raise CommandError(f"Cannot read {path}: {error}") from error
         return stamp

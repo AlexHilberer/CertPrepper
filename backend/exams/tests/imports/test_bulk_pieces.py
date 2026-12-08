@@ -1,6 +1,5 @@
 from unittest import mock
 
-from azure.core.exceptions import ResourceNotFoundError
 from django.test import override_settings
 from rest_framework.exceptions import ValidationError
 
@@ -58,11 +57,9 @@ class PieceUploadTests(StorageTestCase):
         _, job_id = self.create()
         put(self.client, f"/api/imports/{job_id}/pieces/0/", b"%PDF-1.7 first")
         put(self.client, f"/api/imports/{job_id}/pieces/1/", b"second")
-        blob = files.container("imports").get_blob_client(processing.source_name(job_id))
-        self.assertEqual(len(blob.get_block_list("uncommitted")[1]), 2)
         processing.purge(job_id)
-        with self.assertRaises(ResourceNotFoundError):
-            blob.get_block_list("uncommitted")
+        with self.assertRaises(ValueError):
+            files.container("imports").commit(processing.source_name(job_id), 2, "application/pdf")
         self.assertIsNone(imports.get_job(job_id))
 
     def test_zip_and_pdf_files_use_the_same_upload_and_other_files_are_refused(self):

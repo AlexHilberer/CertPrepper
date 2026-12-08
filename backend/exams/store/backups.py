@@ -69,5 +69,5 @@ def create_request(username, include_exports=False):
     if not claim_lock(record.id):
         raise BackupBusy
     save_request(record)
-    queue(QUEUE).send_message(json.dumps({"id": record.id}))
+    queue(QUEUE).send(json.dumps({"id": record.id}))
     return record

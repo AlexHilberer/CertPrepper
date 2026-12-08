@@ -1,7 +1,6 @@
 import logging
 from datetime import datetime, timezone
 
-from azure.core.exceptions import ClientAuthenticationError, HttpResponseError, ResourceNotFoundError
 from django.conf import settings
 from django.http import Http404, StreamingHttpResponse
 from rest_framework.permissions import IsAuthenticated
@@ -15,7 +14,6 @@ from exams.store import backups
 
 logger = logging.getLogger(__name__)
 LISTED = 50
-DELETE_DENIED_TEXT = "This identity may not delete backups in that storage account."
 
 
 def number(blob, key):
@@ -36,7 +34,6 @@ def summary(blob):
         "images": number(blob, "images"),
         "bytes": number(blob, "bytes"),
         "includes_exports": (blob.metadata or {}).get("includes_exports") == "1",
-        "tier": str(blob.blob_tier or "Hot"),
     }
 
 
@@ -49,13 +46,10 @@ class BackupsView(APIView):
             "backups": [],
             "request": latest.to_dict() if latest else None,
             "schedule": settings.BACKUP_SCHEDULE_TEXT,
-            "target": settings.BACKUP_STORAGE_ACCOUNT_NAME or "this storage account",
+            "target": "this storage account",
         }
         try:
-            try:
-                found = archives.list_archives(backup_container(create=False))
-            except ResourceNotFoundError:
-                found = []
+            found = archives.list_archives(backup_container())
             body["backups"] = [summary(blob) for blob in found[:LISTED]]
             if latest:
                 stamps = {layout.stamp_of(blob.name) for blob in found}
@@ -79,16 +73,10 @@ class BackupView(APIView):
     def delete(self, request, stamp):
         if not layout.is_stamp(stamp):
             raise Http404
-        try:
-            backup_container(create=False).delete_blob(layout.archive_name(stamp))
-        except ResourceNotFoundError:
-            raise Http404 from None
-        except ClientAuthenticationError:
-            return Response({"detail": DELETE_DENIED_TEXT}, status=403)
-        except HttpResponseError as error:
-            if error.status_code != 403:
-                raise
-            return Response({"detail": DELETE_DENIED_TEXT}, status=403)
+        container, name = backup_container(), layout.archive_name(stamp)
+        if container.size_of(name) is None:
+            raise Http404
+        container.delete(name)
         return Response(status=204)
 
 
@@ -98,14 +86,12 @@ class BackupDownloadView(APIView):
     def get(self, request, stamp):
         if not layout.is_stamp(stamp):
             raise Http404
-        container = backup_container(create=False)
-        properties = archives.archive_properties(container, stamp)
-        if properties is None:
-            raise Http404
-        if archives.is_archived(properties):
-            return Response({"detail": archives.ARCHIVE_TIER_TEXT}, status=409)
         name = layout.archive_name(stamp)
-        response = StreamingHttpResponse(container.download_blob(name).chunks(), content_type="application/zip")
+        opened = backup_container().open_stream(name)
+        if opened is None:
+            raise Http404
+        chunks, _, size = opened
+        response = StreamingHttpResponse(chunks, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="{name}"'
-        response["Content-Length"] = properties.size
+        response["Content-Length"] = size
         return response

@@ -16,7 +16,7 @@ class CheckViewTests(StorageTestCase):
         self.keeper, self.reader, self.boss = self.make_staff("dp-700")
 
     def messages(self):
-        return [json.loads(m.content) for m in queue("verify-requests").receive_messages(max_messages=10)]
+        return [json.loads(m.content) for m in queue("verify-requests").receive(max_messages=10)]
 
     def store_check(self, number, verdict="ok"):
         from exams.store import questions
@@ -126,7 +126,9 @@ class CheckViewTests(StorageTestCase):
     def test_only_admins_select_questions_and_the_selection_must_be_a_list_of_ids(self):
         self.as_user(self.keeper)
         body = {"questions": ["dp-700.1"]}
-        self.assertEqual(self.client.post("/api/checks/selected/", body, content_type="application/json").status_code, 403)
+        self.assertEqual(
+            self.client.post("/api/checks/selected/", body, content_type="application/json").status_code, 403
+        )
         self.as_user(self.boss)
         for bad in ("dp-700.1", [1, 2]):
             response = self.client.post("/api/checks/selected/", {"questions": bad}, content_type="application/json")
@@ -142,5 +144,7 @@ class CheckViewTests(StorageTestCase):
     def test_odd_digits_in_ids_and_numbers_do_not_break_the_requests(self):
         self.as_user(self.boss)
         self.assertEqual(self.client.get("/api/checks/selected/?questions=dp-700.²&since=x").status_code, 200)
-        response = self.client.post("/api/checks/selected/", {"questions": ["dp-700.②"]}, content_type="application/json")
+        response = self.client.post(
+            "/api/checks/selected/", {"questions": ["dp-700.②"]}, content_type="application/json"
+        )
         self.assertEqual((response.status_code, response.json()["queued"]), (200, 0))

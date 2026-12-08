@@ -71,7 +71,7 @@ def handle_content(content):
 def next_messages(clients):
     """(queue, [message]) of the first queue that has one; commits come before new jobs, embeds last."""
     for client in clients:
-        messages = list(client.receive_messages(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
+        messages = list(client.receive(max_messages=1, visibility_timeout=VISIBILITY_SECONDS))
         if messages:
             return client, messages
     return clients[-1], []
@@ -101,7 +101,7 @@ class Command(BaseCommand):
                         handle_message(message)
                 finally:
                     # after the work: a running job keeps counting in the queue, so the scaler starts a worker for the next message
-                    client.delete_message(message)
+                    client.delete(message)
             # a run takes one message, except that embeds are cheap: a run keeps going while they are what it finds
             if not forever and (not messages or (once and embeds >= EMBEDS_PER_RUN)):
                 return

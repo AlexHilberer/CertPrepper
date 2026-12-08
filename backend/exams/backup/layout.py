@@ -6,8 +6,6 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from azure.data.tables import EdmType, EntityProperty
-
 from exams.store.clients import TABLES
 
 FORMAT = "certprepper-backup/v2"
@@ -73,8 +71,6 @@ def encode_value(value):
         return {"$b": base64.b64encode(value).decode()}
     if isinstance(value, datetime):
         return {"$d": value.isoformat()}
-    if isinstance(value, EntityProperty):
-        return {"$i64": value.value}
     return value
 
 
@@ -85,5 +81,5 @@ def decode_value(value):
         if "$d" in value:
             return datetime.fromisoformat(value["$d"])
         if "$i64" in value:
-            return EntityProperty(value["$i64"], EdmType.INT64)
+            return value["$i64"]
     return value

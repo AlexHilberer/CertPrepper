@@ -45,10 +45,8 @@ STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
 STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")
 STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
 STORE_BACKEND = os.environ.get("STORE_BACKEND", "azure_tables")
-BACKUP_STORAGE_ACCOUNT_NAME = os.environ.get(
-    "BACKUP_STORAGE_ACCOUNT_NAME", ""
-)  # another account for backups, reached with the managed identity
-BACKUP_STORAGE_CONNECTION_STRING = os.environ.get("BACKUP_STORAGE_CONNECTION_STRING", "")
+BLOB_BACKEND = os.environ.get("BLOB_BACKEND", "azure_blobs")
+QUEUE_BACKEND = os.environ.get("QUEUE_BACKEND", "azure_queues")
 BACKUP_SCHEDULE_TEXT = os.environ.get("BACKUP_SCHEDULE_TEXT", "Saturdays at 03:00 UTC")
 if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
     raise ImproperlyConfigured(

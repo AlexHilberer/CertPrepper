@@ -12,12 +12,8 @@ import { ADMIN_HELP } from './adminHelp.js';
 import { ageLabel, requestStatus, sizeLabel, stampLabel } from './backupFormat.js';
 
 const POLL_MS = 5000;
-const TIER_TONES = { Hot: 'primary' };
-const ARCHIVE_TITLE =
-  'This archive is in the Archive tier and must be rehydrated in Azure before it can be downloaded.';
 
 function Row({ backup, isNewest, onDelete }) {
-  const isArchived = backup.tier === 'Archive';
   return (
     <tr>
       <td title={ageLabel(backup.created_at)}>
@@ -35,18 +31,11 @@ function Row({ backup, isNewest, onDelete }) {
       <td className="number" data-label="Pictures">
         {formatNumber(backup.images)}
       </td>
-      <td>
-        <Chip tone={TIER_TONES[backup.tier]} title={isArchived ? ARCHIVE_TITLE : undefined}>
-          {backup.tier}
-        </Chip>
-      </td>
       <td className="catalog-actions">
-        {!isArchived && (
-          <a className="card-action" href={api.backupDownloadUrl(backup.stamp)} download>
-            <Icon name="download" />
-            Download
-          </a>
-        )}
+        <a className="card-action" href={api.backupDownloadUrl(backup.stamp)} download>
+          <Icon name="download" />
+          Download
+        </a>
         <button type="button" className="card-action is-danger" onClick={() => onDelete(backup)}>
           <Icon name="trash" />
           Delete
@@ -65,7 +54,6 @@ function BackupTable({ backups, onDelete }) {
           <th className="number">Size</th>
           <th className="number">Rows</th>
           <th className="number">Pictures</th>
-          <th>Tier</th>
           <th />
         </tr>
       </thead>

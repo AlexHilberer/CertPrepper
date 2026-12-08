@@ -23,7 +23,7 @@ class ProcessingTests(StorageTestCase):
         self.assertEqual(job.new_exam["areas"], AREAS)
         self.assertEqual(job.counts["total"], 15)
         self.assertEqual(job.counts["clean"], 15)
-        self.assertEqual(len(list(files.container("imports").list_blobs(name_starts_with="job1/images/"))), 5)
+        self.assertEqual(len(list(files.container("imports").list("job1/images/"))), 5)
 
     def test_image_links_point_at_the_staged_copies(self):
         self.start(example_zip())

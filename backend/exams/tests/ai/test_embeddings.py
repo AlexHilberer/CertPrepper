@@ -308,7 +308,7 @@ class EveryPathEmbedsTests(StorageTestCase):
     def test_a_queued_embedding_for_a_question_that_is_gone_or_a_broken_message_does_nothing(self):
         with override_settings(FOUNDRY_ENDPOINT="fake"), mock.patch("exams.ai.embeddings.embed_texts") as embed:
             embeddings.refresh_queued("demo-100", 9999)
-            queue(imports.EMBED_QUEUE).send_message('{"action": "embed"}')
+            queue(imports.EMBED_QUEUE).send('{"action": "embed"}')
             self.work_off_queue()
         embed.assert_not_called()
 
