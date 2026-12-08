@@ -44,6 +44,7 @@ describe('invalidates', () => {
     expect(invalidates('/api/questions/az-900.1/verify/', 'POST')).toBe(true);
     expect(invalidates('/api/exams/az-900/', 'PATCH')).toBe(true);
     expect(invalidates('/api/exams/az-900/areas/', 'PUT')).toBe(true);
+    expect(invalidates('/api/exams/az-900/study/hidden/', 'PUT')).toBe(true);
     expect(invalidates('/api/providers/', 'POST')).toBe(true);
     expect(invalidates('/api/auth/login/', 'POST')).toBe(true);
     expect(invalidates('/api/auth/logout/', 'POST')).toBe(true);

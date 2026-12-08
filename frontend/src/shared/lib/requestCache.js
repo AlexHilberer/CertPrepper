@@ -3,12 +3,12 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 // Reads that change rarely and are the same for every request of a session; everything else always goes to the server.
 const CACHEABLE =
   /^\/api\/(providers\/?|providers\/[^/?]+\/exams\/?|exams\/?|exams\/[^/?]+\/?|exams\/[^/?]+\/questions\/?)(\?.*)?$/;
-// Writes that never change what the cached reads show.
+// Writes that never change what the cached reads show (hiding does: the question list leaves hidden questions out).
 const HARMLESS_WRITES = new RegExp(
   '^/api/(' +
     [
       'auth/(?!login|logout)',
-      'exams/[^/]+/(progress|attempts|exam|exports|checks|study|questions/similar)/',
+      'exams/[^/]+/(progress|attempts|exam|exports|checks|study(?!/hidden)|questions/similar)/',
       'questions/[^/]+/(flags|check)/',
       'imports/([^/]+/(start|bulk|items)/|$)',
       'flags/(seen/|[^/]+/[^/]+/$)',
