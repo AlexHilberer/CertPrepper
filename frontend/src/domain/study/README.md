@@ -45,7 +45,7 @@ Features never import each other, so everything they share about studying lives 
 
 ## How it works
 
-- A filter value of one group means "any of these"; groups combine with "and". An empty list is "all". The values are sent to the API as `tag`, `marked` (`1` marked, `0` not marked), `memory` (`new`, `poor`, `medium`, `good`) next to `area` and `context`.
+- A filter value of one group means "any of these"; groups combine with "and". An empty list is "all". The values are sent to the API as `tag`, `marked` (`1` marked, `0` not marked), `memory` (`new`, `poor`, `medium`, `good`) next to `area`, `context` and `type` (the question type: multiple choice, dropdown, drag and drop, Yes / No, custom).
 - Memory is the Leitner box: right moves a question up one box (1 to 5), partly right stays, wrong goes back to box 1; a never-answered question is New (box 0). Poor is boxes 1 and 2, Medium 3, Good 4 and 5. Every mode feeds the same box.
 - `useStudy` changes the screen first and corrects it when the server answers or fails (one error banner each).
 

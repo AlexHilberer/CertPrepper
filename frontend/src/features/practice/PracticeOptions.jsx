@@ -75,8 +75,9 @@ export default function PracticeOptions({
             {groups?.length > 0 && (
               <div className="setting-block">
                 <HelpTip label="Filter">
-                  Show only questions of the chosen areas and of case studies, scenarios or standalone questions. The
-                  number next to each choice is how many questions it holds.
+                  Show only questions of the chosen areas, contexts (case studies, scenarios, standalone) or question
+                  types (multiple choice, dropdown, Yes / No and so on). The number next to each choice is how many
+                  questions it holds.
                 </HelpTip>
                 <FilterMenu
                   groups={groups}

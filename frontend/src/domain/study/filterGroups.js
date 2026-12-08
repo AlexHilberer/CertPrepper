@@ -1,9 +1,9 @@
-import { CONTEXT_LABELS } from '../question/questionTypes.js';
+import { CONTEXT_LABELS, TYPE_LABELS } from '../question/questionTypes.js';
 import { MEMORY_GROUPS, memoryGroupOf } from './leitner.js';
 import { cleanTag } from './studyRecord.js';
 
 /** The URL and API names of every filter group, in the order the menu shows them. */
-export const FILTER_KEYS = ['area', 'context', 'tag', 'marked', 'memory'];
+export const FILTER_KEYS = ['area', 'context', 'type', 'tag', 'marked', 'memory'];
 
 /** The filter selection a link carries in its query string (`?tag=vnet&memory=poor`), for the screens that start from it. */
 export function selectionFromParams(params) {
@@ -59,7 +59,7 @@ function studyGroups(exam, study) {
 }
 
 /**
- * The filter groups an exam offers: areas and question kinds, and with the person's `study` record their tags,
+ * The filter groups an exam offers: areas, contexts, question types, and with the person's `study` record their tags,
  * difficult mark and memory; each only when there is something to choose.
  */
 export function filterGroups(exam, study = null) {
@@ -76,13 +76,24 @@ export function filterGroups(exam, study = null) {
   if (contexts.length > 1) {
     groups.push({
       key: 'context',
-      title: 'Question type',
-      unit: 'types',
+      title: 'Context',
+      unit: 'contexts',
       options: contexts.map(context => ({
         value: context.kind,
         label: CONTEXT_LABELS[context.kind] ?? context.kind,
         count: context.count,
       })),
+    });
+  }
+  const types = Object.entries(exam.type_counts ?? {}).filter(([type, count]) => count > 0 && TYPE_LABELS[type]);
+  if (types.length > 1) {
+    groups.push({
+      key: 'type',
+      title: 'Question type',
+      unit: 'types',
+      options: Object.keys(TYPE_LABELS)
+        .filter(type => types.some(([name]) => name === type))
+        .map(type => ({ value: type, label: TYPE_LABELS[type], count: exam.type_counts[type] })),
     });
   }
   return study ? [...groups, ...studyGroups(exam, study)] : groups;

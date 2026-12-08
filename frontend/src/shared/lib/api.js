@@ -242,6 +242,7 @@ export const api = {
         ...scopeOf(verifiedOnly),
         area: filters.area,
         context: filters.context,
+        type: filters.type,
         tag: filters.tag,
         marked: filters.marked,
         memory: filters.memory,

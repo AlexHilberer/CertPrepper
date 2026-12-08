@@ -11,14 +11,19 @@ const EXAM = {
     { kind: 'scenario', count: 1 },
     { kind: 'case_study', count: 0 },
   ],
+  type_counts: { statements: 2, multiple_choice: 5, dropdown: 0 },
 };
 
 describe('filterGroups', () => {
   it('offers areas and kinds with something to choose', () => {
     const groups = filterGroups(EXAM);
-    expect(groups.map(group => group.key)).toEqual(['area', 'context']);
+    expect(groups.map(group => group.key)).toEqual(['area', 'context', 'type']);
     expect(groups[0].options[1].label).toBe('No area');
     expect(groups[1].options.map(option => option.value)).toEqual(['none', 'scenario']);
+    expect(groups[2].options.map(option => [option.value, option.label, option.count])).toEqual([
+      ['multiple_choice', 'Multiple choice', 5],
+      ['statements', 'Yes / No', 2],
+    ]);
   });
 
   it('leaves out a group with a single choice', () => {
@@ -41,7 +46,7 @@ describe('summarize and knownSelection', () => {
   });
 
   it('drops unknown values and missing keys', () => {
-    expect(knownSelection(groups, { area: ['1', '99'] })).toEqual({ area: ['1'], context: [] });
+    expect(knownSelection(groups, { area: ['1', '99'] })).toEqual({ area: ['1'], context: [], type: [] });
   });
 });
 
@@ -84,10 +89,17 @@ describe('filterGroups with a study record', () => {
 
 describe('selection and query string', () => {
   it('reads a selection from the query and writes it back', () => {
-    const params = new URLSearchParams('tag=VNet&tag=vm&memory=poor&page=3');
+    const params = new URLSearchParams('tag=VNet&tag=vm&memory=poor&type=dropdown&page=3');
     const selection = selectionFromParams(params);
-    expect(selection).toEqual({ area: [], context: [], tag: ['VNet', 'vm'], marked: [], memory: ['poor'] });
-    expect(queryOfSelection(selection)).toBe('tag=VNet&tag=vm&memory=poor');
+    expect(selection).toEqual({
+      area: [],
+      context: [],
+      tag: ['VNet', 'vm'],
+      marked: [],
+      memory: ['poor'],
+      type: ['dropdown'],
+    });
+    expect(queryOfSelection(selection)).toBe('type=dropdown&tag=VNet&tag=vm&memory=poor');
     expect(queryOfSelection({})).toBe('');
   });
 
