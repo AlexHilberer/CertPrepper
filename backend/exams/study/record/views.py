@@ -4,15 +4,24 @@ from rest_framework.views import APIView
 
 from exams.catalog.lookups import load_exam
 from exams.core.inputs import body, whole_number
+from exams.store import questions
 from exams.store import study as study_store
 from exams.study.record import memory
 from exams.study.record.recording import checked_results, known_numbers, mode_of, record_results
 from exams.study.service import is_tracking
 
 
+def memory_payload(user, slug):
+    """The person's record; a hidden question that was deleted stays stored (a restore brings it back) but is not listed."""
+    payload = memory.payload(study_store.get_study(user.id, slug))
+    if payload["hidden"]:
+        payload["hidden"] = sorted(set(payload["hidden"]) & {row["number"] for row in questions.scan(slug)})
+    return payload
+
+
 def study_payload(user, slug):
     tracking = {mode: is_tracking(user, mode) for mode in memory.MODES}
-    return {"tracking": tracking, **memory.payload(study_store.get_study(user.id, slug))}
+    return {"tracking": tracking, **memory_payload(user, slug)}
 
 
 class StudyView(APIView):
@@ -63,7 +72,7 @@ class StudyTagsView(APIView):
         if not known_numbers(slug, [number]):
             raise NotFound("No such question.")
         study_store.modify_study(request.user.id, slug, lambda saved: memory.set_tags(saved, number, tags, marked))
-        return Response(memory.payload(study_store.get_study(request.user.id, slug)))
+        return Response(memory_payload(request.user, slug))
 
     def delete(self, request, slug):
         load_exam(slug)
@@ -83,7 +92,7 @@ class StudyHiddenView(APIView):
         if hidden and not known_numbers(slug, [number]):
             raise NotFound("No such question.")
         study_store.modify_study(request.user.id, slug, lambda saved: memory.set_hidden(saved, number, hidden))
-        return Response(memory.payload(study_store.get_study(request.user.id, slug)))
+        return Response(memory_payload(request.user, slug))
 
 
 class TagRenameView(APIView):
@@ -93,4 +102,4 @@ class TagRenameView(APIView):
         study_store.modify_study(
             request.user.id, slug, lambda saved: memory.rename_tag(saved, data.get("from", ""), data.get("to", ""))
         )
-        return Response(memory.payload(study_store.get_study(request.user.id, slug)))
+        return Response(memory_payload(request.user, slug))

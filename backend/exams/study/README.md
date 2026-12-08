@@ -67,7 +67,7 @@ All under `/api/`, signed in:
 - `POST exams/<slug>/study/results/` `{mode, results: [{number, correct, total, replace?}]}` (`replace` corrects the last result of that question)
 - `DELETE exams/<slug>/study/marks/?mode=` removes the difficult mark from every question, or only from the questions that have results in that mode
 - `GET exams/<slug>/study/notes/` lists the numbers the person wrote a note on; `GET`/`PUT exams/<slug>/study/notes/<number>/` read and save the person's private Markdown note on one question (`{text}`, at most `max_note_chars`; an empty text removes it). Notes sit in their own `notes` table, so they never load with the study record.
-- `PUT exams/<slug>/study/hidden/` `{number, hidden}` hides a question for the person only (stored in the record as `hidden`, not tied to the `track_*` preferences); hidden questions leave the question list (unless `include_hidden=1`), exam start, practice progress and the voice assistant
+- `PUT exams/<slug>/study/hidden/` `{number, hidden}` hides a question for the person only (stored in the record as `hidden`, not tied to the `track_*` preferences); the record lists only hidden questions that still exist (a deleted one stays stored, so restoring it brings the hiding back); hidden questions leave the question list (unless `include_hidden=1`), exam start, practice progress and the voice assistant
 - `PUT exams/<slug>/study/tags/` `{number, tags, marked?}`, `DELETE exams/<slug>/study/tags/?name=`, `POST exams/<slug>/study/tags/rename/` `{from, to}`
 - `DELETE exams/<slug>/study/<number>/` (`?mode=` for one mode)
 - `GET`, `POST`, `DELETE exams/<slug>/attempts/` (`POST` also takes `results: [{number, correct, total}]`) and `DELETE exams/<slug>/attempts/<id>/`

@@ -52,6 +52,14 @@ class HiddenQuestionTests(StorageTestCase):
         study_store.forget_question("demo-100", 1)
         self.assertEqual(study_store.get_study(self.user.id, "demo-100").hidden, {})
 
+    def test_a_deleted_question_is_no_longer_counted_as_hidden(self):
+        self.login(self.make_user("boss", "admin"))
+        self.hide(1)
+        self.hide(2)
+        self.client.delete("/api/questions/demo-100.1/")
+        self.assertEqual(self.client.get("/api/exams/demo-100/study/").json()["hidden"], [2])
+        self.assertEqual(self.hide(2, False).json()["hidden"], [])
+
 
 class HiddenQuestionsAdminTests(StorageTestCase):
     def setUp(self):
