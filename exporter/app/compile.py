@@ -23,7 +23,7 @@ PASSED_VARIABLES = (
 
 
 def tool_environment(**extra):
-    """Only what the TeX and pandoc tools need, so the service token and Azure identity never reach them."""
+    """Only what the TeX and pandoc tools need, so the service token and the host credentials never reach them."""
     passed = {name: value for name, value in os.environ.items() if name.startswith(PASSED_VARIABLES)}
     return {**passed, **extra}
 
