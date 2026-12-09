@@ -6,16 +6,17 @@ The API side of PDF export: Learners download pre-built PDFs of an exam (questio
 
 ## Where it fits
 
-Layer `exports`, beside `practice`, `imports` and `admin_api`, above `questions` and `catalog`. It imports from `core`, `store`, `accounts` and `catalog`. It is imported by `urls.py` and by `media/blobs.py` (the PDF download names the file from the record's options with `variants.file_label`). The worker that builds the PDF is a separate program in `/exporter`; the two only meet through the `export-requests` queue, the `exports` table and the `exports` blob container.
+Layer `exports`, beside `practice`, `imports` and `admin_api`, above `questions` and `catalog`. It imports from `core`, `store`, `accounts` and `catalog`. It is imported by `urls.py` and by `media/blobs.py` (the PDF download names the file from the record's options with `variants.file_label`). The worker that builds the PDF is a separate program in `/exporter`; the two only meet through the service API in `service.py`.
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `urls.py` | Routes of the per-exam PDF list and refresh and of the admin overview and refresh. |
-| `fingerprint.py` | `fingerprint(exam, options)`: a hash of what a PDF with these options shows (the design version, the exam's code, title and provider, the questions it holds by content hash, their case studies and areas) and `DESIGN_VERSION`, which is bumped whenever a template changes. |
-| `variants.py` | Option defaults and validation (`normalize`), the cache key (`key_of`), the state of a PDF (`state_of`), queueing a build (`request_export`), the variants an exam offers (`variants_for`), `normalized` / `variant_key` of a variant, `file_fields` (key, state, file time and link), `queue_exports` (force-build every variant of an exam, or only the stale ones), file labels and `variant_status`. |
-| `views.py` | The four endpoints over `variants.py`. |
+| File             | What it does                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `urls.py`        | Routes of the per-exam PDF list and refresh, of the admin overview and refresh and of the exporter's service API.                                                                                                                                                                                                                                                                                        |
+| `fingerprint.py` | `fingerprint(exam, options)`: a hash of what a PDF with these options shows (the design version, the exam's code, title and provider, the questions it holds by content hash, their case studies and areas) and `DESIGN_VERSION`, which is bumped whenever a template changes.                                                                                                                           |
+| `variants.py`    | Option defaults and validation (`normalize`), the cache key (`key_of`), the state of a PDF (`state_of`), queueing a build (`request_export`), the variants an exam offers (`variants_for`), `normalized` / `variant_key` of a variant, `file_fields` (key, state, file time and link), `queue_exports` (force-build every variant of an exam, or only the stale ones), file labels and `variant_status`. |
+| `views.py`       | The four endpoints over `variants.py`.                                                                                                                                                                                                                                                                                                                                                                   |
+| `service.py`     | The exporter's storage as an API (service token only): `next` leases a request, `done` acknowledges it, `records/<exam>/<key>/` merges status fields into the record, `pdf/<provider>/<exam>/<key>/` stores the file.                                                                                                                                                                                    |
 
 ## How it works
 

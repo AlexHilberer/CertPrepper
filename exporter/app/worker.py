@@ -75,7 +75,8 @@ def run_once(storage, client):
 
 def main(arguments):
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    storage, client = Storage(), make_client(os.environ["EXPORT_SERVICE_TOKEN"])
+    client = make_client(os.environ["EXPORT_SERVICE_TOKEN"])
+    storage = Storage(client)
     if "--forever" not in arguments:
         run_once(storage, client)
         return

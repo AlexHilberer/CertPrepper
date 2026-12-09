@@ -102,7 +102,6 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
-      STORAGE_CONNECTION_STRING: *storage-connection
     volumes:
       - ../../exporter:/app
     depends_on:

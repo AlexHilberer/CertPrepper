@@ -16,14 +16,20 @@ class AzureQueue(Queue):
 
     def receive(self, max_messages=1, visibility_timeout=30):
         return [
-            Message(id=message.id, content=message.content, dequeue_count=message.dequeue_count, handle=message)
+            Message(
+                id=message.id,
+                content=message.content,
+                dequeue_count=message.dequeue_count,
+                handle=f"{message.id}|{message.pop_receipt}",
+            )
             for message in self.client.receive_messages(
                 max_messages=max_messages, visibility_timeout=visibility_timeout
             )
         ]
 
     def delete(self, message):
-        self.client.delete_message(message.handle)
+        message_id, pop_receipt = message.handle.split("|", 1)
+        self.client.delete_message(message_id, pop_receipt)
 
     def clear(self):
         self.client.clear_messages()

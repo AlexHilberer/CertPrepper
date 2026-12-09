@@ -1,6 +1,6 @@
 """The queue store: named queues of text messages that are leased for a while, then deleted when handled.
 
-`handle` is whatever the backend needs to delete the message.
+`handle` is a string with whatever the backend needs to delete the message, so it can travel through an API.
 A message that is received but not deleted before its lease ends comes back with a higher `dequeue_count`.
 """
 
@@ -13,7 +13,7 @@ class Message:
     id: str
     content: str
     dequeue_count: int
-    handle: object = None
+    handle: str = ""
 
 
 class Queue:

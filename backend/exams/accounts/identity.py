@@ -46,7 +46,11 @@ def service_user(request):
     expected = f"Bearer {token}".encode()
     if not token or not hmac.compare_digest(request.headers.get("Authorization", "").encode(), expected):
         return None
-    is_allowed = request.method in ("GET", "HEAD") or request.path == "/api/admin/exports/refresh/"
+    is_allowed = (
+        request.method in ("GET", "HEAD")
+        or request.path == "/api/admin/exports/refresh/"
+        or request.path.startswith("/api/export-service/")
+    )
     return ServiceUser() if is_allowed else None
 
 

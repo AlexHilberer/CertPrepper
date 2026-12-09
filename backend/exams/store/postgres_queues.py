@@ -29,11 +29,13 @@ class PostgresQueue(Queue):
                 ).format(t=self.table),
                 (visibility_timeout, max_messages),
             ).fetchall()
-        return [Message(id=str(row[0]), content=row[1], dequeue_count=row[2], handle=row[0]) for row in sorted(rows)]
+        return [
+            Message(id=str(row[0]), content=row[1], dequeue_count=row[2], handle=str(row[0])) for row in sorted(rows)
+        ]
 
     def delete(self, message):
         with pool().connection() as connection:
-            connection.execute(sql.SQL("DELETE FROM {} WHERE id = %s").format(self.table), (message.handle,))
+            connection.execute(sql.SQL("DELETE FROM {} WHERE id = %s").format(self.table), (int(message.handle),))
 
     def clear(self):
         with pool().connection() as connection:

@@ -21,5 +21,7 @@ def promotes_to_admin(oid, email):
             warn_once("emails-ignored", "ENTRA_ADMIN_EMAILS is ignored because ENTRA_ADMIN_OIDS is set.")
         return oid.lower() in settings.ENTRA_ADMIN_OIDS
     if settings.ENTRA_ADMIN_EMAILS:
-        warn_once("by-email", "Admin promotion by ENTRA_ADMIN_EMAILS is weaker than ENTRA_ADMIN_OIDS: emails can change.")
+        warn_once(
+            "by-email", "Admin promotion by ENTRA_ADMIN_EMAILS is weaker than ENTRA_ADMIN_OIDS: emails can change."
+        )
     return bool(email) and email in settings.ENTRA_ADMIN_EMAILS

@@ -8,7 +8,7 @@ A booklet holds the questions, optional solutions and explanations, and case stu
 
 ## Where it fits
 
-A separate Python program next to the Django backend. It reads exam data only through the backend's public API with a read-only service token (`EXPORT_SERVICE_TOKEN`) and talks to Azure Storage directly for the queue, the export records and the PDF blobs. It imports nothing from `backend/`.
+A separate Python program next to the Django backend. It talks to the backend only through its API with a service token (`EXPORT_SERVICE_TOKEN`): it reads exam data, and takes queued requests, updates export records and stores PDFs through the `/api/export-service/` endpoints. It has no storage code and imports nothing from `backend/`.
 
 Locally it is the compose service `exporter` (`app.worker --forever`). In Azure it is a Container Apps job started by a queue message (`app.worker --once`) plus a weekly job (`app.weekly`); see the Azure edition.
 
@@ -29,31 +29,31 @@ flowchart LR
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `Dockerfile` | Local and test image: Python 3.12, TeX Live LuaLaTeX, pandoc, poppler, Inter and JetBrains Mono, runtime and dev requirements; starts the worker with `--forever`. |
-| `requirements.txt` | Runtime packages: httpx, jinja2, pillow and the Azure storage and identity clients. |
-| `requirements-dev.txt` | Test dependency (pytest). |
-| `app/` | The worker code (modules below); `app/templates/` has its own [README](app/templates/README.md). |
-| `tests/` | pytest tests. |
+| File                   | What it does                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Dockerfile`           | Local and test image: Python 3.12, TeX Live LuaLaTeX, pandoc, poppler, Inter and JetBrains Mono, runtime and dev requirements; starts the worker with `--forever`. |
+| `requirements.txt`     | Runtime packages: httpx, jinja2 and pillow.                                                                                                                        |
+| `requirements-dev.txt` | Test dependency (pytest).                                                                                                                                          |
+| `app/`                 | The worker code (modules below); `app/templates/` has its own [README](app/templates/README.md).                                                                   |
+| `tests/`               | pytest tests.                                                                                                                                                      |
 
 ## How it works
 
 ### Modules in `app/`
 
-| Module | Role |
-|--------|------|
-| `worker.py` | Takes one queue message, marks the record `building`, builds the PDF, uploads it and writes `ready` or `failed`. |
-| `weekly.py` | Posts `{mode: "outdated", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each), which also removes that exam's PDFs with unverified questions built more than 30 days ago; exits 1 when an exam failed. |
-| `builder.py` | `build_pdf`: merges options with defaults, drives fetch, model, render and compile; derives the random-order seed from the options. |
-| `fetch.py` | API client: the exam, every page of questions (50 per page), image downloads (up to 3,000, 10 MB each), retries on 5xx. |
-| `convert.py` | Markdown or HTML to LaTeX with one pandoc run per kind; `tidy` adapts the output. |
-| `fragments.lua` | pandoc filter: wraps each fragment in markers, adds break points in long words and code, handles `<u>`. |
-| `latex.py` | `latex_escape`, `breakable_escape`, `code_block` and `tilde_indent` for plain text that goes into TeX. |
-| `model.py` | Turns questions and panels into plain dicts for the templates. |
-| `render.py` | Jinja environment, ordering by area or random seed, numbering, case study placement, filter summary, document render. |
-| `compile.py` | Runs `lualatex` twice in a temporary directory with a minimal environment; summarises the first LaTeX error. |
-| `storage.py` | Queue, export table and blob access (connection string locally, managed identity in Azure). |
+| Module          | Role                                                                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worker.py`     | Takes one queue message, marks the record `building`, builds the PDF, uploads it and writes `ready` or `failed`.                                                                                                                 |
+| `weekly.py`     | Posts `{mode: "outdated", exam: slug}` to `/api/admin/exports/refresh/` for every exam (one retry each), which also removes that exam's PDFs with unverified questions built more than 30 days ago; exits 1 when an exam failed. |
+| `builder.py`    | `build_pdf`: merges options with defaults, drives fetch, model, render and compile; derives the random-order seed from the options.                                                                                              |
+| `fetch.py`      | API client: the exam, every page of questions (50 per page), image downloads (up to 3,000, 10 MB each), retries on 5xx.                                                                                                          |
+| `convert.py`    | Markdown or HTML to LaTeX with one pandoc run per kind; `tidy` adapts the output.                                                                                                                                                |
+| `fragments.lua` | pandoc filter: wraps each fragment in markers, adds break points in long words and code, handles `<u>`.                                                                                                                          |
+| `latex.py`      | `latex_escape`, `breakable_escape`, `code_block` and `tilde_indent` for plain text that goes into TeX.                                                                                                                           |
+| `model.py`      | Turns questions and panels into plain dicts for the templates.                                                                                                                                                                   |
+| `render.py`     | Jinja environment, ordering by area or random seed, numbering, case study placement, filter summary, document render.                                                                                                            |
+| `compile.py`    | Runs `lualatex` twice in a temporary directory with a minimal environment; summarises the first LaTeX error.                                                                                                                     |
+| `storage.py`    | Next request, record updates, PDF upload and acknowledgement through the export-service API.                                                                                                                                     |
 
 ### Request flow
 
@@ -66,17 +66,17 @@ flowchart LR
 ### Isolation of content
 
 - pandoc runs with `--sandbox`; an image whose file was not downloaded becomes a placeholder. Raw TeX and `$` math are disabled in pandoc, and every plain string is escaped, so content cannot inject LaTeX.
-- The TeX and pandoc subprocesses receive a minimal environment, so the service token and the Azure identity never reach them. LuaLaTeX runs with `-no-shell-escape` and writes only inside the working directory (`openout_any=p`).
+- The TeX and pandoc subprocesses receive a minimal environment, so the service token never reaches them. LuaLaTeX runs with `-no-shell-escape` and writes only inside the working directory (`openout_any=p`).
 - Question bodies are captured and typeset twice, so there is no verbatim; code is typeset in the `codetext` box.
 - The first LuaLaTeX run uses `-draftmode` to collect page references and writes no PDF; the second run writes it.
 
 ## Interfaces
 
-| Item | Value |
-|------|-------|
-| Environment | `BACKEND_URL` and `EXPORT_SERVICE_TOKEN` (required); `STORAGE_CONNECTION_STRING` (Azurite) or `STORAGE_ACCOUNT_NAME` (managed identity); `STORAGE_PREFIX` (test isolation) |
-| Storage | Queue `export-requests`, table `exports`, blob container `exports`, each with the optional prefix |
-| Commands | `python -m app.worker --once` or `--forever`; `python -m app.weekly` |
+| Item        | Value                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Environment | `BACKEND_URL` and `EXPORT_SERVICE_TOKEN` (required)                                               |
+| Storage     | Queue `export-requests`, table `exports`, blob container `exports`, each with the optional prefix |
+| Commands    | `python -m app.worker --once` or `--forever`; `python -m app.weekly`                              |
 
 ## Tests
 
