@@ -4,7 +4,7 @@ Who the caller is and what they may do: users, sign-in providers, roles, prefere
 
 ## Purpose
 
-The area stores users in the `users` table, supports a local password sign-in, a hook for an external identity provider and a service token for the PDF workers, keeps per-user preferences, provides the user administration endpoints and defines the permission helpers used by the views of all areas above it.
+The area stores users in the `users` table, supports a local password sign-in, a sign-in through an OpenID Connect provider such as Authentik, a hook for another identity provider and a service token for the PDF workers, keeps per-user preferences, provides the user administration endpoints and defines the permission helpers used by the views of all areas above it.
 
 ## Where it fits
 
@@ -12,18 +12,19 @@ It is on the third level of [`exams/`](../README.md), beside `ai`. It may import
 
 ## Files
 
-| File              | What it does                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activity.py`     | `mark_seen` and `record_activity`: write `last_seen_at` at most every 15 minutes, touching only that field.                                 |
-| `auth_views.py`   | Endpoints for config, CSRF cookie, login, logout, the current session (`/me`), display name and preferences.                                |
-| `identity.py`     | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`. |
-| `local_auth.py`   | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session.                                       |
-| `providers.py`    | `AUTH_PROVIDER` hook: `LocalProvider` and `provider()`, which loads a class by dotted path for another provider.                            |
-| `permissions.py`  | `Permissions` (the rules, including `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`.   |
-| `preferences.py`  | The allowed preferences and their defaults, and validation of changes.                                                                      |
-| `urls.py`         | The routes of this area (`auth/...` and `users/...`).                                                                                       |
-| `user_admin.py`   | Admin endpoints to list users, change a role or maintained exams, and delete a user (`load_user` gives the user or a 404).                  |
-| `user_cleanup.py` | What deleting a user removes, and when it is refused.                                                                                       |
+| File              | What it does                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity.py`     | `mark_seen` and `record_activity`: write `last_seen_at` at most every 15 minutes, touching only that field.                                             |
+| `auth_views.py`   | Endpoints for config, CSRF cookie, login, logout, the current session (`/me`), display name and preferences.                                            |
+| `identity.py`     | `UserMiddleware` (sets `request.user`), the service token user, `UserAuthentication` (CSRF or guard header), `Anonymous`, `login_required`.             |
+| `local_auth.py`   | Password sign-in: create a local user, check a password, log in and out of the signed-cookie session.                                                   |
+| `providers.py`    | `provider()`: `LocalProvider`, `OidcProvider`, or the class a dotted `AUTH_PROVIDER` names for another provider.                                        |
+| `oidc.py`         | `AUTH_MODE=authentik`: the login redirect (state, PKCE), the callback at `/oidc/callback/`, discovery and the user registered from the userinfo answer. |
+| `permissions.py`  | `Permissions` (the rules, including `require_any_maintained`), `require_maintainer`, `require_admin`, `IsAppAdmin`, `AdminOnlyForWrites`.               |
+| `preferences.py`  | The allowed preferences and their defaults, and validation of changes.                                                                                  |
+| `urls.py`         | The routes of this area (`auth/...` and `users/...`).                                                                                                   |
+| `user_admin.py`   | Admin endpoints to list users, change a role or maintained exams, and delete a user (`load_user` gives the user or a 404).                              |
+| `user_cleanup.py` | What deleting a user removes, and when it is refused.                                                                                                   |
 
 ## How it works
 
@@ -43,7 +44,8 @@ flowchart TB
 - **Request flow.** `UserMiddleware` first checks the service token (`Authorization: Bearer <EXPORT_SERVICE_TOKEN>`, compared in constant time). A matching token gives the `ServiceUser` (role admin), but only for GET and HEAD, for `POST /api/admin/exports/refresh/` and for the exporter's `/api/export-service/` endpoints; it also skips CSRF. Otherwise `request.user` is a lazy `load_user`: `provider().load_user(request)` (for `local` the user whose id is in the signed-cookie session). Nobody found gives `Anonymous`. DRF's default permission is `IsAuthenticated`, so the whole API needs a login; only `/api/auth/config/`, `/api/auth/csrf/`, `/api/auth/login/`, and the health check are open.
 - **Auth providers** (`AUTH_PROVIDER`, default `local`): a provider has `name`, `password_login`, `load_user(request)` and `enforce_csrf(request)`; `GET auth/config/` returns `{"auth_mode": name}`. `AUTH_PROVIDER` may also be the dotted path of such a class, so another edition can put its own identity in front of the site.
   - `local`: username and password; the users come from the environment (`ensure_users` creates or updates them at every start with `local_auth.create_local_user`). Sessions are signed cookies; `CsrfView` sets the CSRF cookie and the login view is CSRF protected.
-  - A provider with `password_login = False` makes the login endpoint answer 403.
+  - `authentik` (`AUTH_MODE=authentik`, while `AUTH_PROVIDER` is `local`): sign-in through an OpenID Connect provider with the authorization code flow and PKCE. `GET /api/auth/oidc/login/` sends the person to the provider; the provider returns to `/oidc/callback/` (the one route outside `/api`, the address registered with the provider), which checks the state, exchanges the code, reads the userinfo and signs the person in with the same signed-cookie session as `local`. The first sign-in creates the user `oidc-<sub>` as a plain user (username: email, else `preferred_username`, else the id); addresses in `OIDC_ADMIN_EMAILS` are promoted to admin at sign-in and never demoted; the display name is taken from the provider only while the person has none. A failed or repeated callback gives a 400 page and no session. `COOKIE_DOMAIN` shares the session and CSRF cookies between the app host and the API host.
+  - A provider with `password_login = False` (such as `authentik`) makes the login endpoint answer 403.
 - **Roles and rules** (`Permissions`, one object per user). Roles are `user`, `maintainer` and `admin`.
   - Admins maintain every exam; a maintainer maintains the slugs in `User.maintained_exams`; `can_maintain(exam)` is that test.
   - `can_edit_question`: a maintainer of the exam, or the creator (by username) while the question is Unverified.
@@ -56,7 +58,7 @@ flowchart TB
 ## Interfaces
 
 - Endpoints (under `/api/`): `GET auth/config/`, `GET auth/csrf/`, `POST auth/login/`, `POST auth/logout/`, `GET auth/me/`, `PATCH auth/profile/` (display name, 1 to 150 characters), `PATCH auth/preferences/`, `GET users/` and `PATCH` or `DELETE users/<id>/` (admin). `/me` returns `id, username, display_name, role, is_admin, maintained_exams, review_count, preferences`; the `id` keys the account counts and the saved exam sessions in the browser.
-- Environment: `AUTH_PROVIDER`, `PUBLIC_URL`, `EXPORT_SERVICE_TOKEN`.
+- Environment: `AUTH_PROVIDER`, `AUTH_MODE`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `OIDC_SCOPES`, `OIDC_ADMIN_EMAILS`, `COOKIE_DOMAIN`, `PUBLIC_URL`, `EXPORT_SERVICE_TOKEN`.
 - Table `users` (partition `u`).
 
 ## Tests

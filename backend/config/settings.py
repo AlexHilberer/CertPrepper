@@ -56,8 +56,25 @@ MEDIA_URL = "/api/media/"
 UPLOAD_URL = "/api/uploads/"
 
 AUTH_PROVIDER = os.environ.get("AUTH_PROVIDER", "local")
+AUTH_MODE = os.environ.get("AUTH_MODE", "basic")
+if AUTH_MODE not in ("basic", "authentik"):
+    raise ImproperlyConfigured(f"AUTH_MODE must be basic or authentik, not {AUTH_MODE!r}")
+OIDC_ISSUER = os.environ.get("OIDC_ISSUER", "")
+OIDC_CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "")
+OIDC_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "")
+OIDC_REDIRECT_URI = os.environ.get("OIDC_REDIRECT_URI", "")
+OIDC_SCOPES = os.environ.get("OIDC_SCOPES", "openid profile email")
+OIDC_ADMIN_EMAILS = [
+    mail.strip().lower() for mail in os.environ.get("OIDC_ADMIN_EMAILS", "").split(",") if mail.strip()
+]
+if AUTH_MODE == "authentik" and not all((OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI)):
+    raise ImproperlyConfigured(
+        "AUTH_MODE=authentik needs OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_REDIRECT_URI"
+    )
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_URL]
+# A domain shared by the app and the API host, so the session set at the sign-in callback is also sent with the app's requests.
+SESSION_COOKIE_DOMAIN = CSRF_COOKIE_DOMAIN = os.environ.get("COOKIE_DOMAIN") or None
 if not DEBUG:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

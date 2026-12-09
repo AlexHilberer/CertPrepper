@@ -137,20 +137,21 @@ Settings live in `deployment/local/.env` (copy `.env.example`):
 
 ## Sign-in and roles
 
-`AUTH_PROVIDER` chooses how people sign in: `local` (default; username and password from `.env`, a signed cookie) or a dotted path to another provider. The first sign-in of an external identity registers the person as a plain user. The PDF worker uses a read-only service token (`EXPORT_SERVICE_TOKEN`). Everything except the health and auth-config endpoints needs a login.
+`AUTH_MODE` chooses how people sign in: `basic` (default; username and password from `.env`, a signed cookie) or `authentik` (an OpenID Connect provider; see `OIDC_*` in the [local deployment](deployment/local/README.md)). `AUTH_PROVIDER` may name a dotted path to another provider. The first sign-in of an external identity registers the person as a plain user. The PDF worker uses a read-only service token (`EXPORT_SERVICE_TOKEN`). Everything except the health and auth-config endpoints needs a login.
 
 ## Backends and editions
 
 The data and platform code sits behind neutral interfaces chosen by settings, each a short name or a dotted class or function path:
 
-| Setting                | Default      | Chooses                      |
-| ---------------------- | ------------ | ---------------------------- |
-| `STORE_BACKEND`        | `postgres`   | Tables (`POSTGRES_DSN`)      |
-| `BLOB_BACKEND`         | `filesystem` | Blobs (`BLOB_ROOT`)          |
-| `QUEUE_BACKEND`        | `postgres`   | Queues                       |
-| `AUTH_PROVIDER`        | `local`      | Sign-in                      |
-| `MODEL_TOKEN_PROVIDER` | empty        | Bearer token for model calls |
-| `MCP_IDENTITY`         | `local`      | Identity of the MCP server   |
+| Setting                | Default      | Chooses                         |
+| ---------------------- | ------------ | ------------------------------- |
+| `STORE_BACKEND`        | `postgres`   | Tables (`POSTGRES_DSN`)         |
+| `BLOB_BACKEND`         | `filesystem` | Blobs (`BLOB_ROOT`)             |
+| `QUEUE_BACKEND`        | `postgres`   | Queues                          |
+| `AUTH_MODE`            | `basic`      | Sign-in: `basic` or `authentik` |
+| `AUTH_PROVIDER`        | `local`      | Sign-in                         |
+| `MODEL_TOKEN_PROVIDER` | empty        | Bearer token for model calls    |
+| `MCP_IDENTITY`         | `local`      | Identity of the MCP server      |
 
 The frontend picks an edition module at build time (`VITE_EDITION`, `frontend/src/shared/edition/`) for an external sign-in and analytics. A cloud edition for Azure (Terraform, Functions, Static Web Apps, hosted agents) is kept in the separate `certprepper-azure` repository, which merges this one and plugs its own backends into the settings above.
 

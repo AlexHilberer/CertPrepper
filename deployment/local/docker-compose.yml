@@ -30,6 +30,15 @@ services:
       TEST_USER_ROLE: ${TEST_USER_ROLE:-user}
       EXPORT_SERVICE_TOKEN: ${EXPORT_SERVICE_TOKEN:-local-export-token}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      AUTH_MODE: ${AUTH_MODE:-basic}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
+      OIDC_ADMIN_EMAILS: ${OIDC_ADMIN_EMAILS:-}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:8001}
       MODEL_PROVIDER: ${MODEL_PROVIDER:-foundry}
       MODEL_ENDPOINT: ${MODEL_ENDPOINT:-}

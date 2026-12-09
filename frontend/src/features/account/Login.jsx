@@ -51,6 +51,16 @@ function PasswordLogin() {
   );
 }
 
+function AuthentikLogin() {
+  return (
+    <div className="login-form">
+      <a className="button button-primary" href="/api/auth/oidc/login/">
+        Sign in with Authentik
+      </a>
+    </div>
+  );
+}
+
 export default function Login() {
   const { authMode, retry } = useAuth();
 
@@ -73,6 +83,7 @@ export default function Login() {
       <p className="login-hint">Sign in to continue</p>
       {external && authMode === external.mode && <external.LoginView />}
       {authMode === 'local' && <PasswordLogin />}
+      {authMode === 'authentik' && <AuthentikLogin />}
     </section>
   );
 }

@@ -54,6 +54,7 @@ export default function Settings() {
             Signed in as <strong>{user.display_name}</strong>
             {user.display_name !== user.username && ` (${user.username})`}, {user.role}.
             {edition.external && edition.external.mode === authMode && ` ${edition.external.accountNote}`}
+            {authMode === 'authentik' && ' Your profile and password are managed in Authentik.'}
           </p>
         </section>
       </div>

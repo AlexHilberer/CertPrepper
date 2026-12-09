@@ -1,5 +1,6 @@
-"""How a request finds its user. `AUTH_PROVIDER` is `local` (password login, signed-cookie session) or the dotted
-path of a class with the same attributes (an identity provider in front of the site).
+"""How a request finds its user. `AUTH_PROVIDER` is the dotted path of a class with the same attributes (an identity
+provider in front of the site); while it is `local`, `AUTH_MODE` picks `basic` (password login) or `authentik` (OIDC
+sign-in), both with a signed-cookie session.
 """
 
 from django.conf import settings
@@ -25,6 +26,13 @@ class LocalProvider:
         SessionAuthentication().enforce_csrf(request)
 
 
+class OidcProvider(LocalProvider):
+    name = "authentik"
+    password_login = False
+
+
 def provider():
     wanted = settings.AUTH_PROVIDER
-    return LocalProvider() if wanted == "local" else import_string(wanted)()
+    if wanted != "local":
+        return import_string(wanted)()
+    return OidcProvider() if settings.AUTH_MODE == "authentik" else LocalProvider()

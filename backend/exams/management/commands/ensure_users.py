@@ -4,6 +4,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand
 
 from exams.accounts.local_auth import create_local_user
+from exams.accounts.oidc import OIDC_PREFIX
 from exams.store import users as user_store
 
 USERS = [
@@ -24,6 +25,9 @@ class Command(BaseCommand):
                 continue
             role = fixed_role or os.environ.get("TEST_USER_ROLE", "user")
             user = user_store.find_user(username)
+            if user is not None and user.id.startswith(OIDC_PREFIX):
+                self.stdout.write(f"{username!r} belongs to a single sign-on user, skipping")
+                continue
             if user is None:
                 create_local_user(username, password, role)
             else:

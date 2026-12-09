@@ -12,6 +12,12 @@ describe('rememberedMode', () => {
     expect(remembered.read()).toBeNull();
   });
 
+  it('remembers the Authentik sign-in', () => {
+    const remembered = createRememberedMode(memoryStorage());
+    remembered.write('authentik');
+    expect(remembered.read()).toBe('authentik');
+  });
+
   it('ignores a value that is not a sign-in method', () => {
     const storage = memoryStorage();
     storage.setItem('certprepper-auth-mode', 'something else');
