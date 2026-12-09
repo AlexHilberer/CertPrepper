@@ -4,7 +4,7 @@
 
 ## Purpose
 
-- `docker-compose.yml` starts PostgreSQL, the API, the import worker, the MCP server, the PDF worker and the frontend.
+- `docker-compose.yml` starts the API, the import worker, the MCP server, the PDF worker and the frontend on an existing PostgreSQL; `docker-compose.test-db.yml` adds a PostgreSQL of its own.
 - `.env.example` (not a source file, so not in the table below) lists every setting a self-hosted installation needs; copy it to `.env` in this folder.
 - `backups/` (not in git) holds backup archives; an archive found there is restored on the first start of an empty system.
 
@@ -27,10 +27,10 @@ flowchart LR
 
 ## Files
 
-| File                             | What it does                                                                                                                                                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`             | The services above; the code folders are mounted, so edits show at once. The backends are the defaults (`STORE_BACKEND=postgres`, `BLOB_BACKEND=filesystem`, `QUEUE_BACKEND=postgres`, `AUTH_PROVIDER=local`); the model settings come from `.env`. |
-| `docker-compose.external-db.yml` | Override that runs the stack on a PostgreSQL already running in the Docker network `central_postgres`; see External PostgreSQL below.                                                                                                               |
+| File                         | What it does                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker-compose.yml`         | The services above; the code folders are mounted, so edits show at once. The backends are the defaults (`STORE_BACKEND=postgres`, `BLOB_BACKEND=filesystem`, `QUEUE_BACKEND=postgres`, `AUTH_PROVIDER=local`); the model settings come from `.env`. |
+| `docker-compose.test-db.yml` | A PostgreSQL service for a throwaway stack or the tests, merged over `docker-compose.yml`; see PostgreSQL below.                                                                                                                                    |
 
 ## How it works
 
@@ -39,20 +39,22 @@ flowchart LR
 - **Models.** AI features stay off until `MODEL_ENDPOINT` is set. `MODEL_PROVIDER=foundry` talks to an Azure AI Foundry compatible endpoint; `openai` talks to any OpenAI-compatible server (OpenAI, OpenRouter, Ollama). See [`backend/exams/ai/`](../../backend/exams/ai/README.md).
 - **Backups.** Write an archive with `manage.py backup_data` (or download one from another installation), put it in `backups/` and start with an empty store. By hand: `docker compose exec backend python manage.py restore_data --file /backups/certprepper-<stamp>.zip` (add `--overwrite` for a system that holds data). The archive format is described in [`backend/exams/backup/`](../../backend/exams/backup/README.md).
 - **Embeddings.** A start-up restore leaves out the `embeddings` table: the vectors of the full bank are large. Duplicate detection needs them; with a model configured, `docker compose exec backend python manage.py embed_questions` rebuilds them (or restore a smaller archive with `--skip-tables` unset).
-- **Data.** Tables and queues live in the Docker volume `certprepper_postgres`, blobs (pictures, uploads, PDFs, backups) in `certprepper_blobs`; `docker compose down -v` deletes both.
+- **Data.** Tables and queues live in the PostgreSQL (with `docker-compose.test-db.yml` in the Docker volume `certprepper_postgres`), blobs (pictures, uploads, PDFs, backups) in `certprepper_blobs`; `docker compose down -v` deletes both.
 
-## External PostgreSQL
+## PostgreSQL
 
-`docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d --build --wait` leaves the bundled `postgres` service off (profile `bundled-db`), joins the API, worker and MCP server to the external network `central_postgres` and publishes the API on host port 8010. `POSTGRES_DSN` in `.env` names the server, for example `postgresql://certprepper:<password>@central-postgres:5432/central`; the role's `search_path` selects its schema. `DEBUG=0` and a random `DJANGO_SECRET_KEY` in `.env` switch off development mode; then the API sets secure cookies, so sign-in needs HTTPS in front of it.
+`docker-compose.yml` runs the stack on a PostgreSQL that already exists: it joins the API, worker and MCP server to the Docker network `central_postgres` (an external network) and publishes the API on host port 8010. `POSTGRES_DSN` in `.env` names the server, for example `postgresql://certprepper:<password>@central-postgres:5432/certprepper`; a plain `docker compose up -d --build --wait` is all a deployment runs. `DEBUG=0` and a random `DJANGO_SECRET_KEY` in `.env` switch off development mode; then the API sets secure cookies, so sign-in needs HTTPS in front of it.
+
+`docker-compose.test-db.yml` adds a PostgreSQL of its own (the service `postgres`, the volume `certprepper_postgres`) and points the services at it, so no network and no `POSTGRES_DSN` are needed. `COMPOSE_FILE=docker-compose.yml:docker-compose.test-db.yml` in `.env` (set in `.env.example`) makes plain `docker compose` commands use both files; remove it from the `.env` of a deployment.
 
 ## Interfaces
 
-| What       | Where                           |
-| ---------- | ------------------------------- |
-| App        | http://localhost:5173           |
-| API        | http://localhost:8000/api/      |
-| MCP server | http://localhost:8001/mcp       |
-| PostgreSQL | inside the compose network only |
+| What       | Where                                                                            |
+| ---------- | -------------------------------------------------------------------------------- |
+| App        | http://localhost:5173                                                            |
+| API        | http://localhost:8010/api/                                                       |
+| MCP server | http://localhost:8001/mcp                                                        |
+| PostgreSQL | `central_postgres` network, or inside the compose network with the test database |
 
 ## Testing
 

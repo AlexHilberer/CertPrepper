@@ -1,24 +1,10 @@
 name: certprepper
 
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: certprepper
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-certprepper-dev}
-      POSTGRES_DB: certprepper
-    volumes:
-      - postgres:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U certprepper"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
   backend:
     build: ../../backend
     environment: &backend-environment
-      POSTGRES_DSN: ${POSTGRES_DSN:-postgresql://certprepper:${POSTGRES_PASSWORD:-certprepper-dev}@postgres:5432/certprepper}
+      POSTGRES_DSN: ${POSTGRES_DSN:-}
       BLOB_ROOT: /blobs
       DATA_DIR: /data
       DEBUG: ${DEBUG:-1}
@@ -64,15 +50,14 @@ services:
       - ../../exam_questions:/data:ro
       - ./backups:/backups:ro
     ports:
-      - "8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - "8010:8000"
+    networks: [default, central_postgres]
 
   import-worker:
     build: ../../backend
     command: python manage.py process_imports --forever
     environment: *backend-environment
+    networks: [default, central_postgres]
     volumes:
       - ../../backend:/app
       - blobs:/blobs
@@ -85,6 +70,7 @@ services:
     environment:
       <<: *backend-environment
       MCP_IDENTITY: ${MCP_IDENTITY:-local}
+    networks: [default, central_postgres]
     volumes:
       - ../../backend:/app
       - blobs:/blobs
@@ -107,6 +93,7 @@ services:
     build: ../../frontend
     environment:
       BACKEND_URL: http://backend:8000
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
       VITE_BRAND: ${VITE_BRAND:-}
     volumes:
       - ../../frontend:/app
@@ -117,5 +104,9 @@ services:
       - backend
 
 volumes:
-  postgres:
   blobs:
+
+# The PostgreSQL the stack uses runs in this Docker network; docker-compose.test-db.yml brings its own instead.
+networks:
+  central_postgres:
+    external: true

@@ -1,0 +1,40 @@
+# Adds a PostgreSQL of its own for a throwaway stack or the tests: docker compose -f docker-compose.yml -f docker-compose.test-db.yml up -d
+# (or COMPOSE_FILE=docker-compose.yml:docker-compose.test-db.yml in .env).
+x-bundled-db: &bundled-db
+  POSTGRES_DSN: postgresql://certprepper:${POSTGRES_PASSWORD:-certprepper-dev}@postgres:5432/certprepper
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: certprepper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-certprepper-dev}
+      POSTGRES_DB: certprepper
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certprepper"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    environment: *bundled-db
+    networks: !override [default]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  import-worker:
+    environment: *bundled-db
+    networks: !override [default]
+
+  mcp:
+    environment: *bundled-db
+    networks: !override [default]
+
+volumes:
+  postgres:
+
+networks: !override
+  default: {}

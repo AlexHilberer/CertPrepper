@@ -57,7 +57,7 @@ You need Docker.
 
 ```bash
 cd deployment/local
-cp .env.example .env          # set the passwords, optionally the model
+cp .env.example .env          # set the passwords, optionally the model; it starts a PostgreSQL of its own (see deployment/local)
 docker compose up --build -d
 ```
 
@@ -66,7 +66,7 @@ The first start creates the tables and the accounts from `.env`, restores the ne
 | What       | Where                      |
 | ---------- | -------------------------- |
 | App        | http://localhost:5173      |
-| API        | http://localhost:8000/api/ |
+| API        | http://localhost:8010/api/ |
 | MCP server | http://localhost:8001/mcp  |
 
 Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`.
@@ -99,7 +99,7 @@ Run these from `deployment/local/` (or add `-f deployment/local/docker-compose.y
 
 ```bash
 # run
-docker compose up --build -d              # postgres, backend, import worker, MCP server, exporter, frontend
+docker compose up --build -d              # backend, import worker, MCP server, exporter, frontend (and postgres with the test database from .env.example)
 docker compose exec backend python manage.py upload_packages /data --auto-approve --no-match
 
 # test
