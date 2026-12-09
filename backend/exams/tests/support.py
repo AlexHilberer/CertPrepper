@@ -112,7 +112,7 @@ class StorageTestCase(SimpleTestCase):
 
     def setUp(self):
         overrides = override_settings(
-            **{"STORAGE_PREFIX": f"t{uuid4().hex[:10]}", "AUTH_MODE": "local", **self.extra_settings}
+            **{"STORAGE_PREFIX": f"t{uuid4().hex[:10]}", "AUTH_PROVIDER": "local", **self.extra_settings}
         )
         overrides.enable()
         self.addCleanup(overrides.disable)

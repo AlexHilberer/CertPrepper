@@ -5,14 +5,8 @@ from django.conf import settings
 from django.http import HttpResponseRedirect
 from django.utils.functional import SimpleLazyObject
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import SAFE_METHODS
 
-from exams.accounts.swa import swa_user
-from exams.store import users as user_store
-
-SESSION_KEY = "user_id"
-GUARD_HEADER, GUARD_VALUE = "X-Requested-With", "CertPrepper"
+from exams.accounts.providers import SESSION_KEY, provider  # noqa: F401
 
 
 class Anonymous:
@@ -55,10 +49,7 @@ def service_user(request):
 
 
 def load_user(request):
-    if settings.AUTH_MODE == "azure":
-        return swa_user(request) or Anonymous()
-    user_id = request.session.get(SESSION_KEY)
-    return (user_id and user_store.get_user(user_id)) or Anonymous()
+    return provider().load_user(request) or Anonymous()
 
 
 class UserMiddleware:
@@ -74,16 +65,11 @@ class UserMiddleware:
 
 
 class UserAuthentication(SessionAuthentication):
-    """Session login with CSRF tokens locally; behind Static Web Apps, which drops cookies, a custom
-    header that cross-site forms cannot send.
-    """
+    """Session authentication whose CSRF rule belongs to the auth provider; the service token skips it."""
 
     def enforce_csrf(self, request):
-        if settings.AUTH_MODE != "azure":
-            return super().enforce_csrf(request)
-        is_service = isinstance(request._request.user, ServiceUser)
-        if request.method not in SAFE_METHODS and not is_service and request.headers.get(GUARD_HEADER) != GUARD_VALUE:
-            raise PermissionDenied(f"Missing {GUARD_HEADER} header.")
+        if not isinstance(request._request.user, ServiceUser):
+            provider().enforce_csrf(request)
 
 
 def login_required(view):

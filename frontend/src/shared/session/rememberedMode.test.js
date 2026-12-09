@@ -6,8 +6,8 @@ describe('rememberedMode', () => {
   it('gives back what it was given', () => {
     const remembered = createRememberedMode(memoryStorage());
     expect(remembered.read()).toBeNull();
-    remembered.write('azure');
-    expect(remembered.read()).toBe('azure');
+    remembered.write('local');
+    expect(remembered.read()).toBe('local');
     remembered.clear();
     expect(remembered.read()).toBeNull();
   });
@@ -17,7 +17,9 @@ describe('rememberedMode', () => {
     storage.setItem('certprepper-auth-mode', 'something else');
     expect(createRememberedMode(storage).read()).toBeNull();
     const remembered = createRememberedMode(storage);
-    remembered.write('azure');
+    remembered.write('elsewhere');
+    expect(remembered.read()).toBeNull();
+    remembered.write('local');
     remembered.write(undefined);
     expect(remembered.read()).toBeNull();
   });
@@ -36,7 +38,7 @@ describe('rememberedMode', () => {
     };
     const remembered = createRememberedMode(broken);
     expect(remembered.read()).toBeNull();
-    expect(() => remembered.write('azure')).not.toThrow();
+    expect(() => remembered.write('local')).not.toThrow();
     expect(() => remembered.clear()).not.toThrow();
   });
 });

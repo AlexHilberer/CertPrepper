@@ -53,9 +53,9 @@ class OverrideTests(SimpleTestCase):
         )
 
     def test_a_key_of_its_own_turns_off_the_running_identity(self):
-        with override_settings(FOUNDRY_AUTH="entra"):
+        with override_settings(FOUNDRY_AUTH="token"):
             self.assertEqual(connection.for_use("embeddings").auth, "key")
-            self.assertEqual(connection.for_use("pdf").auth, "entra")
+            self.assertEqual(connection.for_use("pdf").auth, "token")
 
     def test_urls_and_headers_come_from_the_connection_of_the_use(self):
         assistant = connection.for_use("assistant")

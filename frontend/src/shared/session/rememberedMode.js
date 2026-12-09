@@ -1,7 +1,8 @@
+import { edition } from '../edition/index.js';
 import { safeStorage } from '../lib/storage.js';
 
 const KEY = 'certprepper-auth-mode';
-const MODES = new Set(['azure', 'local']);
+const MODES = new Set(['local', edition.external?.mode].filter(Boolean));
 
 /** The sign-in method this browser saw last (a deploy constant), so the next visit need not wait to ask for it. */
 export function createRememberedMode(storage) {

@@ -254,7 +254,6 @@ class User(Record):
     preferences: dict = field(default_factory=dict)
     maintained_exams: list = field(default_factory=list)
     password_hash: str = ""
-    entra_oid: str = ""
     last_seen_at: str = ""  # refreshed at most every SEEN_INTERVAL while the person uses the app
     is_authenticated = True
     is_active = True

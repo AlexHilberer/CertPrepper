@@ -63,7 +63,7 @@ class RestrictedUploadTests(StorageTestCase):
 
 class SettingsTests(SimpleTestCase):
     def run_settings(self, **env):
-        base = {"PATH": os.environ["PATH"], "STORAGE_CONNECTION_STRING": "x"}
+        base = {"PATH": os.environ["PATH"], "POSTGRES_DSN": "postgresql://x"}
         return subprocess.run(
             [sys.executable, "-c", "import config.settings as s; print(s.DEBUG)"],
             env={**base, **env},

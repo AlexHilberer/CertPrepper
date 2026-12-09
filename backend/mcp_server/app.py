@@ -16,11 +16,11 @@ INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding=
 
 
 def build_app(public_url=None, identity=None):
-    """The ASGI application. `public_url` is where assistants reach the server; `identity` is "entra"
-    (default) or "local" (development, tests).
+    """The ASGI application. `public_url` is where assistants reach the server; `identity` is "local" (default,
+    a password form) or the dotted path of an external identity class (see `login.register_routes`).
     """
     public_url = (public_url or os.environ["MCP_PUBLIC_URL"]).rstrip("/")
-    identity = identity or os.environ.get("MCP_IDENTITY", "entra")
+    identity = identity or os.environ.get("MCP_IDENTITY", "local")
     provider = Provider(public_url)
     server = MCPServer(
         "CertPrepper",

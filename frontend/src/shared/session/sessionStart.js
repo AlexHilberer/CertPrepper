@@ -4,11 +4,11 @@ const NO_ANSWER = 'The server did not answer.';
 
 /**
  * The first calls of a visit, all at once: the sign-in method (not waited for when the browser
- * `remembered` it; `onMode` hears the confirmed one), who is signed in and the account counts. A sleeping
+ * `remembered` it; `onMode` hears the confirmed one; an `isExternal` mode needs no CSRF cookie), who is signed in and the account counts. A sleeping
  * server is asked again by `poll` for both the method and the person. Resolves with `{ user, badges }`
  * (`user` is null when nobody is signed in).
  */
-export async function startSession({ api, poll, remembered, onMode }) {
+export async function startSession({ api, poll, remembered, onMode, isExternal = () => false }) {
   const asking = poll(() => api.authConfig()).then(config => {
     if (config) onMode(config.auth_mode);
     return config;
@@ -18,7 +18,7 @@ export async function startSession({ api, poll, remembered, onMode }) {
   if (remembered) onMode(remembered);
   const config = remembered ? null : await asking;
   if (!remembered && !config) throw new Error(NO_ANSWER);
-  if ((remembered ?? config.auth_mode) !== 'azure') await api.csrf();
+  if (!isExternal(remembered ?? config.auth_mode)) await api.csrf();
   const answer = await signedIn;
   if (!answer) throw new Error(NO_ANSWER);
   const badges = answer.user ? await counts : null;

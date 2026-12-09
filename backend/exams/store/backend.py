@@ -1,6 +1,6 @@
 """The table store every `store` module talks to: rows addressed by (partition, row) that hold string-keyed values.
 
-A backend implements `Table`; `azure_tables.py` is the one for Azure Table Storage and Azurite. Queries are
+A backend implements `Table`; `postgres_tables.py` is the one for PostgreSQL. Queries are
 described by `Where`, never by a query string, so another backend can answer them without parsing anything.
 """
 

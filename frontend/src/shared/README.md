@@ -13,8 +13,9 @@ It imports nothing outside `shared/` (checked by `src/architecture.test.js`). `d
 | Folder                        | Contents                                                                                                       |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | [ui/](ui/README.md)           | Generic components: dialogs, tabs, switches, the Markdown field with picture crop, form pieces, help tips.     |
-| [lib/](lib/README.md)         | Pure logic and the API client; includes the analytics wrapper.                                                 |
+| [lib/](lib/README.md)         | Pure logic and the API client; includes the analytics entry point.                                             |
 | [hooks/](hooks/README.md)     | `useFetch`, `useAction`, `usePopover`, `useTheme` and other hooks.                                             |
+| [edition/](edition/README.md) | The build-time edition: sign-in and analytics that differ between deployments.                                 |
 | [session/](session/README.md) | `AuthProvider` and `NotifyProvider`, which hold the signed-in user and the banners, and the start-up sequence. |
 
 ## How it works

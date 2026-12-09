@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework.exceptions import ValidationError
@@ -9,6 +8,7 @@ from rest_framework.views import APIView
 from exams.accounts import local_auth
 from exams.accounts.permissions import Permissions
 from exams.accounts.preferences import preferences_of, validate_preferences
+from exams.accounts.providers import provider
 from exams.core.inputs import body
 from exams.store import users as user_store
 from exams.store.records import STATUS_UNVERIFIED
@@ -42,8 +42,8 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        if settings.AUTH_MODE == "azure":
-            return Response({"detail": "Password sign-in is disabled. Sign in with Microsoft."}, status=403)
+        if not provider().password_login:
+            return Response({"detail": "Password sign-in is disabled."}, status=403)
         data = body(request)
         user = local_auth.authenticate(data.get("username", ""), data.get("password", ""))
         if user is None:
@@ -56,7 +56,7 @@ class ConfigView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response({"auth_mode": settings.AUTH_MODE})
+        return Response({"auth_mode": provider().name})
 
 
 class LogoutView(APIView):

@@ -1,6 +1,3 @@
-import os
-
-from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 from django.conf import settings
 from django.utils.module_loading import import_string
 
@@ -30,50 +27,25 @@ CONTAINERS = ["media", "uploads", "exports", "imports", "backups"]
 QUEUES = ["export-requests", "import-jobs", "import-commit", "import-embed", "verify-requests", "backup-requests"]
 
 
-def account_url(service):
-    return f"https://{settings.STORAGE_ACCOUNT_NAME}.{service}.core.windows.net"
-
-
 _clients = {}
-
-
-def credential():
-    """The app's managed identity when Azure names it (no probing of other sources, which costs a cold start); else the default chain."""
-    client_id = os.environ.get("AZURE_CLIENT_ID")
-    return ManagedIdentityCredential(client_id=client_id) if client_id else DefaultAzureCredential()
-
-
-def cached_client(kind, service_class):
-    """One client per service and account for the whole process, so connections and credentials are reused."""
-    key = (kind, settings.STORAGE_CONNECTION_STRING, settings.STORAGE_ACCOUNT_NAME)
-    if key not in _clients:
-        _clients[key] = (
-            service_class.from_connection_string(settings.STORAGE_CONNECTION_STRING)
-            if settings.STORAGE_CONNECTION_STRING
-            else service_class(account_url(kind), credential=credential())
-        )
-    return _clients[key]
 
 
 BACKENDS = {
     "tables": (
         "STORE_BACKEND",
         {
-            "azure_tables": "exams.store.azure_tables.AzureTables",
             "postgres": "exams.store.postgres_tables.PostgresTables",
         },
     ),
     "blobs": (
         "BLOB_BACKEND",
         {
-            "azure_blobs": "exams.store.azure_blobs.AzureBlobBackend",
             "filesystem": "exams.store.filesystem_blobs.FilesystemBlobBackend",
         },
     ),
     "queues": (
         "QUEUE_BACKEND",
         {
-            "azure_queues": "exams.store.azure_queues.AzureQueueBackend",
             "postgres": "exams.store.postgres_queues.PostgresQueueBackend",
         },
     ),

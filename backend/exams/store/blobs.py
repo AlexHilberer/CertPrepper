@@ -1,6 +1,6 @@
 """The blob store every `store` module talks to: named byte objects in containers (media, uploads, exports, imports, backups).
 
-A backend implements `Blobs` for one container and `BlobBackend` creates them; `azure_blobs.py` is the Azure one.
+A backend implements `Blobs` for one container and `BlobBackend` creates them; `filesystem_blobs.py` is the folder one.
 """
 
 from collections.abc import Iterable, Iterator, Mapping

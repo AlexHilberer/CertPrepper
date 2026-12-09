@@ -38,24 +38,16 @@ TEMPLATES = [
     }
 ]
 
-# Data lives in Azure Table and Blob Storage (Azurite locally).
+# Data lives in the stores the three *_BACKEND settings name; there is no Django database.
 DATABASES = {}
 SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
-STORAGE_CONNECTION_STRING = os.environ.get("STORAGE_CONNECTION_STRING", "")
-STORAGE_ACCOUNT_NAME = os.environ.get("STORAGE_ACCOUNT_NAME", "")
 STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
-STORE_BACKEND = os.environ.get("STORE_BACKEND", "azure_tables")
-BLOB_BACKEND = os.environ.get("BLOB_BACKEND", "azure_blobs")
-QUEUE_BACKEND = os.environ.get("QUEUE_BACKEND", "azure_queues")
+STORE_BACKEND = os.environ.get("STORE_BACKEND", "postgres")
+BLOB_BACKEND = os.environ.get("BLOB_BACKEND", "filesystem")
+QUEUE_BACKEND = os.environ.get("QUEUE_BACKEND", "postgres")
 POSTGRES_DSN = os.environ.get("POSTGRES_DSN", "")
 BLOB_ROOT = os.environ.get("BLOB_ROOT", "/blobs")
 BACKUP_SCHEDULE_TEXT = os.environ.get("BACKUP_SCHEDULE_TEXT", "Saturdays at 03:00 UTC")
-if "azure" in f"{STORE_BACKEND}{BLOB_BACKEND}{QUEUE_BACKEND}" and not (
-    STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME
-):
-    raise ImproperlyConfigured(
-        "Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)"
-    )
 if "postgres" in f"{STORE_BACKEND}{QUEUE_BACKEND}" and not POSTGRES_DSN:
     raise ImproperlyConfigured("Set POSTGRES_DSN (postgresql://user:password@host:5432/database)")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -63,9 +55,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 MEDIA_URL = "/api/media/"
 UPLOAD_URL = "/api/uploads/"
 
-AUTH_MODE = os.environ.get("AUTH_MODE", "local")
-if AUTH_MODE not in ("local", "azure"):
-    raise ImproperlyConfigured(f"AUTH_MODE must be 'local' or 'azure', not {AUTH_MODE!r}")
+AUTH_PROVIDER = os.environ.get("AUTH_PROVIDER", "local")
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_URL]
 if not DEBUG:
@@ -74,13 +64,6 @@ if not DEBUG:
 
 EXPORT_SERVICE_TOKEN = os.environ.get("EXPORT_SERVICE_TOKEN", "")
 MCP_PUBLIC_URL = os.environ.get("MCP_PUBLIC_URL", "").rstrip("/")
-ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID", "")
-ENTRA_CLIENT_ID = os.environ.get("ENTRA_BACKEND_CLIENT_ID", "")
-ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_BACKEND_CLIENT_SECRET", "")
-ENTRA_ADMIN_OIDS = [oid.strip().lower() for oid in os.environ.get("ENTRA_ADMIN_OIDS", "").split(",") if oid.strip()]
-ENTRA_ADMIN_EMAILS = [
-    email.strip().lower() for email in os.environ.get("ENTRA_ADMIN_EMAILS", "").split(",") if email.strip()
-]
 
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "exams.core.exceptions.handle_exception",
@@ -101,10 +84,10 @@ FOUNDRY_API_KEY = model_env("API_KEY")
 MODEL_PROVIDER = model_env("PROVIDER", "foundry")  # "openai" talks to any OpenAI-compatible server
 if MODEL_PROVIDER not in ("foundry", "openai"):
     raise ImproperlyConfigured(f"MODEL_PROVIDER must be 'foundry' or 'openai', not {MODEL_PROVIDER!r}")
-FOUNDRY_AUTH = model_env("AUTH", "key")  # "entra" signs the model calls with the running identity
-AZURE_CLIENT_ID = os.environ.get("AZURE_CLIENT_ID", "")
-IMPORT_AGENT_URL = os.environ.get("IMPORT_AGENT_URL", "")  # the queue triggers post messages to the agents
-VERIFY_AGENT_URL = os.environ.get("VERIFY_AGENT_URL", "")
+FOUNDRY_AUTH = model_env(
+    "AUTH", "key"
+)  # "token" signs the model calls with the bearer token MODEL_TOKEN_PROVIDER returns
+MODEL_TOKEN_PROVIDER = os.environ.get("MODEL_TOKEN_PROVIDER", "")  # dotted path of a function returning that token
 FOUNDRY_EMBEDDINGS_DEPLOYMENT = model_env("EMBEDDINGS_DEPLOYMENT")
 MODEL_NAME = model_env("NAME")  # one chat model for every use; the two settings below override it
 FOUNDRY_PDF_DEPLOYMENT = model_env("PDF_DEPLOYMENT", MODEL_NAME or "pdf")

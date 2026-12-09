@@ -1,4 +1,4 @@
-"""The pages behind /authorize: the person signs in (Microsoft Entra; a password form in development),
+"""The pages behind /authorize: the person signs in (a password form, or an external identity provider),
 must already be a CertPrepper user, and is asked to allow the app.
 """
 
@@ -6,12 +6,11 @@ import hashlib
 import secrets
 from urllib.parse import urlparse
 
-from django.conf import settings
+from django.utils.module_loading import import_string
 from mcp.server.auth.provider import construct_redirect_uri
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, RedirectResponse
 
-from exams.accounts import entra
 from exams.accounts.local_auth import authenticate
 from exams.store import mcp_vault as vault
 from exams.store import users as user_store
@@ -19,6 +18,12 @@ from mcp_server import pages
 from mcp_server.provider import SIGN_IN_SECONDS
 
 NONCE_COOKIE = "consent_nonce"
+
+
+class SignInRefused(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
 
 
 def find_person(email):
@@ -40,7 +45,11 @@ def nonce_cookie(nonce, is_secure):
 
 
 def register_routes(server, provider, identity):
-    """Adds the sign-in routes to `server`; `identity` is "entra" (production) or "local" (development and tests)."""
+    """Adds the sign-in routes to `server`. `identity` is "local" (a password form) or the dotted path of an external
+    identity class: `begin(public_url)` returns `(redirect_url, flow)` to send the person away, `finish(flow, query)`
+    returns their email address or raises `SignInRefused`.
+    """
+    external = None if identity == "local" else import_string(identity)()
     is_secure = provider.public_url.startswith("https://")
 
     async def ask_consent(authorize_state, person):
@@ -82,17 +91,15 @@ def register_routes(server, provider, identity):
             return pages.refusal("The sign-in expired. Start again from the assistant.")
         if identity == "local":
             return pages.password_form(state)
-        flow = entra.build_client().initiate_auth_code_flow(
-            scopes=[], redirect_uri=f"{provider.public_url}/oauth/callback"
-        )
+        redirect_url, flow = external.begin(provider.public_url)
         await run_in_threadpool(
             vault.put,
             vault.STATES,
             flow["state"],
-            {"kind": "entra_flow", "flow": flow, "authorize_state": state},
+            {"kind": "external_flow", "flow": flow, "authorize_state": state},
             SIGN_IN_SECONDS,
         )
-        return RedirectResponse(flow["auth_uri"], status_code=302)
+        return RedirectResponse(redirect_url, status_code=302)
 
     @server.custom_route("/oauth/login/local", methods=["POST"])
     async def login_local(request):
@@ -107,23 +114,16 @@ def register_routes(server, provider, identity):
 
     @server.custom_route("/oauth/callback", methods=["GET"])
     async def callback(request):
-        if identity != "entra":
-            return pages.refusal("Microsoft sign-in is not available.", 404)
+        if external is None:
+            return pages.refusal("External sign-in is not available.", 404)
         flow = await run_in_threadpool(vault.take, vault.STATES, request.query_params.get("state", ""))
-        if flow is None or flow["kind"] != "entra_flow":
+        if flow is None or flow["kind"] != "external_flow":
             return pages.refusal("The sign-in expired. Start again from the assistant.")
         try:
-            result = await run_in_threadpool(
-                entra.build_client().acquire_token_by_auth_code_flow, flow["flow"], dict(request.query_params)
-            )
-        except ValueError:
-            return pages.refusal("The sign-in response did not match the request. Start again from the assistant.")
-        claims = result.get("id_token_claims") or {}
-        if claims.get("tid") != settings.ENTRA_TENANT_ID:
-            return pages.refusal(
-                "This Microsoft account does not belong to the organisation that runs CertPrepper.", 403
-            )
-        person = await run_in_threadpool(find_person, entra.email_of(claims))
+            email = await run_in_threadpool(external.finish, flow["flow"], dict(request.query_params))
+        except SignInRefused as refused:
+            return pages.refusal(str(refused), refused.status)
+        person = await run_in_threadpool(find_person, email)
         if person is None:
             return pages.refusal(
                 "There is no CertPrepper account for this address yet. Sign in to CertPrepper on "

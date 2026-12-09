@@ -8,7 +8,7 @@ Holds one SVG logo per certification provider so the catalogue can show it witho
 
 ## Where it fits
 
-This folder contains no code. `features/catalog/ProviderLogo.jsx` is the only file that reads it. Files that must be served unchanged (the favicon, the Static Web App config, the example ZIP) live in `frontend/public/`.
+This folder contains no code. `features/catalog/ProviderLogo.jsx` is the only file that reads it. Files that must be served unchanged (the favicon, the example ZIP) live in `frontend/public/`.
 
 ## Files
 

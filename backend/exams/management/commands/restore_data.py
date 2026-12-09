@@ -20,7 +20,7 @@ class Command(BaseCommand):
             help="a downloaded archive (certprepper-<stamp>.zip) to put in the container and restore",
         )
         parser.add_argument(
-            "--skip-tables", nargs="*", default=[], help="tables to leave out, such as embeddings (too big for Azurite)"
+            "--skip-tables", nargs="*", default=[], help="tables to leave out, such as embeddings (large)"
         )
         parser.add_argument(
             "--overwrite", action="store_true", help="write the backup over a system that already holds data"

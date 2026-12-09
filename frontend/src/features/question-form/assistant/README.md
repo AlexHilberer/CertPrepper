@@ -12,20 +12,20 @@ A sub-folder of `features/question-form`. It imports `shared/` (`api`, `analytic
 
 ## Files
 
-| File | What it does |
-|------|--------------|
+| File                   | What it does                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useQuestionHelper.js` | The hook: the session's messages, sending a turn (upload pictures, call the API, apply the proposal), the undo stack, clearing. Also `useNewSessionId` for a question being added. |
-| `HelperPanel.jsx` | The panel: message list, picture previews (at most 3 per message), text box, paste and drop, "Question updated" chip with Undo. |
-| `helperApply.js` | `applyProposal`: puts the proposed question into the draft and keeps the draft's case study or scenario and, when none is proposed, its area. |
-| `helperHistory.js` | Browser storage of conversations (`certprepper.helper.<session key>`): 50 sessions, 14 days, 60 messages each; the history sent to the server (last 20 turns); `sessionKeyFor`. |
-| `usePasteImage.js` | Page-level paste handler: a picture pasted while no text field has the focus goes to the assistant. |
-| `pasteTarget.js` | Pure helpers: the image in a clipboard, whether an element takes text. |
+| `HelperPanel.jsx`      | The panel: message list, picture previews (at most 3 per message), text box, paste and drop, "Question updated" chip with Undo.                                                    |
+| `helperApply.js`       | `applyProposal`: puts the proposed question into the draft and keeps the draft's case study or scenario and, when none is proposed, its area.                                      |
+| `helperHistory.js`     | Browser storage of conversations (`certprepper.helper.<session key>`): 50 sessions, 14 days, 60 messages each; the history sent to the server (last 20 turns); `sessionKeyFor`.    |
+| `usePasteImage.js`     | Page-level paste handler: a picture pasted while no text field has the focus goes to the assistant.                                                                                |
+| `pasteTarget.js`       | Pure helpers: the image in a clipboard, whether an element takes text.                                                                                                             |
 
 ## How it works
 
 - A session key says what is being worked on: `question:<id>` for an existing question, `import:<job>:<index>` for an import candidate, `new:<id>` for a question being added (the id is kept in `history.state`, so it is new for every visit and the same after a reload).
 - `send` uploads each picture through `POST /api/uploads/`, then posts `{message, images: [upload links], draft, history}` plus, for a new exam in an import, `areas` and `exam_label`. The draft goes as the submission shape (`draftToSubmission`).
-- The answer is `{reply, question|null, tokens}`. A returned question is applied with `applyProposal`; the draft before it is pushed on the undo stack and the reply message offers Undo. The server is stateless: one model call per turn on the `assistant` Foundry deployment (`gpt-6-luna` in Terraform), strict schema, the proposal checked and repaired once, the whole turn within 42 seconds because a Static Web App request is cut at 45.
+- The answer is `{reply, question|null, tokens}`. A returned question is applied with `applyProposal`; the draft before it is pushed on the undo stack and the reply message offers Undo. The server is stateless: one model call per turn on the `assistant` Foundry deployment (`gpt-6-luna` in Terraform), strict schema, the proposal checked and repaired once, the whole turn within 42 seconds so a proxy timeout does not cut it.
 - A picture pasted outside a text field is sent at once (`usePasteImage`, in the editor and the import dialog); pasted into a Markdown field it is inserted there; into the assistant's box it is attached.
 - The history sent to the server is text only, with "[attached n pictures]" notes in place of pictures.
 - A picture with several questions on it (a PDF page) is worked on for the one question the person names, else the first.

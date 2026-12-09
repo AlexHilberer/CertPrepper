@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../shared/session/auth.jsx';
+import { edition } from '../../shared/edition/index.js';
 import useAction from '../../shared/hooks/useAction.js';
 import Segmented from '../../shared/ui/Segmented.jsx';
 import useTheme from '../../shared/hooks/useTheme.js';
@@ -52,7 +53,7 @@ export default function Settings() {
           <p className="setting-hint">
             Signed in as <strong>{user.display_name}</strong>
             {user.display_name !== user.username && ` (${user.username})`}, {user.role}.
-            {authMode === 'azure' && ' Your profile and password are managed in Microsoft Entra.'}
+            {edition.external && edition.external.mode === authMode && ` ${edition.external.accountNote}`}
           </p>
         </section>
       </div>

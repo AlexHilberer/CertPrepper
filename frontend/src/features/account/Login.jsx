@@ -1,18 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../../shared/session/auth.jsx';
 import useAction from '../../shared/hooks/useAction.js';
-import { SWA_LOGIN_URL } from '../../shared/lib/swaAuth.js';
+import { edition } from '../../shared/edition/index.js';
 import Icon from '../../shared/ui/Icon.jsx';
 
-function AzureLogin() {
-  return (
-    <div className="login-form">
-      <a className="button button-primary" href={SWA_LOGIN_URL}>
-        Sign in with Entra ID
-      </a>
-    </div>
-  );
-}
+const { external } = edition;
 
 function PasswordLogin() {
   const { login } = useAuth();
@@ -79,7 +71,7 @@ export default function Login() {
     <section className="login">
       <h1>Welcome back</h1>
       <p className="login-hint">Sign in to continue</p>
-      {authMode === 'azure' && <AzureLogin />}
+      {external && authMode === external.mode && <external.LoginView />}
       {authMode === 'local' && <PasswordLogin />}
     </section>
   );

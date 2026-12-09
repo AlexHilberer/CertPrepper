@@ -1,4 +1,4 @@
-"""Where and how a model request is sent: the Azure Foundry shape, or any OpenAI-compatible server."""
+"""Where and how a model request is sent: the Foundry shape (API-key header, deployment paths), or any OpenAI-compatible server."""
 
 from urllib.parse import quote
 

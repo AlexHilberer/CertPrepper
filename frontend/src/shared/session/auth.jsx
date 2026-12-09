@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { api, AUTH_EXPIRED_EVENT } from '../lib/api.js';
 import { pause, pollUntil, WAKE_RETRY_MS, WAKE_TIMEOUT_MS } from '../lib/polling.js';
-import { loginUrlBack, mayRelogin, readEdgeSignIn, SWA_LOGOUT_URL } from '../lib/swaAuth.js';
+import { edition } from '../edition/index.js';
 import { rememberedMode } from './rememberedMode.js';
 import { startSession } from './sessionStart.js';
 
 const AuthContext = createContext(null);
+const { external } = edition;
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined);
@@ -18,10 +19,10 @@ export function AuthProvider({ children }) {
   const mode = useRef(undefined);
   mode.current = authMode;
 
-  // Static Web Apps' sign-in lapses after some hours; going through it again returns here without a prompt while Entra's session lives.
+  // An external sign-in lapses after some hours; going through it again returns here without a prompt while its session lives.
   function signInAgain() {
-    if (mode.current !== 'azure' || !mayRelogin(globalThis.sessionStorage)) return false;
-    window.location.assign(loginUrlBack(window.location.pathname + window.location.search));
+    if (mode.current !== external?.mode || !external.mayRelogin(globalThis.sessionStorage)) return false;
+    window.location.assign(external.loginUrlBack(window.location.pathname + window.location.search));
     return true;
   }
 
@@ -32,13 +33,13 @@ export function AuthProvider({ children }) {
       setUser(undefined);
       // Only the first start of the page shows the loading screen; a later retry shows the spinner.
       if (attempt === 0) setEdge('checking');
-      // Static Web Apps knows at once, without waking the API, whether anybody is signed in: nobody means the sign-in
-      // comes first, with no loading screen and no calls to the API.
-      const signIn = await readEdgeSignIn();
+      // An external sign-in may know at once, without waking the API, whether anybody is signed in: nobody means the
+      // sign-in comes first, with no loading screen and no calls to the API.
+      const signIn = external ? await external.readSignIn() : { state: 'unknown' };
       if (isCancelled) return;
       if (signIn.state === 'signed-out') {
-        setAuthMode('azure');
-        rememberedMode.write('azure');
+        setAuthMode(external.mode);
+        rememberedMode.write(external.mode);
         setEdge('signed-out');
         setUser(null);
         return;
@@ -55,6 +56,7 @@ export function AuthProvider({ children }) {
             retryMs: WAKE_RETRY_MS,
           }),
         remembered: rememberedMode.read(),
+        isExternal: authMode => authMode === external?.mode,
         onMode: mode => {
           if (isCancelled) return;
           setAuthMode(mode);
@@ -87,7 +89,8 @@ export function AuthProvider({ children }) {
     if (userId === undefined) return undefined;
     async function check() {
       if (document.visibilityState !== 'visible') return;
-      if (mode.current === 'azure' && (await readEdgeSignIn()).state === 'signed-out') signInAgain() || setUser(null);
+      if (external && mode.current === external.mode && (await external.readSignIn()).state === 'signed-out')
+        signInAgain() || setUser(null);
     }
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
@@ -119,8 +122,8 @@ export function AuthProvider({ children }) {
     retry: () => setAttempt(current => current + 1),
     login: async (username, password) => setUser(await api.login(username, password)),
     logout: async () => {
-      if (authMode === 'azure') {
-        window.location.assign(SWA_LOGOUT_URL);
+      if (external && authMode === external.mode) {
+        window.location.assign(external.logoutUrl);
         return;
       }
       await api.logout();

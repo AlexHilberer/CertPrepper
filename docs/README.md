@@ -100,7 +100,8 @@ Check them after changing files: `python3 docs/check_readmes.py`.
 | [`frontend/src/shared/`](../frontend/src/shared/README.md) | `shared/` is the bottom layer. |
 | [`frontend/src/shared/hooks/`](../frontend/src/shared/hooks/README.md) | The hooks keep screens short. |
 | [`frontend/src/shared/lib/`](../frontend/src/shared/lib/README.md) | Keeping logic here makes it testable without a DOM; hooks and components are thin wrappers around it. |
-| [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md) | `session/` decides what the first screen is: the Entra sign-in, the loading screen or the app. |
+| [`frontend/src/shared/edition/`](../frontend/src/shared/edition/README.md) | The edition picked at build time: local (password sign-in, no analytics) or another one that plugs in an external sign-in and analytics. |
+| [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md) | `session/` decides what the first screen is: the sign-in, the loading screen or the app. |
 | [`frontend/src/shared/ui/`](../frontend/src/shared/ui/README.md) | The components give every screen the same controls and accessibility behaviour. |
 | [`frontend/src/styles/`](../frontend/src/styles/README.md) | One dark theme (terminal look) and one light theme (modern look) share the same markup and layout. |
 | [`frontend/uicheck/`](../frontend/uicheck/README.md) | They catch what unit tests cannot: layout at phone width, dialogs that must scroll, dragging, optimistic updates with slow or failing requests, loading and sign-in behaviour, and screens that must look the same after a refactor. |
