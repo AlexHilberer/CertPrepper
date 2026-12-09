@@ -8,6 +8,8 @@ import os
 import sys
 import time
 
+import httpx
+
 from .builder import NoQuestions, build_pdf
 from .compile import CompileError
 from .convert import ConvertError
@@ -81,8 +83,12 @@ def main(arguments):
         run_once(storage, client)
         return
     while True:
-        if not run_once(storage, client):
-            time.sleep(POLL_SECONDS)
+        try:
+            if run_once(storage, client):
+                continue
+        except httpx.TransportError as error:
+            log.warning("The site is not reachable (%s); trying again", error)
+        time.sleep(POLL_SECONDS)
 
 
 if __name__ == "__main__":

@@ -135,3 +135,21 @@ def test_the_worker_asks_for_the_next_request_and_acknowledges_it(site):
     assert json.loads(message.content)["key"] == "k1" and message.dequeue_count == 1
     storage_of(site).delete_message(message)
     assert site[0].leased == {}
+
+
+def test_the_polling_loop_survives_an_unreachable_site(monkeypatch):
+    calls = []
+
+    def run_once(storage, client):
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ConnectError("down")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(worker, "run_once", run_once)
+    monkeypatch.setattr(worker, "make_client", lambda token: None)
+    monkeypatch.setattr(worker.time, "sleep", lambda seconds: None)
+    monkeypatch.setenv("EXPORT_SERVICE_TOKEN", "t")
+    with pytest.raises(KeyboardInterrupt):
+        worker.main(["--forever"])
+    assert len(calls) == 2

@@ -1,6 +1,6 @@
 # CertPrepper
 
-A certification exam trainer on Azure. Learners practise exams from curated question banks, take timed mock exams and download PDFs; maintainers keep the questions correct with the help of AI models. The system covers the full path from a PDF dump to a verified, searchable, exportable question.
+A self-hostable certification exam trainer. Learners practise exams from curated question banks, take timed mock exams and download PDFs; maintainers keep the questions correct with the help of AI models. The system covers the full path from a PDF dump to a verified, searchable, exportable question.
 
 ![Start page](docs/images/home.png)
 
@@ -12,8 +12,8 @@ A certification exam trainer on Azure. Learners practise exams from curated ques
 - **Question quality.** Verified and unverified states, flags, retire and restore, side-by-side comparison with the previous version, and a verifier agent that checks questions against official documentation.
 - **Assistants.** An MCP server lets Claude, ChatGPT or any MCP client practise one question at a time; an in-editor assistant turns a pasted picture or description into a question.
 - **Offline PDFs** typeset with LaTeX: questions only, with solutions, or with explanations.
-- **Operations.** One Parquet archive per backup with a weekly job and an admin button, restore into a fresh subscription, Terraform for the whole resource group.
-- Dark and light themes, a mobile layout, Microsoft Entra sign-in.
+- **Operations.** One Parquet archive per backup with a weekly job and an admin button, restore into a fresh system, runs from one Docker Compose file.
+- Dark and light themes, a mobile layout, password sign-in (other sign-in providers plug in).
 
 | Practice                                  | Exam mode                               |
 | ----------------------------------------- | --------------------------------------- |
@@ -29,30 +29,29 @@ A certification exam trainer on Azure. Learners practise exams from curated ques
 
 ```mermaid
 flowchart TB
-    Browser["Browser<br/>React app"] --> SWA["Static Web App<br/>sign-in, hosting, /api proxy"]
-    SWA -->|"identity header"| API["Function<br/>Django + DRF"]
-    API --> Store[("Azure Storage<br/>tables, blobs, queues")]
-    API --> Foundry["AI Foundry<br/>chat models, embeddings"]
-    API -->|"queue messages"| Work["Hosted agents and<br/>Container Apps jobs"]
-    Work --> Store
-    Work --> Foundry
+    Browser["Browser<br/>React app"] --> API["Backend<br/>Django + DRF"]
+    API --> Store[("PostgreSQL<br/>tables, queues")]
+    API --> Blobs[("Blob folder<br/>pictures, PDFs, backups")]
+    API --> Model["Model server<br/>OpenAI-compatible or Foundry-style"]
+    Worker["import-worker"] --> Store
+    Worker --> Model
+    Exporter["exporter<br/>PDF worker"] -->|"service token"| API
     Assistant["AI assistants"] --> MCP["MCP server"] --> Store
 ```
 
-| Layer          | Technology                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend       | React 18, Vite, plain JavaScript and CSS, Vitest, Playwright checks                                                                                                                        |
-| API            | Python 3.12, Django 5 and Django REST Framework, JSON only                                                                                                                                 |
-| Data           | Azure Table Storage (no relational database), Blob Storage, Storage Queues                                                                                                                 |
-| Models         | Azure AI Foundry (two chat deployments and embeddings, hosted agents built with the Microsoft Agent Framework) or, with `MODEL_PROVIDER=external` on Azure, any OpenAI-compatible provider |
-| Jobs           | Container Apps jobs triggered by queue messages, a LaTeX PDF worker (pandoc, LuaLaTeX)                                                                                                     |
-| Infrastructure | Terraform, Static Web Apps, Flex Consumption Functions, managed identities, Key Vault                                                                                                      |
+| Layer    | Technology                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend | React 18, Vite, plain JavaScript and CSS, Vitest, Playwright checks                                                            |
+| API      | Python 3.12, Django 5 and Django REST Framework, JSON only                                                                     |
+| Data     | PostgreSQL for tables and queues, files under `BLOB_ROOT` for blobs; each behind an interface that another edition can replace |
+| Models   | Any OpenAI-compatible server (`MODEL_PROVIDER=openai`) or a Foundry-style endpoint (`foundry`)                                 |
+| Jobs     | An import worker (`process_imports --forever`) and a LaTeX PDF worker (pandoc, LuaLaTeX) in their own containers               |
 
 More diagrams (data model, sign-in, backup, deployment) are on the [architecture page](docs/architecture.md); the reasons behind the choices are in [design decisions](docs/design-decisions.md).
 
 ## Quick start
 
-There are two ways to run CertPrepper: on your own machine with Docker (self-hosted, below) or in Azure ([Azure](#azure)). The code is the same; the Azure deployment lives in the separate `certprepper-azure` repository, which builds on this one.
+CertPrepper runs on your own machine with Docker Compose.
 
 You need Docker.
 
@@ -62,18 +61,17 @@ cp .env.example .env          # set the passwords, optionally the model
 docker compose up --build -d
 ```
 
-The first start creates the storage and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job).
+The first start creates the tables and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job).
 
-| What                       | Where                      |
-| -------------------------- | -------------------------- |
-| App                        | http://localhost:5173      |
-| API                        | http://localhost:8000/api/ |
-| MCP server                 | http://localhost:8001/mcp  |
-| Storage emulator (Azurite) | ports 10000 and 10002      |
+| What       | Where                      |
+| ---------- | -------------------------- |
+| App        | http://localhost:5173      |
+| API        | http://localhost:8000/api/ |
+| MCP server | http://localhost:8001/mcp  |
 
-Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`; no Microsoft account is needed.
+Sign in with the `DJANGO_SUPERUSER_*` (admin) or `TEST_USER_*` account from `.env`.
 
-Locally Docker Compose runs the same code as Azure: Azurite instead of Azure Storage, a password login instead of Static Web Apps, and one container per worker. AI features stay off until `MODEL_ENDPOINT` is set; see [Configuration](#configuration).
+The stack has one container per service: `postgres`, `backend`, `import-worker`, `mcp`, `exporter` and `frontend`. AI features stay off until `MODEL_ENDPOINT` is set; see [Configuration](#configuration).
 
 ## Repository map
 
@@ -84,7 +82,7 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 | [`backend/`](backend/README.md)                   | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
 | [`frontend/`](frontend/README.md)                 | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md)                                                                                        |
 | [`exporter/`](exporter/README.md)                 | The PDF worker                                                                                                                                                                                              |
-| [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose with Azurite, `.env.example`, a folder for backup archives                                                                                                                      |
+| [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose, `.env.example`, a folder for backup archives                                                                                                                                   |
 | [`docs/`](docs/README.md)                         | Architecture, design decisions, recovery runbook, README checker                                                                                                                                            |
 
 ## Engineering rules
@@ -101,13 +99,13 @@ Run these from `deployment/local/` (or add `-f deployment/local/docker-compose.y
 
 ```bash
 # run
-docker compose up --build -d              # azurite, backend, exporter, frontend, import worker, MCP server
+docker compose up --build -d              # postgres, backend, import worker, MCP server, exporter, frontend
 docker compose exec backend python manage.py upload_packages /data --auto-approve --no-match
 
 # test
-docker compose up -d azurite
-docker compose exec backend python manage.py test --parallel 4     # about a minute
-docker compose exec backend python manage.py test exams.tests.questions   # one area
+docker compose up -d --wait postgres
+docker compose run --rm --no-deps backend python manage.py test --parallel 4     # about a minute
+docker compose run --rm --no-deps backend python manage.py test exams.tests.questions   # one area
 docker compose exec frontend npm test                              # Vitest
 docker compose exec exporter pytest -q                             # PDF worker
 python3 docs/check_readmes.py                                      # READMEs match the folders (from the repository root)
@@ -116,20 +114,17 @@ python3 docs/check_readmes.py                                      # READMEs mat
 frontend/uicheck/run.sh editor            # or runner, mobile, review_flows ... see frontend/uicheck/README.md
 ```
 
-Backend tests run against Azurite and give every test its own prefixed tables, so they can run in parallel.
+Backend tests run against the compose PostgreSQL and give every test its own prefixed tables, so they can run in parallel.
 
 ## Configuration
 
-The two deployments need different settings.
-
-**Local** (`deployment/local/.env`, copy `.env.example`):
+Settings live in `deployment/local/.env` (copy `.env.example`):
 
 | Variable                                                                                                        | Purpose                                                                                                                                                  |
 | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`                                                        | Admin account, created or updated on every start                                                                                                         |
 | `TEST_USER_USERNAME`, `TEST_USER_PASSWORD`, `TEST_USER_ROLE`                                                    | Second account (role `user`, `maintainer` or `admin`)                                                                                                    |
 | `PUBLIC_URL`                                                                                                    | Address of the site (default `http://localhost:5173`)                                                                                                    |
-| `STORAGE_CONNECTION_STRING`                                                                                     | Empty uses Azurite from the compose file                                                                                                                 |
 | `MODEL_PROVIDER`                                                                                                | `foundry` (default) or `openai` for any OpenAI-compatible server (OpenAI, OpenRouter, Ollama)                                                            |
 | `MODEL_ENDPOINT`, `MODEL_API_KEY`                                                                               | The model server's address and key; empty `MODEL_ENDPOINT` turns every model feature off, `fake` is a test stand-in                                      |
 | `MODEL_NAME`                                                                                                    | The chat model for every use (the PDF reader, answer lookup, assistants)                                                                                 |
@@ -138,13 +133,26 @@ The two deployments need different settings.
 | `MODEL_EMBEDDINGS_DEPLOYMENT`                                                                                   | The embeddings model for duplicate detection                                                                                                             |
 | `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG`                                                                     | Score from which a question counts as similar (0.85) or very likely a duplicate (0.93)                                                                   |
 
-**Azure**: configured in the `certprepper-azure` repository.
-
 [`backend/config/README.md`](backend/config/README.md) lists every setting the backend reads.
 
 ## Sign-in and roles
 
-`AUTH_MODE` chooses how people sign in: `local` (username and password from `.env`, a signed cookie) or `azure` (the Static Web App signs people in with Microsoft Entra and passes their identity in a header; the first sign-in registers them as a plain user). Terraform sets `azure`; the compose file sets `local`. The PDF workers use a read-only service token. Everything except the health and auth-config endpoints needs a login.
+`AUTH_PROVIDER` chooses how people sign in: `local` (default; username and password from `.env`, a signed cookie) or a dotted path to another provider. The first sign-in of an external identity registers the person as a plain user. The PDF worker uses a read-only service token (`EXPORT_SERVICE_TOKEN`). Everything except the health and auth-config endpoints needs a login.
+
+## Backends and editions
+
+The data and platform code sits behind neutral interfaces chosen by settings, each a short name or a dotted class or function path:
+
+| Setting                | Default      | Chooses                      |
+| ---------------------- | ------------ | ---------------------------- |
+| `STORE_BACKEND`        | `postgres`   | Tables (`POSTGRES_DSN`)      |
+| `BLOB_BACKEND`         | `filesystem` | Blobs (`BLOB_ROOT`)          |
+| `QUEUE_BACKEND`        | `postgres`   | Queues                       |
+| `AUTH_PROVIDER`        | `local`      | Sign-in                      |
+| `MODEL_TOKEN_PROVIDER` | empty        | Bearer token for model calls |
+| `MCP_IDENTITY`         | `local`      | Identity of the MCP server   |
+
+The frontend picks an edition module at build time (`VITE_EDITION`, `frontend/src/shared/edition/`) for an external sign-in and analytics. A cloud edition for Azure (Terraform, Functions, Static Web Apps, hosted agents) is kept in the separate `certprepper-azure` repository, which merges this one and plugs its own backends into the settings above.
 
 ## Data format
 
@@ -152,15 +160,11 @@ An exam package is a folder `exam_questions/<provider>/<exam>/` with `exam.json`
 
 Loading a package is an admin action: existing exams are skipped unless `--replace`, which deletes the exam's questions and loads the package fresh.
 
-## Azure
-
-The Azure deployment (Terraform, `deploy.sh`, the Functions entry point and the hosted agents) lives in the `certprepper-azure` repository, which takes this repository as its upstream and adds only those files. Feature work happens here.
-
 ## Backup and restore
 
-All tables (except import state and sign-in tokens) and all pictures are written to one Parquet archive per backup, so a lost deployment can be rebuilt.
+All tables (except import state and sign-in tokens) and all pictures are written to one Parquet archive per backup, so a lost installation can be rebuilt.
 
-To use an archive in a self-hosted installation, download it and put it in `deployment/local/backups/` (see [`deployment/local/`](deployment/local/README.md)); an empty system restores it on start.
+To use an archive in an installation, put it in `deployment/local/backups/` (see [`deployment/local/`](deployment/local/README.md)); an empty system restores it on start.
 
 The recovery steps are in [`docs/runbook-recovery.md`](docs/runbook-recovery.md); the format is in [`backend/exams/backup/`](backend/exams/backup/README.md).
 

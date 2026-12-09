@@ -148,10 +148,7 @@ run(async () => {
         `${label}: the logo is at least 150 px wide and the bar is in view`,
         box.width >= 150 && bar && bar.y + bar.height <= height,
       );
-      check(
-        `${label}: the page does not scroll sideways under it`,
-        await fits(phone.page),
-      );
+      check(`${label}: the page does not scroll sideways under it`, await fits(phone.page));
       const colours = await phone.page.evaluate(() => [
         getComputedStyle(document.querySelector('.pzl-overlay')).backgroundColor,
         getComputedStyle(document.body).backgroundColor,
@@ -163,63 +160,7 @@ run(async () => {
     }
   }
 
-  // Static Web Apps (simulated: it answers /.auth/me itself) knows nobody is signed in: the sign-in comes first, no loading screen, no API calls
-  const edgeOut = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
-  const edgeOutPage = await edgeOut.newPage();
-  const apiCalls = [];
-  await edgeOutPage.route('**/.auth/me', route => route.fulfill({ json: { clientPrincipal: null } }));
-  edgeOutPage.on(
-    'request',
-    request => {
-      const { pathname } = new URL(request.url());
-      // The page itself pings /api/health/ to wake the API while the person signs in.
-      if (pathname.startsWith('/api/') && pathname !== '/api/health/') apiCalls.push(request.url());
-    },
-  );
-  let overlaySeen = false;
-  await edgeOutPage.goto(`${base}/`, { waitUntil: 'commit' });
-  const signInShownAt = Date.now();
-  await edgeOutPage.getByRole('link', { name: 'Sign in with Entra ID' }).waitFor({ timeout: 5000 });
-  for (let i = 0; i < 6; i += 1) {
-    overlaySeen ||= await isShown(edgeOutPage);
-    await sleep(250);
-  }
-  check(
-    'Static Web Apps says signed out: the Entra sign-in is there within a second or two',
-    Date.now() - signInShownAt < 6000,
-  );
-  check('...without any loading screen', !overlaySeen);
-  check('...and without a call to the API but the wake-up ping', apiCalls.length === 0, apiCalls.join(', '));
-  check(
-    '...pointing at the Entra sign-in of Static Web Apps',
-    (await edgeOutPage.getByRole('link', { name: 'Sign in with Entra ID' }).getAttribute('href')).startsWith(
-      '/.auth/login/aad',
-    ),
-  );
-  await edgeOut.close();
-
-  // Static Web Apps says somebody is signed in: now the loading screen and the parallel calls start
-  const edgeIn = await signedInPage(browser, { width: 1280, height: 800 });
-  const inCalls = [];
-  await edgeIn.page.route('**/.auth/me', route =>
-    route.fulfill({ json: { clientPrincipal: { userDetails: 'x', claims: [] } } }),
-  );
-  edgeIn.page.on(
-    'request',
-    request => new URL(request.url()).pathname.startsWith('/api/') && inCalls.push(new URL(request.url()).pathname),
-  );
-  await edgeIn.page.goto(`${base}/`, { waitUntil: 'commit' });
-  await overlay(edgeIn.page).waitFor({ timeout: 10000 });
-  check('Static Web Apps says signed in: the loading screen shows', true);
-  await gone(edgeIn.page);
-  check(
-    '...and the start-up calls were made',
-    ['/api/auth/me/', '/api/providers/', '/api/exams/'].every(path => inCalls.includes(path)),
-    inCalls.join(', '),
-  );
-  await edgeIn.context.close();
-
-  // not on Static Web Apps (local development): the platform does not answer, so the animation runs and then the sign-in shows
+  // the animation runs and then the sign-in shows
   const out = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
   const outPage = await out.newPage();
   await outPage.goto(`${base}/`, { waitUntil: 'commit' });

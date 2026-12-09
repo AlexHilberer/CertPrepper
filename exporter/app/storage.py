@@ -39,7 +39,9 @@ class Storage:
 
     def upload_pdf(self, provider, exam, key, pdf):
         response = self.client.put(
-            f"/api/export-service/pdf/{provider}/{exam}/{key}/", content=pdf, headers={"Content-Type": "application/pdf"}
+            f"/api/export-service/pdf/{provider}/{exam}/{key}/",
+            content=pdf,
+            headers={"Content-Type": "application/pdf"},
         )
         response.raise_for_status()
 

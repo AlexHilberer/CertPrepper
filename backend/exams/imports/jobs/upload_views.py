@@ -1,5 +1,5 @@
 """Uploads (PDF dumps, ZIP) arrive in small pieces through the API, because a request through the
-Static Web App may last 45 s at most.
+front proxy may last 45 s at most.
 """
 
 from uuid import uuid4

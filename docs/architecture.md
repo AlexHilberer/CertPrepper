@@ -4,56 +4,51 @@ The system on one page: what runs where, how the data is laid out, and the main 
 
 ## System
 
-A static React app and a Django API sit behind Azure Static Web Apps. All state lives in Azure Storage. Slow or model-heavy work runs outside the request path as queue-driven jobs and hosted agents.
+A React app and a Django API run as Docker Compose services. Tables and queues live in PostgreSQL, blobs are files in a volume. Slow or model-heavy work runs outside the request path as queue-driven workers.
 
 ```mermaid
 flowchart TB
-    Browser["Browser<br/>React single-page app"] --> SWA["Static Web App<br/>sign-in, app hosting, /api proxy"]
-    SWA -->|"identity header"| API["Function<br/>Django + DRF, JSON only"]
-    Assistant["AI assistant<br/>Claude, ChatGPT, any MCP client"] -->|"OAuth, MCP"| MCP["MCP server<br/>Container App"]
-    API --> Store[("Azure Storage<br/>tables, blobs, queues")]
+    Browser["Browser<br/>React single-page app"] --> API["API<br/>Django + DRF, JSON only"]
+    Assistant["AI assistant<br/>Claude, ChatGPT, any MCP client"] -->|"MCP"| MCP["MCP server"]
+    API --> Store[("PostgreSQL<br/>tables, queues")]
+    API --> Blobs[("Blob folder<br/>/blobs")]
     MCP --> Store
-    API --> Foundry["AI Foundry<br/>chat models, embeddings"]
-    API -->|"queue messages"| Queues[["Storage queues"]]
-    Queues --> Agents["Hosted agents<br/>import, verify"]
-    Queues --> Jobs["Container Apps jobs<br/>PDF worker, backup, importer"]
-    Agents --> Store
-    Agents --> Foundry
-    Jobs --> Store
+    API --> Model["Model server<br/>chat models, embeddings"]
+    API -->|"queue messages"| Queues[["Queues in PostgreSQL"]]
+    Queues --> Worker["import-worker<br/>process_imports --forever"]
+    Queues --> Exporter["exporter<br/>PDF worker"]
+    Worker --> Store
+    Worker --> Model
+    Exporter -->|"service-token API<br/>/api/export-service/"| API
 ```
 
-| Part | Folder |
-|---|---|
-| React app | [`frontend/`](../frontend/README.md) |
-| API | [`backend/`](../backend/README.md), [`backend/exams/`](../backend/exams/README.md) |
-| Data layer | [`backend/exams/store/`](../backend/exams/store/README.md) |
-| MCP server | [`backend/mcp_server/`](../backend/mcp_server/README.md) |
-| Hosted agents | `deployment/azure/agents/` |
-| PDF worker | [`exporter/`](../exporter/README.md) |
-| Infrastructure | `deployment/azure/`, `deployment/azure/terraform/` |
+| Part          | Folder                                                                             |
+| ------------- | ---------------------------------------------------------------------------------- |
+| React app     | [`frontend/`](../frontend/README.md)                                               |
+| API           | [`backend/`](../backend/README.md), [`backend/exams/`](../backend/exams/README.md) |
+| Data layer    | [`backend/exams/store/`](../backend/exams/store/README.md)                         |
+| MCP server    | [`backend/mcp_server/`](../backend/mcp_server/README.md)                           |
+| PDF worker    | [`exporter/`](../exporter/README.md)                                               |
+| Compose stack | [`deployment/local/`](../deployment/local/README.md)                               |
 
-## Two deployments
+## Backends and editions
 
-The code is one code base; a deployment folder decides where it runs. Self-hosted keeps everything in Docker Compose; Azure maps each part to a managed service.
+The services read their platform from settings, each a short name or a dotted path, so the code stays the same while the storage, sign-in and hosting change. The compose stack uses the defaults.
 
 ```mermaid
 flowchart LR
-    subgraph Shared["Shared code"]
+    subgraph Code["This repository"]
         Backend["backend/<br/>Django API, workers, MCP"]
         Frontend["frontend/"]
         Exporter["exporter/"]
     end
-    subgraph Local["deployment/local"]
-        Compose["Docker Compose<br/>Azurite, password login"]
-    end
-    subgraph Azure["deployment/azure"]
-        Terraform["Terraform, deploy.sh<br/>Static Web Apps, Functions, Container Apps, hosted agents"]
-    end
-    Shared --> Local
-    Shared --> Azure
+    Backend --> Seams["STORE_BACKEND, BLOB_BACKEND, QUEUE_BACKEND,<br/>AUTH_PROVIDER, MODEL_TOKEN_PROVIDER, MCP_IDENTITY"]
+    Frontend --> Edition["VITE_EDITION<br/>shared/edition/"]
+    Seams --> Defaults["postgres, filesystem, postgres,<br/>local password login"]
+    Seams -.-> Other["Another edition's modules"]
 ```
 
-See [`deployment/local/`](../deployment/local/README.md) and `deployment/azure/`.
+Another edition (for example the Azure edition in the separate `certprepper-azure` repository) merges this repository and supplies its own backend classes and edition module. See [`deployment/local/`](../deployment/local/README.md), [`backend/exams/store/`](../backend/exams/store/README.md) and [`frontend/src/shared/edition/`](../frontend/src/shared/edition/README.md).
 
 ## Layers
 
@@ -75,7 +70,7 @@ The backend arrows read "may be imported by". Frontend features never import eac
 
 ## Data model
 
-Table Storage holds one table per kind of record. Rows are addressed by partition and row key; filters use small typed columns next to the JSON document of the record. Pictures and PDFs are blobs.
+The store holds one table per kind of record (PostgreSQL by default, one `(partition_key, row_key, etag, props)` table each). Rows are addressed by partition and row key; filters use small typed columns next to the JSON document of the record. Pictures and PDFs are blobs.
 
 ```mermaid
 erDiagram
@@ -93,7 +88,7 @@ erDiagram
     imports ||--o{ importitems : "one per candidate"
 ```
 
-Reads that every request repeats are kept for a few seconds in the process (`[cache] ttl_seconds`): the lists of providers and exams, and the light question rows of one exam on the read paths. The process drops them when it writes the same data; another instance catches up after the lifetime. A change to the layout of stored rows is additive: the code answers the same on old rows and a manage command (`index_users`, run by `deploy.sh migrate`) brings them to the faster layout afterwards.
+Reads that every request repeats are kept for a few seconds in the process (`[cache] ttl_seconds`): the lists of providers and exams, and the light question rows of one exam on the read paths. The process drops them when it writes the same data; another instance catches up after the lifetime. A change to the layout of stored rows is additive: the code answers the same on old rows and a manage command (`index_users`, run by hand) brings them to the faster layout afterwards.
 
 Details and the ownership of tables and containers: [`backend/exams/store/`](../backend/exams/store/README.md).
 
@@ -116,21 +111,19 @@ See [`backend/exams/study/`](../backend/exams/study/README.md) and [`frontend/sr
 
 ## Sign-in and start-up
 
-Static Web Apps signs the person in with Microsoft Entra ID and passes an identity header to the API; the browser holds no token. The app asks `/.auth/me` first: nobody signed in shows the sign-in at once, otherwise the loading screen runs while the sign-in check and the start page data load in parallel.
+The `AUTH_PROVIDER` decides who is signed in. The default `local` provider checks a username and password from the environment and sets a signed cookie. A provider for an external identity can take the identity from the platform (a header) instead; the frontend edition module then reads the sign-in state without calling the API. The app asks the API first whether anyone is signed in: nobody signed in shows the sign-in at once, otherwise the loading screen runs while the sign-in check and the start page data load in parallel.
 
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant S as Static Web App
     participant A as API
-    B->>S: GET /.auth/me
+    B->>A: /api/auth/config/ and /api/auth/me/
     alt not signed in
-        S-->>B: no principal
-        B->>S: redirect to Entra sign-in
+        A-->>B: 401
+        B->>B: show the sign-in
     else signed in
-        S-->>B: principal
         par in parallel
-            B->>A: /api/auth/me/
+            B->>A: user
         and
             B->>A: providers and exams
         and
@@ -141,7 +134,7 @@ sequenceDiagram
     end
 ```
 
-The `local` mode (username and password from the environment) is described in [`backend/exams/accounts/`](../backend/exams/accounts/README.md); the start-up code is in [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md).
+The `local` mode is described in [`backend/exams/accounts/`](../backend/exams/accounts/README.md); the start-up code is in [`frontend/src/shared/session/`](../frontend/src/shared/session/README.md).
 
 ## Import pipeline
 
@@ -150,7 +143,7 @@ Questions enter the system only as a PDF or a ZIP. Both go through the same stag
 ```mermaid
 flowchart TB
     Upload["Upload in pieces"] --> Start["Choose exam"] --> Queue[["import-jobs queue"]]
-    Queue --> Agent["Import agent"]
+    Queue --> Agent["Import worker"]
     Agent -->|ZIP| Zip["Read JSON and pictures"]
     Agent -->|PDF| Pdf["Windows, stitching,<br/>answers, conversion"]
     Zip --> Stage["Candidates"]
@@ -179,15 +172,15 @@ stateDiagram-v2
     Unverified --> Verified: previous version restored
 ```
 
-See [`backend/exams/questions/`](../backend/exams/questions/README.md) and `agents/verify_agent/`.
+See [`backend/exams/questions/`](../backend/exams/questions/README.md). The `verify-requests` queue is read by a verifier that an edition provides; the compose stack has none.
 
 ## PDF export
 
 ```mermaid
 flowchart LR
-    Admin["Refresh request or weekly job"] --> Q[["export-requests queue"]]
+    Admin["Refresh request or app.weekly"] --> Q[["export-requests queue"]]
     Q --> Worker["PDF worker<br/>pandoc + LuaLaTeX"]
-    Worker --> Blob[("exports container")]
+    Worker --> Blob[("exports container<br/>blob folder")]
     Blob --> Download["Download by learners"]
 ```
 
@@ -195,27 +188,16 @@ See [`exporter/`](../exporter/README.md) and [`backend/exams/exports/`](../backe
 
 ## Backup and restore
 
-One archive holds every table as Parquet plus the pictures. The weekly job and the admin button write the same archive; a new deployment restores the newest one.
+One archive holds every table as Parquet plus the pictures. `backup_data` and the admin button write the same archive; an empty system restores the newest one on start.
 
 ```mermaid
 flowchart LR
-    Weekly["Weekly job"] --> Backup["export.backup"]
+    Weekly["backup_data<br/>from cron"] --> Backup["export.backup"]
     Button["Admin: Back up now"] --> Req[["backup-requests queue"]] --> Backup
     Backup --> Zip[("backups container<br/>certprepper-stamp.zip")]
-    Zip --> Restore["restore, on deploy or by hand"]
-    Zip --> Check["restore-check, read only"]
+    Zip --> Restore["restore, on first start or by hand"]
+    Zip --> Check["restore_data --verify, read only"]
     Restore --> System[("Tables and images")]
 ```
 
 See [`backend/exams/backup/`](../backend/exams/backup/README.md) and [`runbook-recovery.md`](runbook-recovery.md).
-
-## Deployment
-
-`deploy.sh up` builds the images in the registry, applies Terraform for the whole resource group, deploys the API and the frontend, and restores the newest backup. The Entra app registration is created once by hand; its three values sit in `.env`.
-
-```mermaid
-flowchart LR
-    Snapshot["Snapshot of the data"] --> Images["Build images<br/>in the registry"] --> TF["terraform apply<br/>resource group, roles"] --> Static["Deploy API and frontend"] --> Bank["Restore the bank<br/>if BANK is set"]
-```
-
-See `deployment/azure/` and `deployment/azure/terraform/`.

@@ -71,7 +71,7 @@ class MeView(APIView):
 
 
 class ProfileView(APIView):
-    """Lets people set their own display name (Static Web Apps does not pass the name claim to the API)."""
+    """Lets people set their own display name (an identity provider in front of the site may not pass the name)."""
 
     def patch(self, request):
         name = body(request).get("display_name")

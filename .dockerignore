@@ -4,6 +4,6 @@ exam_questions
 **/node_modules
 **/__pycache__
 frontend/dist
-deployment/azure/terraform
+
 **/.pytest_cache
 **/*.pyc

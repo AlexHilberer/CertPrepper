@@ -71,7 +71,7 @@ queue_poll_seconds = 5
 embed_messages_per_run = 50  # embed messages one worker run works through in a row, so a flood of them clears fast
 
 [helper]  # the question assistant of the editor and the import review
-total_seconds = 42          # one turn, all model calls together: a Static Web App request lasts 45 s at most
+total_seconds = 42          # one turn, all model calls together: a hosting proxy may cut a request at 45 s
 min_repair_seconds = 8      # a proposal that fails the checks is only sent back when at least this much time is left
 max_history_turns = 20      # earlier messages sent along with a new one
 max_message_chars = 4000    # one message from the person

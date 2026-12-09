@@ -10,7 +10,7 @@ A booklet holds the questions, optional solutions and explanations, and case stu
 
 A separate Python program next to the Django backend. It talks to the backend only through its API with a service token (`EXPORT_SERVICE_TOKEN`): it reads exam data, and takes queued requests, updates export records and stores PDFs through the `/api/export-service/` endpoints. It has no storage code and imports nothing from `backend/`.
 
-Locally it is the compose service `exporter` (`app.worker --forever`). In Azure it is a Container Apps job started by a queue message (`app.worker --once`) plus a weekly job (`app.weekly`); see the Azure edition.
+It runs as the compose service `exporter` (`app.worker --forever`); `app.weekly` refreshes outdated PDFs and is started from the host's cron.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ flowchart LR
   convert --> model["model: dicts per question"]
   model --> render["render: Jinja templates"]
   render --> compile["compile: LuaLaTeX twice"]
-  compile --> store[("exports container and table record")]
+  compile --> store[("PDF and record, stored through the API")]
 ```
 
 ## Files
@@ -72,17 +72,16 @@ flowchart LR
 
 ## Interfaces
 
-| Item        | Value                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| Environment | `BACKEND_URL` and `EXPORT_SERVICE_TOKEN` (required)                                               |
-| Storage     | Queue `export-requests`, table `exports`, blob container `exports`, each with the optional prefix |
-| Commands    | `python -m app.worker --once` or `--forever`; `python -m app.weekly`                              |
+| Item        | Value                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| Environment | `BACKEND_URL` and `EXPORT_SERVICE_TOKEN` (required)                                           |
+| Backend API | `/api/export-service/` (next message, done, record update, PDF upload) with the service token |
+| Commands    | `python -m app.worker --once` or `--forever`; `python -m app.weekly`                          |
 
 ## Tests
 
-`tests/` holds pytest tests for conversion, rendering, fetching, errors, incomplete payloads, the weekly job and the worker. The worker tests use Azurite for queue, table and blobs; the export tests run pandoc and LuaLaTeX and check the page layout. Run them with Azurite up:
+`tests/` holds pytest tests for conversion, rendering, fetching, errors, incomplete payloads, the weekly job and the worker. The worker and fetch tests answer through a mocked HTTP client, so they need no backend; the export tests run pandoc and LuaLaTeX and check the page layout.
 
 ```bash
-docker compose up -d azurite
 docker compose exec exporter pytest -q
 ```

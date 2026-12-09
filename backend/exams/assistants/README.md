@@ -10,10 +10,10 @@ Layer `assistants`, above `questions`, `practice` and `ai`, below `media`. It ma
 
 ## Files
 
-| File | What it does |
-|------|--------------|
+| File         | What it does                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `history.py` | `is_chat_turn`: one `{role, content}` turn of a conversation as the pages send it (used by the voice and question helpers). |
-| `urls.py` | Routes of the three parts: `auth/assistants/`, `helper/turn/`, `exams/<slug>/helper/turn/` and `voice/turn/`. |
+| `urls.py`    | Routes of the three parts: `auth/assistants/`, `helper/turn/`, `exams/<slug>/helper/turn/` and `voice/turn/`.               |
 
 The sub-folders have their own READMEs: [mcp_data](mcp_data/README.md) (the data layer for assistants), [question_helper](question_helper/README.md) (the question assistant) and [voice](voice/README.md) (the voice practice prototype).
 
@@ -32,7 +32,7 @@ flowchart LR
 - The prompts live in `backend/exams/ai/prompts/` (`question_helper_rules.md`, `voice_prompt.md` and the PDF converter's `convert_system.md`, which the question assistant reuses).
 - Both are stateless: the browser sends the conversation with every message, the server keeps no session.
 - The MCP server and the voice page share one set of operations (`mcp_data/service.py`: list exams, overview, next question, check answer), so a spoken answer and an assistant's answer are graded and saved the same way.
-- A whole request must finish within 45 seconds, because a Static Web App cuts longer API requests whatever the Function allows; the model timeouts in `system.toml` are chosen for that.
+- A whole request must finish within 45 seconds, because a gateway in front of the API may cut longer requests; the model timeouts in `system.toml` are chosen for that.
 
 ## Interfaces
 

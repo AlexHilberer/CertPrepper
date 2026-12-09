@@ -10,10 +10,10 @@ Part of layer `assistants`. It imports from `core`, `store` (the `uploads` conta
 
 ## Files
 
-| File | What it does |
-|------|--------------|
-| `turn.py` | `turn`: builds the context (exam, areas, current draft as public-format JSON, conversation, message, pictures), calls the model, validates and repairs a proposal, converts it to the editor's shape. |
-| `views.py` | `QuestionHelperTurn`: input checks, the stand-in exam for an import that creates a new exam, and the 503 on a model failure. |
+| File       | What it does                                                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turn.py`  | `turn`: builds the context (exam, areas, current draft as public-format JSON, conversation, message, pictures), calls the model, validates and repairs a proposal, converts it to the editor's shape. |
+| `views.py` | `QuestionHelperTurn`: input checks, the stand-in exam for an import that creates a new exam, and the 503 on a model failure.                                                                          |
 
 ## How it works
 
@@ -27,7 +27,7 @@ The rules tell the model that when a picture holds several questions (a PDF page
 
 **Without an exam.** An import that creates a new exam has no slug yet, so the page uses `POST /api/helper/turn/` with `areas` (1 to 60 names, each up to 255 characters) and `exam_label`.
 
-**Time.** All model calls of one turn share `total_seconds` (42, because a Static Web App request is cut at 45 s); each call is one attempt with the remaining time as its timeout.
+**Time.** All model calls of one turn share `total_seconds` (42, because a gateway may cut a request at 45 s); each call is one attempt with the remaining time as its timeout.
 
 ## Interfaces
 

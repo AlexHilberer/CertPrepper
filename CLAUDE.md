@@ -6,9 +6,9 @@ Priority: explicit user instruction > this file > agent defaults.
 
 ## Project facts that cannot be guessed
 
-- The product is called CertPrepper; the repository folder is `ExamPreparer`. Azure resources (`rg-certprepper`, images, tables), the `X-Requested-With: CertPrepper` guard value, the file format name (`certprepper-questions/v2`), `CERTPREPPER_*` variables and browser storage keys use this spelling, so renaming the product again would recreate infrastructure or break stored data and signed-in sessions.
-- The API runs on Azure Functions Flex Consumption, so cold starts and requests are slow. Fetch smartly: bundle requests (the overview endpoint), show one loader per page, load only what the screen shows (a few items at a time, not whole sets), cache and prefetch.
-- Azure may be unreachable (a disabled subscription). Do not run `az`, `terraform` or `deployment/azure/deploy.sh` unless the user asks, and never push.
+- The product is called CertPrepper; the repository folder is `ExamPreparer`. The `X-Requested-With: CertPrepper` guard value, the file format name (`certprepper-questions/v2`), `CERTPREPPER_*` variables, browser storage keys and the names of deployed resources use this spelling, so renaming the product again would break stored data and signed-in sessions.
+- This repository is cloud-neutral: PostgreSQL, folders and password sign-in by default, other platforms plug in through the dotted-path settings (`STORE_BACKEND`, `BLOB_BACKEND`, `QUEUE_BACKEND`, `AUTH_PROVIDER`, `MODEL_TOKEN_PROVIDER`, `MCP_IDENTITY`) and the frontend edition module (`VITE_EDITION`). It must contain no code or setup of one cloud. The Azure edition lives in `../certprepper-azure`, which merges this repository (`upstream`) and adds the Azure plug-ins and deployment; features and fixes are made here first.
+- Hosts may be serverless, so cold starts and requests can be slow. Fetch smartly: bundle requests (the overview endpoint), show one loader per page, load only what the screen shows (a few items at a time, not whole sets), cache and prefetch. Never push.
 
 ---
 

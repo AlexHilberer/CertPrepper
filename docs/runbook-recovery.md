@@ -1,17 +1,17 @@
 # Runbook: backups and recovery
 
-This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a new instance back. Run commands from the repository root; `deployment/azure/deploy.sh` needs `az login` and `.env` (see the deploy README).
+This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a fresh installation back. Run commands from `deployment/local/`; `docker compose exec backend` runs them in the backend container. Operations that belong to a cloud edition (resource groups, storage lifecycle, hosted agents) are described in the `certprepper-azure` repository.
 
 ## Decision flow
 
 ```mermaid
 flowchart TD
-  start["Data lost or instance needed"] --> q1{"Backup archive available?"}
+  start["Data lost or new installation needed"] --> q1{"Backup archive available?"}
   q1 -->|yes| q2{"Whole system or one exam?"}
   q1 -->|no| q3{"Bank packages available?"}
-  q2 -->|whole system| r1["Section 1: up with BANK=latest or a stamp"]
+  q2 -->|whole system| r1["Section 1: restore the archive"]
   q2 -->|one exam| r3["Section 3: upload_packages --replace"]
-  q3 -->|yes| r2["Section 2: BANK=packages:dir"]
+  q3 -->|yes| r2["Section 2: load the packages"]
   q3 -->|no| r4["Upload the exam dumps again"]
   r1 --> after["Section 4: recreate what a backup does not hold"]
   r2 --> after
@@ -19,93 +19,72 @@ flowchart TD
 
 ## What is backed up
 
-| Kind | Content | Made by | Use |
-|---|---|---|---|
-| Backup archive | One zip `certprepper-<UTC stamp>.zip`: `manifest.json` (row counts, image list), `tables/<name>.parquet` for every table except `imports`, `importitems`, `exports`, `backuprequests` and the four `mcp*` tables, and `images/<container>/<name>` for the pictures of `media` and `uploads` | `backup_data`: weekly job, the admin Back up now button, `deploy.sh backup`, `deploy.sh snapshot` | Restoring everything into an empty system |
-| Bank packages | The question bank only, as v2 packages (`<provider>/<exam>/exam.json`, `images/`, `providers.json`), deterministic | `export_packages` (`deploy.sh bank-export`) | Loading the bank into any instance, or one exam, through the normal import path |
+| Kind           | Content                                                                                                                                                                                                                                                                                     | Made by                                        | Use                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Backup archive | One zip `certprepper-<UTC stamp>.zip`: `manifest.json` (row counts, image list), `tables/<name>.parquet` for every table except `imports`, `importitems`, `exports`, `backuprequests` and the four `mcp*` tables, and `images/<container>/<name>` for the pictures of `media` and `uploads` | `backup_data`, or the admin Back up now button | Restoring everything into an empty system                                           |
+| Bank packages  | The question bank only, as v2 packages (`<provider>/<exam>/exam.json`, `images/`, `providers.json`), deterministic                                                                                                                                                                          | `export_packages`                              | Loading the bank into any installation, or one exam, through the normal import path |
 
-The archive format is in [`backend/exams/backup/README.md`](../backend/exams/backup/README.md). Every archive is complete in itself; "the latest backup" is the newest `certprepper-*.zip` in the container listing.
+The archive format is in [`backend/exams/backup/README.md`](../backend/exams/backup/README.md). Every archive is complete in itself; "the latest backup" is the newest `certprepper-*.zip` in the `backups` container.
 
 ## Where backups live
 
-- Container `backups` of the app's storage account, or of the other account when `backup_storage_account_id` is set or `create_backup_account = true` (a separate GRS account with shared keys off, versioning and 30-day soft delete). The Terraform output `backup_location` names it. A backup in the main account is lost with the resource group, so use the separate account to survive that.
-- The weekly job (`backup_enabled`, Saturdays 03:00 UTC) keeps the newest 8 archives (`[backup] keep` in `system.toml`); archives from `deploy.sh up` and `snapshot` count towards the 8.
-- The admin Backups tab lists, downloads and deletes archives. Back up now queues a request on `backup-requests`, handled by the job `job-certprepper-bkreq-<suffix>`; the archive lands in the same container.
-- A lifecycle rule moves archives to Cool after 30 days, to Archive after 90 and deletes them after 365 (`backup_cool_after_days`, `backup_archive_after_days`, `backup_delete_after_days`; `0` disables a step; see the Terraform README). Deleting an archive is safe: nothing points to it. Deleted blobs are recoverable for 14 days in the main account and 30 days in the separate account.
-- Bank packages are written by `bank-export` to `exam_questions_backup/` on the machine that runs it; store them yourself.
+- The `backups` container of the blob store: the folder `/blobs/backups` in the `blobs` volume (`certprepper_blobs`). `docker compose down -v` deletes it with the rest, so copy archives out.
+- `backup_data` keeps the newest 8 archives (`[backup] keep` in `system.toml`, or `--keep N`). Schedule it with the host's cron, for example `docker compose -f <path>/deployment/local/docker-compose.yml exec -T backend python manage.py backup_data`.
+- The admin Backups tab lists, downloads and deletes archives. Back up now queues a request on `backup-requests`; the compose stack runs no worker for it, so start `python manage.py run_backup_request --forever` in the backend container to serve it.
+- Bank packages are written by `export_packages <folder>` into a folder you choose; store them yourself.
 
 ## Inspecting and checking a backup
 
 ```bash
-az storage blob list --auth-mode login --account-name <account> --container-name backups --prefix certprepper- -o table
-deployment/azure/deploy.sh restore-check              # newest backup
-deployment/azure/deploy.sh restore-check 20261103T020000Z
-deployment/azure/deploy.sh snapshot                   # back up now, then verify that backup
+docker compose exec backend python manage.py backup_data
+docker compose exec backend python manage.py restore_data --verify                    # newest backup
+docker compose exec backend python manage.py restore_data --verify --backup 20261103T020000Z
 ```
 
-- To read a table without restoring, download and unzip the blob, then `duckdb -c "select * from 'tables/questions.parquet' limit 10"`. Embedding vectors are bytes; a column of mixed values is JSON text.
-- `restore_data --verify` reads every table file and image completely, writes nothing and exits non-zero on any problem. A failing check means the backup cannot be trusted: fix the cause and run `snapshot` again.
-- `deploy.sh up` snapshots first: see the deploy README.
-
-### Archive tier
-
-An archive in the Archive tier cannot be downloaded or restored until it is rehydrated, which takes up to about 15 hours at standard priority. Hot, Cool and Cold blobs are read directly.
-
-```bash
-az storage blob set-tier --auth-mode login --account-name <account> --container-name backups --name certprepper-<stamp>.zip --tier Hot
-az storage blob show --auth-mode login --account-name <account> --container-name backups --name certprepper-<stamp>.zip --query properties.blobTier
-```
+- To read a table without restoring, download and unzip the archive, then `duckdb -c "select * from 'tables/questions.parquet' limit 10"`. Embedding vectors are bytes; a column of mixed values is JSON text.
+- `restore_data --verify` reads every table file and image completely, writes nothing and exits non-zero on any problem. A failing check means the backup cannot be trusted: fix the cause and run `backup_data` again.
 
 ## Recovery
 
-`deploy.sh redeploy`, and `deploy.sh up` on a fresh deployment, restore a backup after the code is deployed and print the choice first. `BANK` changes it:
+An empty system restores an archive in one of two ways: put `certprepper-<stamp>.zip` in `deployment/local/backups/` before the first start (the newest one is restored without the embeddings), or restore by hand.
 
-| `BANK` | Effect |
-|---|---|
-| `latest` | The newest archive in `backup_location`; skipped with a message when none exists. Default for `redeploy` and for `up` on a fresh deployment |
-| `<stamp>` | `certprepper-<stamp>.zip`, such as `20261103T020000Z`; fails when it does not exist |
-| `packages:<dir>` | Loads the bank packages in `<dir>` from your machine (section 2) |
-| `none` | No bank; default for `up` on an existing deployment, which keeps its data |
+```bash
+docker compose exec backend python manage.py restore_data --backup <stamp>                  # in the blob store
+docker compose exec backend python manage.py restore_data --file /backups/certprepper-<stamp>.zip   # a file from backups/
+```
 
-The restore never overwrites: a system that holds data refuses unless `restore_data --overwrite` is passed. A named stamp can be restored by hand with `deploy.sh restore --backup <stamp>`.
+`--skip-tables <name>` leaves a table out. The restore never overwrites: a system that holds data refuses unless `--overwrite` is passed. It stops with "the backup is damaged" when a row count differs from the manifest.
 
-### 1. A new instance after total loss
+### 1. A new installation after total loss
 
-1. Locate the archives. They survive only in a separate backup account or a copy; find the account (`create_backup_account` or `backup_storage_account_id`).
-2. Create new state: `terraform -chdir=deployment/azure/terraform workspace new <name>`, copy `terraform.tfvars` and set `backup_storage_account_id` to the backup account's id. Use a new `resource_group_name` if the old group still exists. A new subscription needs its own model quota (see the deploy README).
-3. Create the Entra app registration if needed and fill `ENTRA_*` in `.env`.
-4. `TF_WORKSPACE=<name> deployment/azure/deploy.sh up`. The apply takes 15 to 25 minutes, then the newest backup is restored (the snapshot is skipped on a first deployment). `restore_data` fails when a row count differs from the manifest.
-5. Deploy the agents: `deploy.sh agents`, set `TF_VAR_import_agent_url` and `TF_VAR_verify_agent_url`, then `deploy.sh apply` with `IMAGE_TAG`.
-6. Smoke test: open the site, sign in, check that `/api/health/` answers `"status":"ok"`, open an exam with pictures, answer a question and compare the exam and question counts with the manifest (`deploy.sh report`, Admin statistics).
-
-A scratch workspace with `scheduled_jobs = false` is a safe place to rehearse; destroy it afterwards.
+1. Copy the archive you kept into `deployment/local/backups/`.
+2. `cp .env.example .env`, set the passwords and the model, then `docker compose up --build -d`. The backend restores the archive on the first start.
+3. If a model is configured, rebuild the duplicate-search vectors: `docker compose exec backend python manage.py embed_questions`.
+4. Smoke test: open http://localhost:5173, sign in, check that `/api/health/` answers `"status":"ok"`, open an exam with pictures, answer a question and compare the exam and question counts with the manifest (Admin statistics).
 
 ### 2. The bank only, from packages
 
-1. `deploy.sh up`; the deployer holds the blob, queue and table data roles.
-2. `export STORAGE_ACCOUNT_NAME=<account>`, then `cd backend && python manage.py upload_packages ../exam_questions_backup --no-match --auto-approve --max-parallel 3`.
-3. The import agent processes one job per package; watch the jobs in the app. Then `deploy.sh embed` fills in the duplicate-search vectors.
+1. Start the stack without a backup in `backups/` (the first start loads `exam_questions/` the same way).
+2. `docker compose exec backend python manage.py upload_packages /data --no-match --auto-approve --max-parallel 3` for packages in `exam_questions/`; mount another folder to load packages from elsewhere.
+3. The import worker processes one job per package; watch the jobs in the app. Then `embed_questions` fills in the duplicate-search vectors.
 
-A package load calls the models for pictures, the completeness check and the area stage, so it is bound by the Foundry quota. A backup restore needs no model calls and is the faster path when an archive exists.
+A package load calls the models for pictures, the completeness check and the area stage, so it is bound by the model's rate limits. A backup restore needs no model calls and is the faster path when an archive exists.
 
 ### 3. One exam
 
 ```bash
-cd backend && STORAGE_ACCOUNT_NAME=<account> python manage.py upload_packages ../exam_questions_backup --exam <slug> --replace --auto-approve --no-match
+docker compose exec backend python manage.py upload_packages /data --exam <slug> --replace --auto-approve --no-match
 ```
 
-`--replace` deletes the exam's questions and loads the package again, so progress and flags on deleted questions are lost. Run `deploy.sh bank-export <dir> --exam <slug>` and `deploy.sh snapshot` first if the current state matters. A backup restore always covers the whole system.
+`--replace` deletes the exam's questions and loads the package again, so progress and flags on deleted questions are lost. Run `export_packages <folder> --exam <slug>` and `backup_data` first if the current state matters. A backup restore always covers the whole system.
 
 ### 4. What a backup does not hold
 
-| Missing | How it is recreated |
-|---|---|
-| Import jobs and items | Upload the dump or package again |
-| PDF exports | Rebuilt on request or by the weekly job; `backup_data --include-exports` can save them |
-| MCP OAuth tables | Clients and tokens are reissued when an assistant connects again |
-| Foundry deployments and project | Terraform (`foundry.tf`); check the quota |
-| Hosted agents | `deploy.sh agents`, then the agent URLs into `terraform.tfvars` |
-| Entra app registration | Created by hand; Terraform appends the redirect URIs |
-| Key Vault secrets | Terraform; the Entra client secret comes from `.env` |
-| Queues | Terraform creates them empty; unprocessed messages are lost |
-| Roles of agents and users | Terraform and `deploy.sh agents` grant the service roles; user roles are in the `users` table |
+| Missing               | How it is recreated                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| Import jobs and items | Upload the dump or package again                                                     |
+| PDF exports           | Rebuilt on request or by `app.weekly`; `backup_data --include-exports` can save them |
+| MCP OAuth tables      | Clients and tokens are reissued when an assistant connects again                     |
+| Queues                | Created empty by `ensure_storage`; unprocessed messages are lost                     |
+| Accounts from `.env`  | `ensure_users` recreates them on every start                                         |
+| Roles of other users  | In the `users` table, so the backup holds them                                       |

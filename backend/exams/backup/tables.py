@@ -47,7 +47,7 @@ def arrow_types():
 
 
 def entities_of(name):
-    """The rows of a table; a table that Terraform has not created yet counts as empty."""
+    """The rows of a table; a table that does not exist yet counts as empty."""
     try:
         yield from clients.table(name).query(Where())
     except RowNotFound:
