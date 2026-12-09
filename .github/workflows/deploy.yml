@@ -1,0 +1,17 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: [self-hosted, deploy]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync files
+        run: rsync -a --inplace --exclude .git ./ "$DEPLOY_PATH/"
+      - name: Start
+        run: cd "$DEPLOY_PATH/deployment/local" && docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d --build --remove-orphans
