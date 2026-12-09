@@ -3,6 +3,8 @@ services:
   postgres:
     profiles: ["bundled-db"]
   backend:
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
     depends_on: !reset []
     ports: !override
       - "8010:8000"
@@ -10,7 +12,12 @@ services:
   import-worker:
     networks: [default, central_postgres]
   mcp:
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
     networks: [default, central_postgres]
+  frontend:
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
 
 networks:
   central_postgres:
