@@ -18,11 +18,11 @@ services:
   backend:
     build: ../../backend
     environment: &backend-environment
-      POSTGRES_DSN: postgresql://certprepper:${POSTGRES_PASSWORD:-certprepper-dev}@postgres:5432/certprepper
+      POSTGRES_DSN: ${POSTGRES_DSN:-postgresql://certprepper:${POSTGRES_PASSWORD:-certprepper-dev}@postgres:5432/certprepper}
       BLOB_ROOT: /blobs
       DATA_DIR: /data
-      DEBUG: "1"
-      DJANGO_SECRET_KEY: dev-only-insecure-key
+      DEBUG: ${DEBUG:-1}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-insecure-key}
       DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-}
       DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-}
       TEST_USER_USERNAME: ${TEST_USER_USERNAME:-}

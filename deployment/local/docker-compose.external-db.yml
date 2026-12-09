@@ -1,0 +1,17 @@
+# Runs the stack on a PostgreSQL that already runs in the Docker network central_postgres.
+services:
+  postgres:
+    profiles: ["bundled-db"]
+  backend:
+    depends_on: !reset []
+    ports: !override
+      - "8010:8000"
+    networks: [default, central_postgres]
+  import-worker:
+    networks: [default, central_postgres]
+  mcp:
+    networks: [default, central_postgres]
+
+networks:
+  central_postgres:
+    external: true

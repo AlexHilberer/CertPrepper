@@ -30,6 +30,7 @@ flowchart LR
 | File                 | What it does                                                                                                                                                                                                                                        |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docker-compose.yml` | The services above; the code folders are mounted, so edits show at once. The backends are the defaults (`STORE_BACKEND=postgres`, `BLOB_BACKEND=filesystem`, `QUEUE_BACKEND=postgres`, `AUTH_PROVIDER=local`); the model settings come from `.env`. |
+| `docker-compose.external-db.yml` | Override that runs the stack on a PostgreSQL already running in the Docker network `central_postgres`; see External PostgreSQL below. |
 
 ## How it works
 
@@ -39,6 +40,10 @@ flowchart LR
 - **Backups.** Write an archive with `manage.py backup_data` (or download one from another installation), put it in `backups/` and start with an empty store. By hand: `docker compose exec backend python manage.py restore_data --file /backups/certprepper-<stamp>.zip` (add `--overwrite` for a system that holds data). The archive format is described in [`backend/exams/backup/`](../../backend/exams/backup/README.md).
 - **Embeddings.** A start-up restore leaves out the `embeddings` table: the vectors of the full bank are large. Duplicate detection needs them; with a model configured, `docker compose exec backend python manage.py embed_questions` rebuilds them (or restore a smaller archive with `--skip-tables` unset).
 - **Data.** Tables and queues live in the Docker volume `certprepper_postgres`, blobs (pictures, uploads, PDFs, backups) in `certprepper_blobs`; `docker compose down -v` deletes both.
+
+## External PostgreSQL
+
+`docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d --build --wait` leaves the bundled `postgres` service off (profile `bundled-db`), joins the API, worker and MCP server to the external network `central_postgres` and publishes the API on host port 8010. `POSTGRES_DSN` in `.env` names the server, for example `postgresql://certprepper:<password>@central-postgres:5432/central`; the role's `search_path` selects its schema. `DEBUG=0` and a random `DJANGO_SECRET_KEY` in `.env` switch off development mode; then the API sets secure cookies, so sign-in needs HTTPS in front of it.
 
 ## Interfaces
 
