@@ -11,9 +11,8 @@ from exams.backup import archives, export, layout
 from exams.backup.target import backup_container
 from exams.core.clock import utc_now
 from exams.store import backups
-from exams.store.azure_tables import AzureTable
 from exams.store.backend import RowChanged
-from exams.store.clients import queue
+from exams.store.clients import queue, table
 from exams.tests.support import StorageTestCase
 
 URL = "/api/admin/backups/"
@@ -80,7 +79,7 @@ class BackupApiTests(StorageTestCase):
         stale = backups.create_request("boss")
         stale.requested_at = (utc_now() - timedelta(hours=3)).isoformat()
         backups.save_request(stale)
-        with mock.patch.object(AzureTable, "replace", side_effect=RowChanged("taken")):
+        with mock.patch.object(type(table("backuprequests")), "replace", side_effect=RowChanged("taken")):
             self.assertFalse(backups.claim_lock("someone"))
         self.assertTrue(backups.claim_lock("real"))
 
@@ -229,7 +228,7 @@ class RunBackupRequestTests(StorageTestCase):
 
     def test_a_stale_pop_receipt_on_delete_does_not_crash_the_job(self):
         record = backups.create_request("boss")
-        with mock.patch("exams.store.azure_queues.AzureQueue.delete", side_effect=RuntimeError("stale")):
+        with mock.patch.object(type(queue("backup-requests")), "delete", side_effect=RuntimeError("stale")):
             run_command()
         self.assertEqual(backups.get_request(record.id).status, "done")
 

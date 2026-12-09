@@ -1,3 +1,7 @@
+from unittest import skipUnless
+
+from django.conf import settings
+
 from exams.store import azure_tables
 from exams.store.azure_tables import AzureTable, condition_of
 from exams.store.backend import Where
@@ -51,6 +55,7 @@ class ConditionTests(StorageTestCase):
         )
 
 
+@skipUnless(settings.STORE_BACKEND == "azure_tables", "the chunking is the Azure backend's")
 class ChunkedQueryTests(StorageTestCase):
     def test_ninety_five_row_keys_are_all_found_across_chunks(self):
         keys = [f"{number:06d}" for number in range(95)]

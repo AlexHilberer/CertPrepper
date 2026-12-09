@@ -56,9 +56,27 @@ def cached_client(kind, service_class):
 
 
 BACKENDS = {
-    "tables": ("STORE_BACKEND", {"azure_tables": "exams.store.azure_tables.AzureTables"}),
-    "blobs": ("BLOB_BACKEND", {"azure_blobs": "exams.store.azure_blobs.AzureBlobBackend"}),
-    "queues": ("QUEUE_BACKEND", {"azure_queues": "exams.store.azure_queues.AzureQueueBackend"}),
+    "tables": (
+        "STORE_BACKEND",
+        {
+            "azure_tables": "exams.store.azure_tables.AzureTables",
+            "postgres": "exams.store.postgres_tables.PostgresTables",
+        },
+    ),
+    "blobs": (
+        "BLOB_BACKEND",
+        {
+            "azure_blobs": "exams.store.azure_blobs.AzureBlobBackend",
+            "filesystem": "exams.store.filesystem_blobs.FilesystemBlobBackend",
+        },
+    ),
+    "queues": (
+        "QUEUE_BACKEND",
+        {
+            "azure_queues": "exams.store.azure_queues.AzureQueueBackend",
+            "postgres": "exams.store.postgres_queues.PostgresQueueBackend",
+        },
+    ),
 }
 
 
@@ -84,7 +102,9 @@ def container_name(name):
 
 
 def table(name):
-    return table_backend().table(name)
+    found = table_backend().table(name)
+    found.name = name
+    return found
 
 
 def queue(name):

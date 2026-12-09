@@ -49,12 +49,14 @@ class Where:
 class Table:
     """One table. Rows are replaced whole; a column that is missing from a row reads as absent."""
 
+    name = ""  # the logical table name, set by `clients.table`
+
     def get(self, partition: str, row: str) -> Entity:
         """The row, or `RowNotFound`."""
         raise NotImplementedError
 
     def query(self, where: Where = Where(), select: Sequence[str] | None = None) -> Iterator[Entity]:
-        """The rows that match; with `select` only those columns (and the keys) are read."""
+        """The rows that match; with `select` only those columns are read (name `PartitionKey` and `RowKey` when they are needed)."""
         raise NotImplementedError
 
     def upsert(self, entity: Mapping) -> str:

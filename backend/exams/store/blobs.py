@@ -18,7 +18,9 @@ class BlobInfo:
 class Blobs:
     """One container. Missing blobs read as `None`; deleting a missing blob is not an error."""
 
-    def put(self, name: str, data: bytes | BinaryIO, content_type: str, metadata: Mapping[str, str] | None = None) -> None:
+    def put(
+        self, name: str, data: bytes | BinaryIO, content_type: str, metadata: Mapping[str, str] | None = None
+    ) -> None:
         """Write the blob (bytes or a file object read to its end), replacing any earlier one."""
         raise NotImplementedError
 

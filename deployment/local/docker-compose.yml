@@ -12,10 +12,29 @@ services:
       - "10000:10000"
       - "10002:10002"
 
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: certprepper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-certprepper-dev}
+      POSTGRES_DB: certprepper
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certprepper"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ../../backend
     environment: &backend-environment
       STORAGE_CONNECTION_STRING: *storage-connection
+      STORE_BACKEND: ${STORE_BACKEND:-azure_tables}
+      BLOB_BACKEND: ${BLOB_BACKEND:-azure_blobs}
+      QUEUE_BACKEND: ${QUEUE_BACKEND:-azure_queues}
+      POSTGRES_DSN: postgresql://certprepper:${POSTGRES_PASSWORD:-certprepper-dev}@postgres:5432/certprepper
+      BLOB_ROOT: /blobs
       DATA_DIR: /data
       DEBUG: "1"
       DJANGO_SECRET_KEY: dev-only-insecure-key
@@ -54,6 +73,7 @@ services:
       - "8000:8000"
     depends_on:
       - azurite
+      - postgres
 
   import-worker:
     build: ../../backend
@@ -103,3 +123,4 @@ services:
 
 volumes:
   azurite:
+  postgres:

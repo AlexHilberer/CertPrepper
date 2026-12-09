@@ -37,11 +37,9 @@ def numbers_of_exam(user_id, exam_slug):
     return sorted(int(row["RowKey"].rsplit("|", 1)[1]) for row in rows)
 
 
-def _delete_range(low, high, partition=None):
+def _delete_where(where):
     by_person = {}
-    for row in table(NOTES).query(
-        Where(partition=partition, row_from=low, row_to=high), select=["PartitionKey", "RowKey"]
-    ):
+    for row in table(NOTES).query(where, select=["PartitionKey", "RowKey"]):
         by_person.setdefault(row["PartitionKey"], []).append(row["RowKey"])
     for person, keys in by_person.items():
         delete_rows(NOTES, person, keys)
@@ -49,10 +47,10 @@ def _delete_range(low, high, partition=None):
 
 def delete_for_exam(exam_slug):
     """Everybody's notes on one exam (a range over the `<exam>|` row-key prefix across the partitions)."""
-    _delete_range(f"{exam_slug}|", f"{exam_slug}}}")
+    _delete_where(Where(row_from=f"{exam_slug}|", row_to=f"{exam_slug}}}"))
 
 
 def forget_question(exam_slug, number):
     """Everybody's note on one question."""
     key = row_key(exam_slug, number)
-    _delete_range(key, key + "\0")
+    _delete_where(Where(row=key))

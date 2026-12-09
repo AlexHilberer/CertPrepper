@@ -2,7 +2,7 @@
 
 from azure.core import MatchConditions
 from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
-from azure.data.tables import EdmType, EntityProperty, TableServiceClient
+from azure.data.tables import EdmType, EntityProperty, TableServiceClient, TableTransactionError
 
 from exams.store import clients
 from exams.store.backend import Entity, RowChanged, RowExists, RowNotFound, Table, TableBackend, Where
@@ -128,9 +128,14 @@ class AzureTable(Table):
 
     def delete_many(self, partition, rows):
         for start in range(0, len(rows), BATCH_SIZE):
-            self.client.submit_transaction(
-                [("delete", {"PartitionKey": partition, "RowKey": row}) for row in rows[start : start + BATCH_SIZE]]
-            )
+            group = rows[start : start + BATCH_SIZE]
+            try:
+                self.client.submit_transaction(
+                    [("delete", {"PartitionKey": partition, "RowKey": row}) for row in group]
+                )
+            except TableTransactionError:
+                for row in group:
+                    self.delete(partition, row)
 
 
 class AzureTables(TableBackend):

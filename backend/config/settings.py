@@ -47,11 +47,17 @@ STORAGE_PREFIX = os.environ.get("STORAGE_PREFIX", "")
 STORE_BACKEND = os.environ.get("STORE_BACKEND", "azure_tables")
 BLOB_BACKEND = os.environ.get("BLOB_BACKEND", "azure_blobs")
 QUEUE_BACKEND = os.environ.get("QUEUE_BACKEND", "azure_queues")
+POSTGRES_DSN = os.environ.get("POSTGRES_DSN", "")
+BLOB_ROOT = os.environ.get("BLOB_ROOT", "/blobs")
 BACKUP_SCHEDULE_TEXT = os.environ.get("BACKUP_SCHEDULE_TEXT", "Saturdays at 03:00 UTC")
-if not (STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME):
+if "azure" in f"{STORE_BACKEND}{BLOB_BACKEND}{QUEUE_BACKEND}" and not (
+    STORAGE_CONNECTION_STRING or STORAGE_ACCOUNT_NAME
+):
     raise ImproperlyConfigured(
         "Set STORAGE_CONNECTION_STRING (Azurite or an account) or STORAGE_ACCOUNT_NAME (managed identity)"
     )
+if "postgres" in f"{STORE_BACKEND}{QUEUE_BACKEND}" and not POSTGRES_DSN:
+    raise ImproperlyConfigured("Set POSTGRES_DSN (postgresql://user:password@host:5432/database)")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MEDIA_URL = "/api/media/"

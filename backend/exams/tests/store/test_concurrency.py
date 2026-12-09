@@ -10,7 +10,6 @@ from exams.store import flags as flag_store
 from exams.store import progress as progress_store
 from exams.store import questions
 from exams.store import users as user_store
-from exams.store.azure_tables import AzureTable
 from exams.store.clients import table
 from exams.store.concurrency import ATTEMPTS, modify
 from exams.store.records import Flag
@@ -19,17 +18,18 @@ from exams.tests.support import StorageTestCase
 
 def rival_writes_after_read(client, rival, number=1):
     """Patch the reads of `client`'s table so `rival()` writes right after the `number`th one, the way a second request would."""
-    real, calls = AzureTable.get, []
+    table_class = type(client)
+    real, calls = table_class.get, []
 
     def racing(self, *args, **kwargs):
         entity = real(self, *args, **kwargs)
-        if self.client.table_name == client.client.table_name:
+        if self.name == client.name:
             calls.append(1)
             if len(calls) == number:
                 rival()
         return entity
 
-    return patch.object(AzureTable, "get", racing)
+    return patch.object(table_class, "get", racing)
 
 
 class ModifyTests(StorageTestCase):
