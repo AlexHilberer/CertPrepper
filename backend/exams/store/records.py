@@ -158,6 +158,7 @@ class Flag(Record):
     seen_at: str = ""
     messages: list = field(default_factory=list)  # the conversation: {id, role, username, text, at}
     edited_at: str = ""
+    proposal: dict = field(default_factory=dict)  # a sync conflict: {fields, origin} of the version that lost
 
 
 @dataclass
