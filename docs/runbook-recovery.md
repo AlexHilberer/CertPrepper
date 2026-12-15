@@ -1,6 +1,6 @@
 # Runbook: backups and recovery
 
-This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a fresh installation back. Run commands from `deployment/local/`; `docker compose exec backend` runs them in the backend container. Operations that belong to a cloud edition (resource groups, storage lifecycle, hosted agents) are described in the `certprepper-azure` repository.
+This runbook explains how CertPrepper's data is backed up, how to check a backup and how to bring a fresh installation back. Run commands from `deployment/local/`; `docker compose exec backend` runs them in the backend container. Operations that belong to a cloud edition (resource groups, storage lifecycle, hosted agents) are described in the `Azure-CertPrepper` repository.
 
 ## Decision flow
 
