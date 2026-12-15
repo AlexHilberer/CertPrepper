@@ -8,7 +8,7 @@ from exams.core.boilerplate import strip_boilerplate
 from exams.store.records import full_payload
 
 SEARCH_CHARS = 4000
-IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+IMAGE = re.compile(r"!\[[^\]]{0,300}\]\([^)\[]{0,2000}\)")
 HTML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 URL = re.compile(r"(?:https?://|www\.)\S+")
 NON_WORD = re.compile(r"[\W_]+")

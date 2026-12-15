@@ -16,7 +16,7 @@ from exams.imports.walk import walk_strings
 from exams.questions.schema import FORMAT, check_question, from_internal
 from exams.store import catalog, files, panels, questions
 
-IMAGE_LINK = re.compile(r"(!\[[^\]]*\]\()(/api/(?:media|uploads)/[^)\s]+)((?:\s+\"[^\"]*\")?\))")
+IMAGE_LINK = re.compile(r"(!\[[^\]]{0,300}\]\()(/api/(?:media|uploads)/[^)\s\[]{1,2000})((?:\s+\"[^\"]{0,300}\")?\))")
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 UNVERIFIED_NOTE = "Unverified in the source system."
 

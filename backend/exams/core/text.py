@@ -5,7 +5,7 @@ pictures it refers to.
 import html
 import re
 
-IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+IMAGE = re.compile(r"!\[([^\]]{0,300})\]\(([^)\s\[]{1,2000})(?:\s+\"[^\"]{0,300}\")?\)")
 LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.S)
 INLINE_CODE = re.compile(r"`([^`\n]*)`")

@@ -15,7 +15,7 @@ BATCH = setting("imports", "completeness_batch")
 SNIPPET = setting("imports", "completeness_snippet_chars")
 SYSTEM = prompt("completeness_system")
 NOTE = "Missing information: {reason}"
-PICTURE = re.compile(r"!\[([^\]]*)\]\([^)\s]+\)")
+PICTURE = re.compile(r"!\[([^\]]{0,300})\]\([^)\s\[]{1,2000}\)")
 
 
 def schema():
