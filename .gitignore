@@ -25,3 +25,7 @@ backend/exams/build_info.py
 !frontend/public/certprepper-questions-example.zip
 exam_questions_backup/
 deployment/local/backups/
+sync/.env
+sync/work/*
+!sync/work/.gitkeep
+sync/.lock
