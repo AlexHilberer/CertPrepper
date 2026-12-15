@@ -4,7 +4,7 @@ The daily job that keeps this system and a second one (the peer, for example the
 
 ## Quick start
 
-1. One time: copy `.env.example` to `.env` and fill in the peer (its backend folder, storage plug-ins and the credentials they read). For the Azure edition see its repository, `Azure-CertPrepper`.
+1. One time: copy `.env.example` to `.env` and fill in the peer: a ready `PEER_IMAGE` (this machine then needs none of the peer's code; `docker login` to its registry once) or a `PEER_BACKEND` folder to build it from, plus the storage plug-ins and the credentials they read. For the Azure edition see its repository, `Azure-CertPrepper`, which builds and publishes the image.
 2. Start the local stack (`deployment/local`).
 3. Run `sync/run.sh`. It is a dry run: it exports both systems, compares them and prints what it would do, and changes nothing.
 4. Happy with the report? Run `SYNC_APPLY=1 sync/run.sh` (or set `SYNC_APPLY=1` in `.env`). An orchestrator only needs this one command once a day.
@@ -16,7 +16,7 @@ Questions, edits, flags and every person's learning data (progress, study, notes
 
 ## Where it fits
 
-Outside the code layers. `run.sh` calls `manage.py peer_sync` in the running compose stack (this system) and in a container built from the peer's backend (`docker-compose.yml`); the rules are in [`backend/exams/peersync/`](../backend/exams/peersync/README.md). Both sides exchange files through `work/`, which the local backend mounts at `/sync-work`.
+Outside the code layers. `run.sh` calls `manage.py peer_sync` in the running compose stack (this system) and in a container of the peer's backend image (`docker-compose.yml`); the rules are in [`backend/exams/peersync/`](../backend/exams/peersync/README.md). Both sides exchange files through `work/`, which the local backend mounts at `/sync-work`.
 
 ## Files
 
@@ -26,6 +26,7 @@ The settings are in `.env.example`; copy it to `.env` (git-ignored).
 | --- | --- |
 | `run.sh` | The start command: backs up both systems (apply only), exports, compares, applies, remembers the agreement. |
 | `docker-compose.yml` | The `peer` service: the peer's backend image pointed at its storage by `PEER_*` settings. |
+| `docker-compose.build.yml` | Added by `run.sh` when no `PEER_IMAGE` is set: builds the image from `PEER_BACKEND`. |
 | `tests/` | `test_run.sh` checks `run.sh` against stub systems. |
 | `work/` | The exchange folder; the snapshots in it hold user data and are deleted when the run ends. |
 

@@ -1,9 +1,10 @@
 name: certprepper-sync
 
-# The second system: the backend of the other edition (a folder with its plug-ins and this engine), pointed at its storage.
+# The second system: an image of the other edition's backend (with its plug-ins and this engine), pointed at its storage.
+# Without PEER_IMAGE, run.sh adds docker-compose.build.yml, which builds that image from PEER_BACKEND.
 services:
   peer:
-    build: ${PEER_BACKEND:?set PEER_BACKEND in sync/.env}
+    image: ${PEER_IMAGE:-certprepper-sync-peer}
     env_file: .env
     environment:
       STORE_BACKEND: ${PEER_STORE_BACKEND:?set PEER_STORE_BACKEND in sync/.env}

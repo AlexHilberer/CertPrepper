@@ -51,5 +51,20 @@ fresh
 echo "SYNC_APPLY=1" > "$root/sync/.env"
 check "the environment wins over .env" "$(SYNC_APPLY=0 run >/dev/null; grep -c 'commit' "$root/calls")" 0
 
+fresh
+unset SYNC_PEER_CMD
+mkdir -p "$root/bin"
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/docker"\n' "$root" > "$root/bin/docker"
+chmod +x "$root/bin/docker"
+PATH="$root/bin:$PATH" run >/dev/null
+check "without PEER_IMAGE the peer image is built from PEER_BACKEND" "$(grep -c 'docker-compose.build.yml' "$root/docker")" "$(grep -c 'peer' "$root/docker")"
+fresh
+unset SYNC_PEER_CMD
+mkdir -p "$root/bin"
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/docker"\n' "$root" > "$root/bin/docker"
+chmod +x "$root/bin/docker"
+PATH="$root/bin:$PATH" PEER_IMAGE=registry.example/peer:1 run >/dev/null
+check "with PEER_IMAGE nothing is built" "$(grep -c 'docker-compose.build.yml' "$root/docker")" 0
+
 [ "$failures" -eq 0 ] && echo "All checks passed." || echo "$failures check(s) failed."
 exit "$failures"
