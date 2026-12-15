@@ -1,9 +1,9 @@
 import json
-from unittest import mock
 import tempfile
 from contextlib import contextmanager
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 from uuid import uuid4
 
 from django.core.management import call_command
