@@ -61,7 +61,7 @@ cp .env.example .env          # set the passwords, optionally the model; it star
 docker compose up --build -d
 ```
 
-The first start creates the tables and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job).
+The first start creates the tables and the accounts from `.env`, restores the newest backup archive from `deployment/local/backups/` when there is one (otherwise it queues every package in `exam_questions/` as an import job). New packages are imported with [`ingest/run.sh`](ingest/README.md), which skips what the bank already holds.
 
 | What       | Where                      |
 | ---------- | -------------------------- |
@@ -82,6 +82,7 @@ Every folder with code has its own README; [`docs/README.md`](docs/README.md) in
 | [`backend/`](backend/README.md)                   | The Django API: [`exams/`](backend/exams/README.md) (the application, split into areas), [`config/`](backend/config/README.md) (settings and tunable limits), [`mcp_server/`](backend/mcp_server/README.md) |
 | [`frontend/`](frontend/README.md)                 | The React app in [`src/`](frontend/src/README.md) and the browser checks in [`uicheck/`](frontend/uicheck/README.md)                                                                                        |
 | [`exporter/`](exporter/README.md)                 | The PDF worker                                                                                                                                                                                              |
+| [`ingest/`](ingest/README.md)                     | Upload location for new question packages and the one command that imports only what is new                                                                                                                 |
 | [`deployment/local/`](deployment/local/README.md) | Self-hosted: Docker Compose, `.env.example`, a folder for backup archives                                                                                                                                   |
 | [`docs/`](docs/README.md)                         | Architecture, design decisions, recovery runbook, README checker                                                                                                                                            |
 

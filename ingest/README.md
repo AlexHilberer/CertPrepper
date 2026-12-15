@@ -1,0 +1,38 @@
+# ingest
+
+The upload location for new question packages and the one command that imports them.
+
+## Purpose
+
+New questions turn up now and then (your own notes, courses, a bank someone shares). This folder is the drop box for them and has little to do with the application itself: put packages into `inbox/`, start `run.sh`, and everything the question bank does not hold yet is imported. An orchestrating system only needs to call that one command.
+
+## Where it fits
+
+Outside the code layers. `run.sh` calls the backend command `manage.py upload_packages --skip-known` in the running compose stack of [`deployment/local`](../deployment/local/README.md), which mounts this folder read-only at `/ingest`. The skipping logic is in [`backend/exams/imports/known.py`](../backend/exams/imports/README.md).
+
+## Files
+
+| File                | What it does                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `run.sh`            | The start command: moves the inbox into a work folder, imports it, deletes the work folder on success. |
+| `tests/`            | `test_run.sh` checks `run.sh` against a stub backend.                                                  |
+| `inbox/`            | The upload location; its contents are git-ignored (only `.gitkeep` stays).                             |
+
+## How it works
+
+1. **Drop.** Put packages into `inbox/` as `<provider>/<exam>/exam.json` plus `images/` (the format of [`exam_questions/`](../README.md), optional `providers.json` next to them). Copy a package under a name that starts with a dot and rename it when complete: entries starting with a dot are ignored.
+2. **Start.** `ingest/run.sh` (the stack must be running). A second call while one runs exits with 75.
+3. **Batch.** The inbox entries are moved into `work/<timestamp>/` (created by `run.sh`, git-ignored), so files dropped during a run wait for the next one.
+4. **Import.** `upload_packages --skip-known --auto-approve --max-parallel 3` finds each package's exam by its code or by the end of the folder name (a longer code does not create a second exam), drops every question the exam already holds, and loads the rest through the normal import pipeline. Known questions never reach a model. A question counts as known when its text, its answer key and its pictures (compared by content) match; a picture an earlier import turned into text is recognised through the cached reading, else the question is read again once. Existing questions are never changed; an edited question is usually discarded as "Already in the exam", so fix those in the app.
+5. **Clean up.** Exit 0 (everything imported or nothing to do) deletes the work folder. Any other exit keeps it, and the next run tries it first. The command exits non-zero when a job failed, an exam cannot be found unambiguously, an exam is deleted or has an unfinished job (also one waiting for review), an entry of the batch is not a package, or the wait times out (4 hours). A failing batch does not stop the later ones.
+
+`run.sh --bank` loads the whole bank folder `exam_questions/` the same way for a fresh system (without the duplicate check for new exams); it moves and deletes nothing.
+
+## Interfaces
+
+- **Command:** `ingest/run.sh [--bank]`. Exit codes: 0 done, 75 another run is active, others from the import.
+- **Environment:** `INGEST_CMD` (replaces `docker compose … exec -T backend python manage.py`), `INGEST_MOUNT` (default `/ingest`), `INGEST_BANK` (default `/data`).
+
+## Tests
+
+`bash ingest/tests/test_run.sh`; the backend part is `exams.tests.imports.test_skip_known`.
