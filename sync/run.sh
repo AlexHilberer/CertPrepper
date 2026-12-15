@@ -9,7 +9,10 @@ requested="${SYNC_APPLY-}"
 [ -n "$requested" ] && SYNC_APPLY="$requested"
 # The two commands run peer_sync inside each system; SYNC_LOCAL_CMD and SYNC_PEER_CMD replace them (the tests use stubs).
 local_cmd="${SYNC_LOCAL_CMD:-docker compose -f $here/../deployment/local/docker-compose.yml exec -T backend python manage.py}"
-peer_cmd="${SYNC_PEER_CMD:-docker compose -f $here/docker-compose.yml run --rm -T peer python manage.py}"
+# A ready PEER_IMAGE is pulled as it is; without one the image is built from the PEER_BACKEND folder.
+peer_files="-f $here/docker-compose.yml"
+[ -z "${PEER_IMAGE-}" ] && peer_files="$peer_files -f $here/docker-compose.build.yml"
+peer_cmd="${SYNC_PEER_CMD:-docker compose $peer_files run --rm -T peer python manage.py}"
 mount="${SYNC_MOUNT:-/sync-work}/run"
 apply=0
 [ "${SYNC_APPLY:-0}" = "1" ] && [ "${1:-}" != "--dry-run" ] && apply=1

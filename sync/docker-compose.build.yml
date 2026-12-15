@@ -1,0 +1,3 @@
+services:
+  peer:
+    build: ${PEER_BACKEND:?set PEER_IMAGE or PEER_BACKEND in sync/.env}
