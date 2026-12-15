@@ -48,7 +48,7 @@ flowchart LR
     Seams -.-> Other["Another edition's modules"]
 ```
 
-Another edition (for example the Azure edition in the separate `certprepper-azure` repository) merges this repository and supplies its own backend classes and edition module. See [`deployment/local/`](../deployment/local/README.md), [`backend/exams/store/`](../backend/exams/store/README.md) and [`frontend/src/shared/edition/`](../frontend/src/shared/edition/README.md).
+Another edition (for example the Azure edition in the separate `Azure-CertPrepper` repository) merges this repository and supplies its own backend classes and edition module. See [`deployment/local/`](../deployment/local/README.md), [`backend/exams/store/`](../backend/exams/store/README.md) and [`frontend/src/shared/edition/`](../frontend/src/shared/edition/README.md).
 
 ## Layers
 

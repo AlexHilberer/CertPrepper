@@ -154,7 +154,7 @@ The data and platform code sits behind neutral interfaces chosen by settings, ea
 | `MODEL_TOKEN_PROVIDER` | empty        | Bearer token for model calls    |
 | `MCP_IDENTITY`         | `local`      | Identity of the MCP server      |
 
-The frontend picks an edition module at build time (`VITE_EDITION`, `frontend/src/shared/edition/`) for an external sign-in and analytics. A cloud edition for Azure (Terraform, Functions, Static Web Apps, hosted agents) is kept in the separate `certprepper-azure` repository, which merges this one and plugs its own backends into the settings above.
+The frontend picks an edition module at build time (`VITE_EDITION`, `frontend/src/shared/edition/`) for an external sign-in and analytics. A cloud edition for Azure (Terraform, Functions, Static Web Apps, hosted agents) is kept in the separate `Azure-CertPrepper` repository, which merges this one and plugs its own backends into the settings above.
 
 ## Data format
 
