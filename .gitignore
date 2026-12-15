@@ -4,6 +4,10 @@ __pycache__/
 node_modules/
 frontend/dist/
 exam_questions/
+new_questions/
+ingest/inbox/*
+ingest/work/
+!ingest/inbox/.gitkeep
 .pytest_cache/
 .venv/
 *.zip
