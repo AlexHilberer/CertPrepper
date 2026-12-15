@@ -13,7 +13,7 @@ from exams.ai.prompt_text import prompt
 from exams.ai.schema import STR, strict
 from exams.store import files, lifecycle, questions
 
-LINK = re.compile(r"!\[([^\]]*)\]\(((?:/api/media/|/api/uploads/|/api/imports/[^/\s)]+/images/)[^)\s]+)\)")
+LINK = re.compile(r"!\[([^\]]{0,300})\]\(((?:/api/media/|/api/uploads/|/api/imports/[^/\s)]+/images/)[^)\s\[]{1,2000})\)")
 KINDS = {"table", "code", "text"}
 MIN_CONFIDENCE = 0.9
 MAX_CHARS = 8000
