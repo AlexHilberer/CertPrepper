@@ -56,6 +56,20 @@ class Applier:
         if catalog.get_provider(op["data"]["slug"], include_deleted=True) is None:
             catalog.save_provider(Provider.from_dict(op["data"]))
 
+    def do_provider_settings(self, op):
+        provider = catalog.get_provider(op["slug"], include_deleted=True)
+        if provider is not None:
+            catalog.save_provider(Provider.from_dict({**provider.to_dict(), **op["fields"]}))
+            self.done["provider_settings"] += 1
+
+    def do_exam_settings(self, op):
+        def change(exam):
+            for name, value in op["fields"].items():
+                setattr(exam, name, value)
+
+        if catalog.update_exam(op["slug"], change) is not None:
+            self.done["exam_settings"] += 1
+
     def do_exam(self, op):
         if catalog.get_exam(op["data"]["slug"], include_deleted=True) is None:
             catalog.save_exam(Exam.from_dict(self.real(op["data"])))

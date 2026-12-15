@@ -23,6 +23,11 @@ EXAM_COPY_FIELDS = (
 )
 
 
+EXAM_SETTINGS = ("code", "title", "description", "official_url", "level", "is_retired", "deleted_at")
+PROVIDER_SETTINGS = ("name", "website_url", "levels", "deleted_at")
+SETTINGS_FIELDS = {"exam": EXAM_SETTINGS, "provider": PROVIDER_SETTINGS}
+
+
 def other(side):
     return "peer" if side == "local" else "local"
 
@@ -44,7 +49,7 @@ def index(snapshot):
 
 
 class Plan:
-    def __init__(self, local, peer, state, exclude=()):
+    def __init__(self, local, peer, state, exclude=(), settings=None):
         self.snapshots = {"local": local, "peer": peer}
         self.found = {"local": index(local), "peer": index(peer)}
         self.state, self.exclude = state, {item.lower() for item in exclude}
@@ -52,9 +57,17 @@ class Plan:
         self.report = Counter()
         self.pairs = {}
         self.removed_exams = set()
+        self.settings_in, self.settings_out = settings or {}, {}
 
     def run(self):
+        self.agree_settings("provider", self.found["local"]["providers"], self.found["peer"]["providers"])
         self.providers_and_exams()
+        local_exams, peer_exams = self.found["local"]["exams"], self.found["peer"]["exams"]
+        self.agree_settings(
+            "exam",
+            {slug: row for slug, row in local_exams.items() if slug not in self.removed_exams},
+            {slug: row for slug, row in peer_exams.items() if slug not in self.removed_exams},
+        )
         for slug in sorted(self.found["local"]["exams"].keys() & self.found["peer"]["exams"].keys()):
             if slug in self.removed_exams:
                 continue
@@ -68,6 +81,7 @@ class Plan:
             "state": {slug: pairs for slug, pairs in self.pairs.items()},
             "report": dict(self.report),
             "pictures": self.pictures(),
+            "settings": self.settings_out,
         }
 
     def add(self, side, op, counter=None):
@@ -81,6 +95,7 @@ class Plan:
             for slug, row in sorted(theirs["providers"].items()):
                 if slug not in mine["providers"]:
                     self.add(side, {"op": "provider", "data": row}, "providers_copied")
+                    self.remember_settings("provider", slug, row)
             for slug, row in sorted(theirs["exams"].items()):
                 if slug not in mine["exams"] and self.untouched_since_sync(other(side), slug):
                     self.add(other(side), {"op": "delete_exam", "slug": slug}, "exams_deleted")
@@ -91,11 +106,38 @@ class Plan:
                     self.add(
                         side, {"op": "exam", "data": {name: row[name] for name in EXAM_COPY_FIELDS}}, "exams_copied"
                     )
+                    self.remember_settings("exam", slug, row)
                     continue
                 known = {area["name"].casefold() for area in mine["exams"][slug]["areas"]}
                 missing = [area["name"] for area in row["areas"] if area["name"].casefold() not in known]
                 if missing:
                     self.add(side, {"op": "areas", "exam": slug, "names": missing})
+
+    def remember_settings(self, kind, slug, row):
+        self.settings_out[f"{kind}:{slug}"] = canon.digest({name: row.get(name) for name in SETTINGS_FIELDS[kind]})
+
+    def agree_settings(self, kind, local_rows, peer_rows):
+        """Settings of things both systems hold: a change on one side only travels; on both, this system's wins.
+
+        There are no edit times to compare, and the first sync of settings that differ changes nothing.
+        """
+        fields = SETTINGS_FIELDS[kind]
+        for slug in sorted(local_rows.keys() & peer_rows.keys()):
+            rows, key = {"local": local_rows[slug], "peer": peer_rows[slug]}, f"{kind}:{slug}"
+            hashes = {side: canon.digest({name: rows[side].get(name) for name in fields}) for side in SIDES}
+            base = self.settings_in.get(key)
+            if hashes["local"] == hashes["peer"]:
+                self.settings_out[key] = hashes["local"]
+                continue
+            if base is None:
+                self.report["settings_differ_no_base"] += 1
+                continue
+            winner = "peer" if hashes["local"] == base else "local"
+            if base not in hashes.values():
+                self.report["settings_conflicts"] += 1
+            data = {name: rows[winner].get(name) for name in fields}
+            self.add(other(winner), {"op": f"{kind}_settings", "slug": slug, "fields": data}, f"{kind}_settings")
+            self.settings_out[key] = hashes[winner]
 
     def untouched_since_sync(self, side, slug):
         """Whether the last sync knew this exam and `side` still holds exactly what was agreed (so the other side deleted it)."""
@@ -257,6 +299,6 @@ class Plan:
         return wanted
 
 
-def plan_sync(local, peer, state, exclude=()):
+def plan_sync(local, peer, state, exclude=(), settings=None):
     """The operations each system has to run to agree, the new agreed state and a count of what happens."""
-    return Plan(local, peer, state, exclude).run()
+    return Plan(local, peer, state, exclude, settings).run()
