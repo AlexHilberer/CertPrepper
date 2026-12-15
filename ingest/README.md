@@ -33,7 +33,9 @@ Outside the code layers. `run.sh` calls the backend command `manage.py upload_pa
 4. **Import.** `upload_packages --skip-known --auto-approve --max-parallel 3` finds each package's exam by its code or by the end of the folder name (a longer code does not create a second exam), drops every question the exam already holds, and loads the rest through the normal import pipeline. Known questions never reach a model. A question counts as known when its text, its answer key and its pictures (compared by content) match; a picture an earlier import turned into text is recognised through the cached reading, else the question is read again once. Existing questions are never changed; an edited question is usually discarded as "Already in the exam", so fix those in the app.
 5. **Clean up.** Exit 0 (everything imported or nothing to do) deletes the work folder. Any other exit keeps it, and the next run tries it first. The command exits non-zero when a job failed, an exam cannot be found unambiguously, an exam is deleted or has an unfinished job (also one waiting for review), an entry of the batch is not a package, or the wait times out (4 hours). A failing batch does not stop the later ones.
 
-`run.sh --bank` loads the whole bank folder `exam_questions/` the same way for a fresh system (without the duplicate check for new exams); it moves and deletes nothing.
+## Bank mode
+
+`run.sh --bank` is the same job with another source: instead of `inbox/` it reads the whole bank folder `exam_questions/` (mounted at `/data`) and imports what the database does not hold yet, with the same `--skip-known` check. It moves and deletes nothing. Use it for a fresh system, and after files were added to `exam_questions/` (they are only files until imported; the app and the [sync](../sync/README.md) work on the database, so new files reach neither the app nor the second system before this run). Exams that are new to the database are loaded without the duplicate check.
 
 ## Interfaces
 

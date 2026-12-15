@@ -29,6 +29,8 @@ The settings are in `.env.example`; copy it to `.env` (git-ignored).
 | `tests/` | `test_run.sh` checks `run.sh` against stub systems. |
 | `work/` | The exchange folder; the snapshots in it hold user data and are deleted when the run ends. |
 
+The sync compares the databases of both systems, not the files in `exam_questions/`. Import new files first with [`ingest/run.sh --bank`](../ingest/README.md), then run the sync.
+
 ## What happens to conflicts
 
 - The same question on both sides is recognised by its text, pictures and answers, not by its number. A question new on one side is copied with a free number on the other side; people's progress follows it.
