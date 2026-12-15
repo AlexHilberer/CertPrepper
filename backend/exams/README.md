@@ -29,7 +29,7 @@ flowchart TB
     assistants --> media
 ```
 
-An arrow leads from a package to the packages that import it; a package may import every package above it, not only its neighbour. `management/`, `backup/` and `tests/` are tooling on top and may use anything. `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate [`../mcp_server/`](../mcp_server/README.md) package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `study` and `assistants`.
+An arrow leads from a package to the packages that import it; a package may import every package above it, not only its neighbour. `management/`, `backup/`, `peersync/` and `tests/` are tooling on top and may use anything. `tests/architecture/test_layers.py` reads every import and fails on an upward or sideways one. The separate [`../mcp_server/`](../mcp_server/README.md) package may use `core`, `store`, `ai`, `accounts`, `catalog`, `questions`, `study` and `assistants`.
 
 ## Files
 
@@ -55,6 +55,7 @@ An arrow leads from a package to the packages that import it; a package may impo
 | [`assistants/`](assistants/README.md) | The question assistant, the voice page and the data behind the MCP server                                                   |
 | [`media/`](media/README.md)           | Uploads and streaming of pictures and PDFs behind the login                                                                 |
 | [`backup/`](backup/README.md)         | Backing up and restoring all data                                                                                           |
+| [`peersync/`](peersync/README.md)     | Keeping the questions and the people's data of two systems in step (the engine of the sync job)                            |
 | [`management/`](management/README.md) | Management commands, also the entry points of the background jobs                                                           |
 | [`tests/`](tests/README.md)           | The test suite, mirroring the areas                                                                                         |
 

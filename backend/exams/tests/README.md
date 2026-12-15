@@ -25,6 +25,7 @@ It is tooling on top of every layer, like [`management/`](../management/README.m
 | `fixtures/`      | The fixture bank as an upload package: `providers.json` and `microsoft/demo-100/exam.json` (v2).                                                                                           |
 | `imports/`       | Bulk import: JSON, ZIP and PDF flows, duplicates, commit, uploads in pieces, the package upload command.                                                                                   |
 | `media/`         | Uploads, crop records and file streaming.                                                                                                                                                  |
+| `peersync/`      | The planner on small snapshots (pairing, conflicts, people, documents) and two systems simulated with two storage prefixes. |
 | `pdf_samples.py` | `make_pdf` (tiny valid PDFs: text pages and blank pages that poppler reads as scans) and `item` (a model-extracted PDF item) for the PDF import tests.                                     |
 | `study/`         | Study record, exam composition, progress and attempts, one folder per mode.                                                                                                                |
 | `questions/`     | Question endpoints, validation, flags, problems, trash, panels, question edits, the public format.                                                                                         |

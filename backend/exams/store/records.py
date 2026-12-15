@@ -162,6 +162,17 @@ class Flag(Record):
 
 
 @dataclass
+class SyncPair(Record):
+    """One question both systems hold and the hashes of its content on each side when they last agreed."""
+
+    exam: str
+    local: int
+    peer: int
+    local_hash: str
+    peer_hash: str
+
+
+@dataclass
 class ExportRecord(Record):
     exam: str
     key: str

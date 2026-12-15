@@ -49,6 +49,7 @@ services:
       - blobs:/blobs
       - ../../exam_questions:/data:ro
       - ../../ingest:/ingest:ro
+      - ../../sync/work:/sync-work
       - ./backups:/backups:ro
     ports:
       - "8010:8000"
