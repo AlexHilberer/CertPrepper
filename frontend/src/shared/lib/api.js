@@ -208,6 +208,8 @@ export const api = {
     request(`/api/exams/${examSlug}/study/notes/${number}/`, { method: 'PUT', body: { text } }),
   setStudyHidden: (examSlug, number, hidden) =>
     request(`/api/exams/${examSlug}/study/hidden/`, { method: 'PUT', body: { number, hidden } }),
+  userAnalysis: () => request('/api/admin/user-analysis/'),
+  userAnalysisOf: userId => request(`/api/admin/user-analysis/${encodeURIComponent(userId)}/`),
   hiddenQuestions: ({ exam, limit } = {}) => request(`/api/admin/hidden-questions/${queryString({ exam, limit })}`),
   deleteStudyResults: (examSlug, { number, mode } = {}) =>
     request(`/api/exams/${examSlug}/study/${number ? `${number}/` : ''}${queryString({ mode })}`, {

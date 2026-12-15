@@ -3,7 +3,7 @@ from exams.store.clients import table
 from exams.store.concurrency import modify_record
 from exams.store.documents import decode
 from exams.store.records import Study, now_iso
-from exams.store.tables import delete_row, get_record
+from exams.store.tables import delete_row, get_record, list_records
 
 STUDY = "study"
 
@@ -61,6 +61,15 @@ def forget_question(exam_slug, number):
                 modify_study(row["PartitionKey"], row["RowKey"], change)
             except RowNotFound:
                 pass  # the person's record was removed meanwhile
+
+
+def all_studies():
+    """Every person's record of every exam."""
+    return (Study.from_dict(decode(row)) for row in table(STUDY).query(Where()))
+
+
+def studies_of_user(user_id):
+    return list_records(STUDY, user_id, Study)
 
 
 def hidden_rows():
