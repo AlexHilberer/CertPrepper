@@ -2,6 +2,13 @@
 
 The upload location for new question packages and the one command that imports them.
 
+## Quick start
+
+1. Start the stack (`deployment/local`).
+2. Put new packages (`<provider>/<exam>/exam.json` plus `images/`) into `ingest/inbox/`.
+3. Run `ingest/run.sh`.
+4. Exit 0: everything new is imported and the inbox is empty. Exit 1: look at the output; the failed batch stays in `ingest/work/` and is tried again at the next run. Exit 75: another run is active.
+
 ## Purpose
 
 New questions turn up now and then (your own notes, courses, a bank someone shares). This folder is the drop box for them and has little to do with the application itself: put packages into `inbox/`, start `run.sh`, and everything the question bank does not hold yet is imported. An orchestrating system only needs to call that one command.
