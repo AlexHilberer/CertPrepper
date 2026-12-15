@@ -31,7 +31,7 @@ panel_jaccard = 0.5         # two case studies or scenarios are the same text fr
 panel_containment = 0.8     # ... or when the smaller one lies this much inside the other ...
 panel_min_words = 15        # ... (containment only counts for texts of at least this many words)
 
-[pdf]  # reading a PDF dump
+[pdf]  # reading a PDF of notes or questions
 window_pages = 7            # pages the model reads at once
 window_overlap = 2          # pages a window repeats from the previous one
 answer_lookahead_pages = 6  # most pages after a question that are searched for its answer when the windows did not show one
@@ -44,7 +44,7 @@ tool_timeout_seconds = 300  # per poppler call
 workers = 6                 # model calls running at once inside one import
 max_page_aspect = 4         # a page more elongated than this is refused
 max_page_area = 4000000     # points squared; A0 is about 2,000,000
-topic_limit = 12            # topics a dump may name before they are no longer used as areas
+topic_limit = 12            # topics a PDF may name before they are no longer used as areas
 areas_batch = 40            # questions per area-sorting call
 areas_snippet_chars = 400   # characters of a question shown to the area sorter
 scenario_min_shared_blocks = 2     # consecutive questions sharing this many opening blocks share a scenario ...
