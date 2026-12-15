@@ -1,4 +1,4 @@
-from exams.store.backend import Where
+from exams.store.backend import RowNotFound, Where
 from exams.store.clients import table
 from exams.store.documents import decode
 from exams.store.records import SyncPair
@@ -16,9 +16,12 @@ def pairs_of(exam_slug):
 def all_pairs():
     """{exam slug: {local number: SyncPair}} for every exam."""
     found = {}
-    for row in table(SYNCSTATE).query(Where()):
-        pair = SyncPair.from_dict(decode(row))
-        found.setdefault(pair.exam, {})[pair.local] = pair
+    try:
+        for row in table(SYNCSTATE).query(Where()):
+            pair = SyncPair.from_dict(decode(row))
+            found.setdefault(pair.exam, {})[pair.local] = pair
+    except RowNotFound:  # a system that never synced has no such table yet
+        pass
     return found
 
 
