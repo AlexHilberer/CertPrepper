@@ -18,6 +18,7 @@ The worker is the management command `process_imports`, which polls the queues `
 
 | File      | What it does                                                                                                                       |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `known.py` | Recognises the questions of a package an exam already holds (text plus pictures, no model) and writes a package without them; finds the exam of a package by code or folder name. |
 | `walk.py` | `walk_strings(value, change)`: a copy of nested lists and dicts with `change` applied to every text (used to rewrite image links). |
 | `urls.py` | The routes under `/api/imports/` (list, create, pieces, complete, start, exam, retry, commit, items, decision, bulk).              |
 
@@ -57,6 +58,8 @@ Job statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `do
 | More than `max_active_jobs` (3) imports in flight (`uploading`, `uploaded`, `processing`, `committing`)                  | admins only; others are refused                                 |
 | Commit that creates a new exam (and a new provider); `mode=replace`; `auto_approve`; changing the exam of a reviewed job | admins only                                                     |
 | Mark a candidate retired at commit                                                                                       | maintainers of that exam (the file's flag is ignored otherwise) |
+
+**Skip known (`--skip-known`).** `upload_packages --skip-known` first drops, without a model, the package questions the exam already holds (`known.py`), writes a package of the rest and loads only that; it implies `--only-new` for existing exams, waits for the jobs and exits non-zero when a job failed or a package could not be started. [`ingest/`](../../../ingest/README.md) wraps it.
 
 **Only new questions.** A job with `only_new` (the start call, or `upload_packages --only-new`) discards candidates that duplicate a question of the exam or an earlier one of the file, with the note "Already in the exam". It cannot be combined with replace, and when the duplicate check cannot run the job fails instead of adding everything. The check is a similarity score, not equality, so a near-copy can score just under the threshold.
 
