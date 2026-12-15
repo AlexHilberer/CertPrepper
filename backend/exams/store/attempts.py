@@ -21,6 +21,17 @@ def list_attempts(user_id, exam_slug):
     return sorted((Attempt.from_dict(decode(row)) for row in rows), key=lambda attempt: attempt.id, reverse=True)
 
 
+def all_attempts():
+    return (Attempt.from_dict(decode(row)) for row in table(ATTEMPTS).query(Where()))
+
+
+def attempts_of_user(user_id):
+    """One person's attempts at every exam (a range over the `<user>|` row-key prefix across the partitions)."""
+    rows = table(ATTEMPTS).query(Where(row_from=f"{user_id}|", row_to=f"{user_id}}}"))
+    found = (Attempt.from_dict(decode(row)) for row in rows)
+    return [attempt for attempt in found if attempt.user == user_id]
+
+
 def delete_attempt(user_id, exam_slug, attempt_id):
     delete_row(ATTEMPTS, exam_slug, row_key(user_id, attempt_id))
 

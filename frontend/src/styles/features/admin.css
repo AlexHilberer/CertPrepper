@@ -235,3 +235,8 @@ a.kpi:hover { border-color: var(--color-primary); text-decoration: none; }
 .hidden-users { margin: 6px 0 0; padding-left: 18px; }
 
 @media (max-width: 600px) { .hidden-list > li { grid-template-columns: 48px minmax(0, 1fr); } }
+
+.analysis-views { display: flex; gap: 8px; margin-bottom: 12px; }
+.analysis-views .is-active { font-weight: 700; text-decoration: underline; }
+.analysis-table tr.is-selected td { background: var(--color-surface-2, rgba(128, 128, 128, 0.08)); }
+.person-detail { margin-top: 16px; padding-top: 12px; border-top: var(--border-dashed); }

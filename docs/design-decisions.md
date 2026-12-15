@@ -104,7 +104,7 @@ Details: [questions](../backend/exams/questions/README.md), the verifier, [revie
 
 |           |                                                                                                                                                                                                                                                                         |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Decision  | A person's "delete" of a question in a study mode only hides it for them (stored in their study record); maintainers and admins can still delete it for everyone, and the last purge stays admin-only. Admins see in Admin → Hidden how many people hid which question. |
+| Decision  | A person's "delete" of a question in a study mode only hides it for them (stored in their study record); maintainers and admins can still delete it for everyone, and the last purge stays admin-only. Admins see in Admin → Users analysis how many people hid which question. |
 | Why       | A normal user must not change the bank for others, but "I never want to see this again" is a useful, honest signal. Many hides of one question usually mean it is wrong, outdated or unclear.                                                                           |
 | Trade-off | The admin view reads every person's study rows (a table scan), which is fine at this size. A hidden question is shared with nobody, so it never counts as a flag and needs no review.                                                                                   |
 
