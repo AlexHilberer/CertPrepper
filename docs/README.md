@@ -13,6 +13,8 @@ How the documentation is organised: where to start, what each page covers, and t
 | Deploy it to Azure                             | The separate `Azure-CertPrepper` repository                      |
 | Back up, check or restore the data             | [`runbook-recovery.md`](runbook-recovery.md)                     |
 | Import new questions (upload location)         | [`../ingest/README.md`](../ingest/README.md)                     |
+| Keep two systems in sync (daily job)           | [`../sync/README.md`](../sync/README.md)                         |
+| Know the rules of the two-system sync          | [`../backend/exams/peersync/README.md`](../backend/exams/peersync/README.md) |
 | Work on the API                                | [`../backend/README.md`](../backend/README.md)                   |
 | Work on the web app                            | [`../frontend/README.md`](../frontend/README.md)                 |
 
