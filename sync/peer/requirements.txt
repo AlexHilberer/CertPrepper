@@ -1,0 +1,4 @@
+azure-data-tables>=12.5,<13
+azure-storage-blob>=12.23,<13
+azure-identity>=1.19,<2
+azure-storage-queue>=12.11,<13

@@ -1,15 +1,18 @@
 name: certprepper-sync
 
-# The second system: an image of the other edition's backend (with its plug-ins and this engine), pointed at its storage.
-# Without PEER_IMAGE, run.sh adds docker-compose.build.yml, which builds that image from PEER_BACKEND.
+# The second system: this repository's backend plus the storage plug-in in peer/, pointed at the peer's storage.
 services:
   peer:
-    image: ${PEER_IMAGE:-certprepper-sync-peer}
+    build:
+      context: ./peer
+      additional_contexts:
+        backend: ../backend
+    image: certprepper-sync-peer
     env_file: .env
     environment:
-      STORE_BACKEND: ${PEER_STORE_BACKEND:?set PEER_STORE_BACKEND in sync/.env}
-      BLOB_BACKEND: ${PEER_BLOB_BACKEND:?set PEER_BLOB_BACKEND in sync/.env}
-      QUEUE_BACKEND: ${PEER_QUEUE_BACKEND:?set PEER_QUEUE_BACKEND in sync/.env}
+      STORE_BACKEND: ${PEER_STORE_BACKEND:-exams_azure.azure_tables.AzureTables}
+      BLOB_BACKEND: ${PEER_BLOB_BACKEND:-exams_azure.azure_blobs.AzureBlobBackend}
+      QUEUE_BACKEND: ${PEER_QUEUE_BACKEND:-exams_azure.azure_queues.AzureQueueBackend}
       DJANGO_SECRET_KEY: sync-only
       DEBUG: "0"
     volumes:
