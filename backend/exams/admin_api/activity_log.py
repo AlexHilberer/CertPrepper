@@ -24,7 +24,7 @@ DEFAULT_KINDS = (
     "flagged",
 )  # PDF builds are many (the weekly rebuild), so they are opt-in
 MAX_LIMIT = setting("activity", "max_limit")
-FLAG_LABELS = {"retired": "retired", "wrong_answer": "wrong answer", "other": "other"}
+FLAG_LABELS = {"retired": "retired", "wrong_answer": "wrong answer", "other": "other", "sync_conflict": "sync conflict"}
 
 
 def plural(count, noun):

@@ -30,7 +30,7 @@ Layer `questions`, above `catalog` and below `practice`, `imports`, `exports`, `
 | `browse_views.py` | `GET /api/questions/browse/`, the question list for maintainers and admins (see Browse list below). |
 | `overview_views.py` | `GET /api/review/overview/`: everything the exam maintenance page shows besides the list, from one scan of the exam rows and one pass over the stored checks (see Review overview below). |
 | `problems.py` | The two problem kinds (`no_area`, `reveal_only`), accepted problems, `matches_filter` behind the Problems queue and `problem_filter` (the `problem` and `state` params). |
-| `flags.py` | Flag rules: kinds, text and link limits, one open flag per user, kind and question; accepting or denying settles all open flags of the same kind. |
+| `flags.py` | Flag rules: kinds, text and link limits, one open flag per user, kind and question; accepting or denying settles all open flags of the same kind. The kind `sync_conflict` is opened only by the peer sync (`create_sync_conflict`, user `sync`, no conversation) for the version that lost; accepting applies its proposal to the question. |
 | `flag_views.py` | Flag endpoints, the review list of open flags and the menu badge counts. |
 | `retirement.py` | `set_retired`: hides a question from practice, exam mode, progress and PDFs without deleting it; `set_deleted`: the soft delete and its restore. |
 | `panel_views.py` | Case studies and scenarios of an exam: list with their questions, edit title, kind and text. |

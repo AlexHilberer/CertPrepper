@@ -29,6 +29,7 @@ def flag_data(flag, show_user=False):
         "resolved_by": flag.resolved_by or None,
         "edited_at": flag.edited_at or None,
         "messages": thread,
+        "proposal": flag.proposal or None,
     }
     return {**data, "username": flag.username} if show_user else data
 

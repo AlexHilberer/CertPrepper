@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../shared/lib/api.js';
 import { useAuth } from '../../shared/session/auth.jsx';
-import { flagKindLabel, MAX_TEXT, validateResolution } from '../../domain/question/flags.js';
+import { flagKindLabel, MAX_TEXT, SYNC_CONFLICT, validateResolution } from '../../domain/question/flags.js';
 import { optimistically, withId, withoutId } from '../../shared/lib/optimistic.js';
 import useFetch from '../../shared/hooks/useFetch.js';
 import useIsStale from '../../shared/hooks/useIsStale.js';
 import useAction from '../../shared/hooks/useAction.js';
 import MaintainerFlag from './MaintainerFlag.jsx';
+import SyncProposal from './SyncProposal.jsx';
 import QuestionCard from '../../domain/question/QuestionCard.jsx';
 import Chip from '../../shared/ui/Chip.jsx';
 import Status from '../../shared/ui/Status.jsx';
@@ -60,9 +61,11 @@ function ResolveForm({ group, onHide, onRestore, onResolved }) {
         <FieldError message={errors.note ?? error?.message} />
       </label>
       <div className="flag-resolve-actions">
-        <Switch checked={retire} onChange={setRetire}>
-          Retire this question when accepting
-        </Switch>
+        {group.kind !== SYNC_CONFLICT && (
+          <Switch checked={retire} onChange={setRetire}>
+            Retire this question when accepting
+          </Switch>
+        )}
         <button type="button" className="button button-primary" disabled={isBusy} onClick={() => resolve('accept')}>
           Accept flag
         </button>
@@ -126,11 +129,15 @@ export default function FlagReview({ exam }) {
                     <Chip tone="danger">{flagKindLabel(group.kind)}</Chip>
                   </span>
                 </div>
-                <ul className="flag-list">
-                  {group.flags.map(flag => (
-                    <MaintainerFlag key={flag.id} flag={flag} examSlug={group.exam_slug} />
-                  ))}
-                </ul>
+                {group.kind === SYNC_CONFLICT ? (
+                  <SyncProposal question={group.question} proposal={group.flags[0].proposal} />
+                ) : (
+                  <ul className="flag-list">
+                    {group.flags.map(flag => (
+                      <MaintainerFlag key={flag.id} flag={flag} examSlug={group.exam_slug} />
+                    ))}
+                  </ul>
+                )}
                 <ResolveForm
                   group={group}
                   onHide={() => setHidden(previous => withId(previous, keyOf(group)))}

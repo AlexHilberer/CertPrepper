@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAG_KINDS, flagKindLabel, outcomeLabel, validateFlag, validateResolution } from './flags.js';
+import { FLAG_KINDS, flagKindLabel, outcomeLabel, proposalRows, validateFlag, validateResolution } from './flags.js';
 
 describe('validateFlag', () => {
   it('needs a kind and a reason, and the link is optional', () => {
@@ -42,7 +42,27 @@ describe('FLAG_KINDS', () => {
   });
 });
 
+describe('proposalRows', () => {
+  it('lists only the fields that differ, payloads as text', () => {
+    const question = { stem: 'Same', explanation: 'Old', answer_text: 'A', payload: { choices: ['x'] } };
+    const proposal = { fields: { stem: 'Same', explanation: 'New', payload: { choices: ['y'] } }, origin: 'azure' };
+    expect(proposalRows(question, proposal)).toEqual([
+      { name: 'explanation', label: 'Explanation', current: 'Old', proposed: 'New' },
+      {
+        name: 'payload',
+        label: 'Choices and answers',
+        current: '{\n  "choices": [\n    "x"\n  ]\n}',
+        proposed: '{\n  "choices": [\n    "y"\n  ]\n}',
+      },
+    ]);
+  });
+});
+
 describe('flagKindLabel', () => {
+  it('names the sync conflict', () => {
+    expect(flagKindLabel('sync_conflict')).toBe('Sync conflict');
+  });
+
   it('names known kinds and shows unknown ones as they are', () => {
     expect(flagKindLabel('retired')).toBe('Retired');
     expect(flagKindLabel('something_new')).toBe('something_new');

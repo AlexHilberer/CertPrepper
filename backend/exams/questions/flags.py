@@ -1,3 +1,5 @@
+import hashlib
+import json
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -5,6 +7,7 @@ from rest_framework.exceptions import APIException, ValidationError
 
 from config.system_config import setting
 from exams.questions.retirement import set_retired
+from exams.questions.saving import commit_question
 from exams.store import flags as flag_store
 from exams.store import questions
 from exams.store.records import Flag, now_iso
@@ -14,6 +17,8 @@ KINDS = {
     "wrong_answer": "The answer is wrong",
     "other": "Something else is wrong",
 }
+SYNC_CONFLICT = "sync_conflict"
+PROPOSAL_FIELDS = ("type", "stem", "explanation", "answer_text", "payload")
 MIN_TEXT, MAX_TEXT, MAX_LINK = 10, 2000, 500
 ACCEPTED, DENIED = "accepted", "denied"
 MAX_MESSAGES = setting("flags", "max_messages")
@@ -83,6 +88,34 @@ def create_flag(question, user, data):
     )
     flag_store.save_flag(flag)
     return flag
+
+
+def create_sync_conflict(question, fields, origin):
+    """Open a review entry for the version of a question that lost a sync; the same proposal opens it only once."""
+    fields = {name: fields[name] for name in PROPOSAL_FIELDS if name in fields}
+    digest = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()[:12]
+    existing = flag_store.get_flag(question.exam, f"{question.number}.{digest}")
+    if existing:
+        return existing
+    flag = Flag(
+        exam=question.exam,
+        number=question.number,
+        id=digest,
+        kind=SYNC_CONFLICT,
+        reason=f"The other system changed this question differently ({origin}).",
+        user="sync",
+        username="sync",
+        proposal={"fields": fields, "origin": origin},
+    )
+    flag_store.save_flag(flag)
+    return flag
+
+
+def apply_proposal(question, flag, user):
+    for name, value in flag.proposal["fields"].items():
+        setattr(question, name, value)
+    question.updated_by, question.updated_at = user.username, now_iso()
+    commit_question(question, embed=True)
 
 
 def message_of(user, role, text):
@@ -160,7 +193,7 @@ def resolve(flag, question, user, data):
     retire = data.get("retire", False)
     if type(retire) is not bool:
         raise ValidationError({"retire": "Must be true or false."})
-    retire = retire and decision == "accept"
+    retire = retire and decision == "accept" and flag.kind != SYNC_CONFLICT
 
     def settle(item):
         def change(stored):
@@ -179,6 +212,14 @@ def resolve(flag, question, user, data):
         return flag_store.update_flag(item, change)
 
     resolved = settle(flag)
+    if flag.kind == SYNC_CONFLICT:
+        if decision == "accept":
+            try:
+                apply_proposal(question, flag, user)
+            except Exception:
+                reopen(resolved)
+                raise
+        return resolved
     if retire and not question.retired:
         try:
             set_retired(question, user, True, note or flag.reason)

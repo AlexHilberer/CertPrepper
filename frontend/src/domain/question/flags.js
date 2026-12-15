@@ -10,7 +10,29 @@ export const FLAG_KINDS = {
   },
 };
 /** The label of a flag kind; an unknown kind (newer server) shows as it is. */
-export const flagKindLabel = kind => FLAG_KINDS[kind]?.label ?? kind;
+export const SYNC_CONFLICT = 'sync_conflict';
+export const flagKindLabel = kind => (kind === SYNC_CONFLICT ? 'Sync conflict' : (FLAG_KINDS[kind]?.label ?? kind));
+
+const PROPOSAL_LABELS = {
+  type: 'Type',
+  stem: 'Question',
+  explanation: 'Explanation',
+  answer_text: 'Answer text',
+  payload: 'Choices and answers',
+};
+const asText = value => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+
+/** The fields of a sync proposal that differ from the question, as current/proposed text. */
+export function proposalRows(question, proposal) {
+  return Object.entries(proposal.fields)
+    .map(([name, value]) => ({
+      name,
+      label: PROPOSAL_LABELS[name] ?? name,
+      current: asText(question[name]),
+      proposed: asText(value),
+    }))
+    .filter(row => row.current !== row.proposed);
+}
 
 const MIN_TEXT = 10;
 export const MAX_TEXT = 2000;

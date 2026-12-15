@@ -275,6 +275,8 @@
 
 .flag-kind.is-selected { border-color: var(--color-primary); }
 
+.sync-proposal-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sync-proposal-text { margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-muted, transparent); border: 1px solid currentColor; border-radius: 6px; }
 .flag-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
 
 .flag-item { display: grid; gap: 6px; padding: 14px 16px; border: var(--border); border-radius: var(--radius-sm); }
