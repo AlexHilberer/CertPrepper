@@ -4,7 +4,7 @@ from collections import Counter
 
 from exams.peersync import canon
 from exams.peersync.documents import is_empty, join, remap
-from exams.peersync.pairing import Numbers, content_of, decide, find_pairs
+from exams.peersync.pairing import Numbers, content_of, decide, find_deleted, find_pairs
 from exams.peersync.people import DOC_KINDS, docs_of, group_people, new_user
 
 SIDES = ("local", "peer")
@@ -51,13 +51,18 @@ class Plan:
         self.ops = {"local": [], "peer": []}
         self.report = Counter()
         self.pairs = {}
+        self.removed_exams = set()
 
     def run(self):
         self.providers_and_exams()
         for slug in sorted(self.found["local"]["exams"].keys() & self.found["peer"]["exams"].keys()):
+            if slug in self.removed_exams:
+                continue
             self.panels(slug)
             self.questions(slug)
         self.people()
+        for slug in self.removed_exams:
+            self.pairs[slug] = []
         return {
             "ops": self.ops,
             "state": {slug: pairs for slug, pairs in self.pairs.items()},
@@ -77,6 +82,11 @@ class Plan:
                 if slug not in mine["providers"]:
                     self.add(side, {"op": "provider", "data": row}, "providers_copied")
             for slug, row in sorted(theirs["exams"].items()):
+                if slug not in mine["exams"] and self.untouched_since_sync(other(side), slug):
+                    self.add(other(side), {"op": "delete_exam", "slug": slug}, "exams_deleted")
+                    self.report[f"deleted_{other(side)}"] += len(theirs["questions"].get(slug, {}))
+                    self.removed_exams.add(slug)
+                    continue
                 if slug not in mine["exams"]:
                     self.add(
                         side, {"op": "exam", "data": {name: row[name] for name in EXAM_COPY_FIELDS}}, "exams_copied"
@@ -86,6 +96,18 @@ class Plan:
                 missing = [area["name"] for area in row["areas"] if area["name"].casefold() not in known]
                 if missing:
                     self.add(side, {"op": "areas", "exam": slug, "names": missing})
+
+    def untouched_since_sync(self, side, slug):
+        """Whether the last sync knew this exam and `side` still holds exactly what was agreed (so the other side deleted it)."""
+        agreed = self.state.get(slug)
+        if not agreed:
+            return False
+        rows = self.found[side]["questions"].get(slug, {})
+        if side == "local":
+            wanted = {number: pair["local_hash"] for number, pair in agreed.items()}
+        else:
+            wanted = {pair["peer"]: pair["peer_hash"] for pair in agreed.values()}
+        return {number: row["hash"] for number, row in rows.items()} == wanted
 
     def panels(self, slug):
         for side in SIDES:
@@ -99,6 +121,13 @@ class Plan:
         peer = self.found["peer"]["questions"].get(slug, {})
         base = {number: pair for number, pair in self.state.get(slug, {}).items()}
         pairs, only_local, only_peer = find_pairs(local, peer, base)
+        gone_peer, gone_local = find_deleted(local, peer, base)
+        for number in gone_peer:
+            self.add("peer", {"op": "delete", "exam": slug, "number": number}, "deleted")
+        for number in gone_local:
+            self.add("local", {"op": "delete", "exam": slug, "number": number}, "deleted")
+        only_local = [number for number in only_local if number not in gone_local]
+        only_peer = [number for number in only_peer if number not in gone_peer]
         numbers = {"local": Numbers(local), "peer": Numbers(peer)}
         rows = {"local": local, "peer": peer}
         final = []

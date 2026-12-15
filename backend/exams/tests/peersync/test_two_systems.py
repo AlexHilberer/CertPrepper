@@ -173,3 +173,15 @@ class TwoSystemsTests(StorageTestCase):
             self.sync()
         with self.peer():
             self.assertIsNone(questions.get_question("demo-100", 70))
+
+    def test_a_question_deleted_on_one_system_is_deleted_on_the_other(self):
+        self.import_fixtures()
+        self.add_question(80, "Will be deleted")
+        self.sync()
+        with self.peer():
+            self.assertIsNotNone(questions.get_question("demo-100", 80))
+        questions.delete_question("demo-100", 80)
+        self.sync()
+        with self.peer():
+            self.assertIsNone(questions.get_question("demo-100", 80))
+        self.assertIsNone(questions.get_question("demo-100", 80))

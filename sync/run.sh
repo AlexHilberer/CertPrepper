@@ -40,7 +40,7 @@ local_step peer_sync export "$mount/local" "${exclude[@]}"
 peer_step peer_sync export "$mount/peer" "${exclude[@]}"
 
 say "Comparing"
-local_step peer_sync plan "$mount/local" "$mount/peer" "$mount" "${exclude[@]}"
+local_step peer_sync plan "$mount/local" "$mount/peer" "$mount" "${exclude[@]}" --max-deletes "${SYNC_MAX_DELETES:-50}"
 
 if [ "$apply" -ne 1 ]; then
   echo "Dry run: nothing was changed. Start with SYNC_APPLY=1 (and without --dry-run) to apply."
