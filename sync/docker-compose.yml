@@ -1,0 +1,15 @@
+name: certprepper-sync
+
+# The second system: the backend of the other edition (a folder with its plug-ins and this engine), pointed at its storage.
+services:
+  peer:
+    build: ${PEER_BACKEND:?set PEER_BACKEND in sync/.env}
+    env_file: .env
+    environment:
+      STORE_BACKEND: ${PEER_STORE_BACKEND:?set PEER_STORE_BACKEND in sync/.env}
+      BLOB_BACKEND: ${PEER_BLOB_BACKEND:?set PEER_BLOB_BACKEND in sync/.env}
+      QUEUE_BACKEND: ${PEER_QUEUE_BACKEND:?set PEER_QUEUE_BACKEND in sync/.env}
+      DJANGO_SECRET_KEY: sync-only
+      DEBUG: "0"
+    volumes:
+      - ./work:/sync-work
