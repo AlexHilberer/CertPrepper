@@ -1,4 +1,5 @@
 import json
+from unittest import mock
 import tempfile
 from contextlib import contextmanager
 from io import StringIO
@@ -160,3 +161,15 @@ class TwoSystemsTests(StorageTestCase):
             copied = user_store.get_user("local-bo")
             self.assertEqual((copied.role, copied.password_hash, copied.email), ("user", "", "bo@example.org"))
             self.assertEqual(notes.get_note("local-bo", "demo-100", 1), "remember")
+
+    def test_a_copy_very_close_to_an_existing_question_is_skipped(self):
+        self.import_fixtures()
+        self.sync()
+        self.add_question(70, "Which service stores objects in the cloud?")
+        with (
+            mock.patch("exams.peersync.apply.is_enabled", return_value=True),
+            mock.patch("exams.peersync.apply.embeddings.search", return_value=[(0.95, 1)]),
+        ):
+            self.sync()
+        with self.peer():
+            self.assertIsNone(questions.get_question("demo-100", 70))
