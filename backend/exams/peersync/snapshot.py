@@ -99,9 +99,8 @@ def export_snapshot(folder, excluded=(), say=print):
     write(folder, "exams", [item.to_dict() for item in all_exams])
     panel_rows, question_rows = [], []
     for position, exam in enumerate(all_exams, 1):
-        if position % 20 == 0 or position == len(all_exams):
-            say(f"  exams read: {position}/{len(all_exams)}")
         found_panels, found_questions = exam_rows(exam, pictures)
+        say(f"  exam {position}/{len(all_exams)} {exam.slug}: {len(found_questions)} questions")
         panel_rows += found_panels
         question_rows += found_questions
     say(f"  questions read: {len(question_rows)}")
