@@ -60,13 +60,15 @@ class Command(BaseCommand):
         state = {
             slug: {str(n): pair.to_dict() for n, pair in pairs.items()} for slug, pairs in syncstate.all_pairs().items()
         }
+        state[syncstate.SETTINGS] = syncstate.all_settings()
         Path(folder, "state.json").write_text(json.dumps(state), encoding="utf-8")
         self.stdout.write(f"Exported to {folder}.")
 
     def step_plan(self, local_folder, peer_folder, out_folder, exclude, max_deletes, **_):
         raw = read_json(Path(local_folder, "state.json"))
+        settings = raw.pop(syncstate.SETTINGS, {})
         state = {slug: {int(number): pair for number, pair in pairs.items()} for slug, pairs in raw.items()}
-        plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, excluded_of(exclude))
+        plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, excluded_of(exclude), settings)
         deletes = sum(count for name, count in plan["report"].items() if name.startswith("deleted_"))
         if deletes > max_deletes:
             raise CommandError(
@@ -89,7 +91,9 @@ class Command(BaseCommand):
         shutil.rmtree(folder, ignore_errors=True)
 
     def step_commit(self, plan_file, **_):
-        state = read_json(plan_file)["state"]
+        plan = read_json(plan_file)
+        syncstate.replace_settings(plan.get("settings", {}))
+        state = plan["state"]
         for slug, pairs in state.items():
             syncstate.replace_pairs(slug, [SyncPair.from_dict(pair) for pair in pairs])
         self.stdout.write(f"Committed the state of {len(state)} exams.")

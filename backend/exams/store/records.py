@@ -162,6 +162,14 @@ class Flag(Record):
 
 
 @dataclass
+class SyncSetting(Record):
+    """The hash of an exam's or provider's settings that both systems held when they last agreed."""
+
+    key: str
+    hash: str
+
+
+@dataclass
 class SyncPair(Record):
     """One question both systems hold and the hashes of its content on each side when they last agreed."""
 

@@ -9,7 +9,7 @@ from uuid import uuid4
 from django.core.management import call_command
 from django.test import override_settings
 
-from exams.store import files, notes, questions, syncstate
+from exams.store import catalog, files, notes, questions, syncstate
 from exams.store import flags as flag_store
 from exams.store import users as user_store
 from exams.store.clients import create_storage, table
@@ -185,3 +185,16 @@ class TwoSystemsTests(StorageTestCase):
         with self.peer():
             self.assertIsNone(questions.get_question("demo-100", 80))
         self.assertIsNone(questions.get_question("demo-100", 80))
+
+    def test_changed_settings_of_an_exam_and_a_provider_reach_the_other_system(self):
+        self.import_fixtures()
+        self.sync()
+        catalog.update_exam("demo-100", lambda exam: setattr(exam, "description", "Edited here"))
+        provider = catalog.get_provider("microsoft")
+        provider.website_url = "https://example.org"
+        catalog.save_provider(provider)
+        self.sync()
+        with self.peer():
+            self.assertEqual(catalog.get_exam("demo-100").description, "Edited here")
+            self.assertEqual(catalog.get_provider("microsoft").website_url, "https://example.org")
+        self.assertEqual(self.sync()["report"].get("exam_settings_peer", 0), 0)
