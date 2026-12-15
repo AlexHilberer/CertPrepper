@@ -7,6 +7,7 @@ from uuid import uuid4
 from django.conf import settings
 
 from exams.ai import embeddings
+from exams.ai.foundry import is_enabled
 from exams.core.images import CONTENT_TYPES
 from exams.peersync import canon, snapshot
 from exams.peersync.documents import join
@@ -100,6 +101,13 @@ class Applier:
         question.updated_by = "sync"
         return question
 
+    def is_duplicate(self, question):
+        """Whether the exam holds a question this close (SIMILARITY_STRONG); with no model nothing counts as one."""
+        if not is_enabled():
+            return False
+        found = embeddings.search(question.exam, question.type, question.stem, question.answer_text, question.payload)
+        return any(score >= settings.SIMILARITY_STRONG for score, _ in found)
+
     def do_question(self, op):
         if op["mode"] == "update":
             question = questions.get_question(op["exam"], op["number"])
@@ -109,6 +117,9 @@ class Applier:
             self.done["updated"] += 1
         else:
             question = self.build(op, Question(exam=op["exam"], number=op["number"], type=op["row"]["fields"]["type"]))
+            if self.is_duplicate(question):
+                self.done["skipped_as_near_duplicate"] += 1
+                return
             questions.create_question(question)
             self.done["created"] += 1
         self.touched.add(op["exam"])
