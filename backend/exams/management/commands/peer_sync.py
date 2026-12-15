@@ -53,7 +53,7 @@ class Command(BaseCommand):
         getattr(self, f"step_{step}")(**options)
 
     def step_export(self, folder, exclude, **_):
-        snapshot.export_snapshot(folder, excluded=set(excluded_of(exclude)))
+        snapshot.export_snapshot(folder, excluded=set(excluded_of(exclude)), say=self.stdout.write)
         state = {
             slug: {str(n): pair.to_dict() for n, pair in pairs.items()} for slug, pairs in syncstate.all_pairs().items()
         }

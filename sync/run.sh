@@ -15,6 +15,7 @@ apply=0
 [ "${SYNC_APPLY:-0}" = "1" ] && [ "${1:-}" != "--dry-run" ] && apply=1
 
 mkdir -p "$here/work"
+say() { echo "[$(date +%H:%M:%S)] $*"; }
 exec 9>"$here/.lock"
 flock -n 9 || { echo "Another sync run is active." >&2; exit 75; }
 
@@ -29,16 +30,16 @@ local_step peer_sync clean "$mount"
 exclude=("--exclude" "${SYNC_EXCLUDE_USERS:-}")
 
 if [ "$apply" -eq 1 ]; then
-  echo "Backing up both systems"
+  say "Backing up both systems"
   local_step backup_data
   peer_step backup_data
 fi
 
-echo "Exporting both systems"
+say "Exporting both systems"
 local_step peer_sync export "$mount/local" "${exclude[@]}"
 peer_step peer_sync export "$mount/peer" "${exclude[@]}"
 
-echo "Comparing"
+say "Comparing"
 local_step peer_sync plan "$mount/local" "$mount/peer" "$mount" "${exclude[@]}"
 
 if [ "$apply" -ne 1 ]; then
@@ -46,10 +47,10 @@ if [ "$apply" -ne 1 ]; then
   exit 0
 fi
 
-echo "Applying"
+say "Applying"
 local_step peer_sync pack "$mount/plan.json" local "$mount/local" "$mount/pictures"
 peer_step peer_sync pack "$mount/plan.json" peer "$mount/peer" "$mount/pictures"
 local_step peer_sync apply "$mount/plan.json" local "$mount/local" "$mount/pictures"
 peer_step peer_sync apply "$mount/plan.json" peer "$mount/peer" "$mount/pictures"
 local_step peer_sync commit "$mount/plan.json"
-echo "Done."
+say "Done."
