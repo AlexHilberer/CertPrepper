@@ -37,4 +37,4 @@ The sync compares the databases of both systems, not the files in `exam_question
 - The first run keeps both versions of a number with different content (the report counts them as `differs_no_base`).
 - Edited on both sides since the last run: the newest edit wins, and the older version appears as a **Sync conflict** in the review area of the side that lost, with the proposed text next to the current one. A maintainer accepts (the old text returns) or denies it; no conversation is opened.
 - People are matched by email. People only one side knows are created on the other without password or rights. Put test accounts into `SYNC_EXCLUDE_USERS`.
-- A question that was hard-deleted on one side comes back from the other; soft-delete it instead.
+- A question or exam deleted on one side is deleted on the other at the next run, unless it was edited there since the last run (then it is copied back). A run that would delete more than `SYNC_MAX_DELETES` questions (default 50) stops with an error, which protects against a half-read export. Deleted users do not travel.

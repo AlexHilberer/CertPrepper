@@ -45,6 +45,22 @@ def find_pairs(local, peer, base):
     return pairs, sorted(set(left) - paired_left), sorted(set(right) - paired_right)
 
 
+def find_deleted(local, peer, base):
+    """([peer numbers to delete], [local numbers to delete]) of questions one system removed since the last sync.
+
+    A question the last sync agreed on that is gone on one side goes from the other side too, unless that side
+    changed it since: an edit beats a deletion, so it is copied back instead.
+    """
+    from_peer, from_local = [], []
+    for number, agreed in base.items():
+        in_local, in_peer = number in local, agreed["peer"] in peer
+        if in_local and not in_peer and local[number]["hash"] == agreed["local_hash"]:
+            from_local.append(number)
+        elif in_peer and not in_local and peer[agreed["peer"]]["hash"] == agreed["peer_hash"]:
+            from_peer.append(agreed["peer"])
+    return from_peer, from_local
+
+
 def decide(local_row, peer_row, agreed, how):
     """What one pair needs: ("same"|"differs"|"to_peer"|"to_local"|"conflict", winner side, new hashes)."""
     hl, hp = local_row["hash"], peer_row["hash"]

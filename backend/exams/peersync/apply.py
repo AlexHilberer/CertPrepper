@@ -46,7 +46,8 @@ class Applier:
         for op in ops:
             getattr(self, f"do_{op['op']}")(op)
         for slug in sorted(self.touched):
-            lifecycle.recount(slug)
+            if catalog.get_exam(slug, include_deleted=True):
+                lifecycle.recount(slug)
         for question in self.changed:
             embeddings.refresh_later(question)
         return self.done
@@ -124,6 +125,28 @@ class Applier:
             self.done["created"] += 1
         self.touched.add(op["exam"])
         self.changed.append(question)
+
+    def do_delete(self, op):
+        exam, number = op["exam"], op["number"]
+        question = questions.get_question(exam, number)
+        if question is None:
+            return
+        elsewhere = questions.uploaded_images_of_exam(exam, except_number=number)
+        for name in questions.uploaded_images(question) - elsewhere:
+            files.delete("uploads", name)
+        questions.delete_question(exam, number)
+        embeddings.remove_question(exam, number)
+        progress.forget_question(exam, number)
+        study.forget_question(exam, number)
+        notes.forget_question(exam, number)
+        flag_store.delete_for_question(exam, number)
+        self.touched.add(exam)
+        self.done["deleted"] += 1
+
+    def do_delete_exam(self, op):
+        lifecycle.delete_exam(op["slug"])
+        self.touched.discard(op["slug"])
+        self.done["exams_deleted"] += 1
 
     def do_conflict(self, op):
         question = questions.get_question(op["exam"], op["number"])

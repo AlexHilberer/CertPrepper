@@ -2,7 +2,7 @@ import json
 import shutil
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from exams.peersync import snapshot
 from exams.peersync.apply import apply_plan
@@ -34,6 +34,9 @@ class Command(BaseCommand):
         plan.add_argument("peer_folder")
         plan.add_argument("out_folder")
         plan.add_argument("--exclude", default="")
+        plan.add_argument(
+            "--max-deletes", type=int, default=50, help="refuse a plan that deletes more questions than this"
+        )
         pack = steps.add_parser("pack", help="copy the pictures the other system wants into a folder")
         pack.add_argument("plan_file")
         pack.add_argument("side", choices=["local", "peer"])
@@ -60,10 +63,15 @@ class Command(BaseCommand):
         Path(folder, "state.json").write_text(json.dumps(state), encoding="utf-8")
         self.stdout.write(f"Exported to {folder}.")
 
-    def step_plan(self, local_folder, peer_folder, out_folder, exclude, **_):
+    def step_plan(self, local_folder, peer_folder, out_folder, exclude, max_deletes, **_):
         raw = read_json(Path(local_folder, "state.json"))
         state = {slug: {int(number): pair for number, pair in pairs.items()} for slug, pairs in raw.items()}
         plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, excluded_of(exclude))
+        deletes = sum(count for name, count in plan["report"].items() if name.startswith("deleted_"))
+        if deletes > max_deletes:
+            raise CommandError(
+                f"The plan deletes {deletes} questions (limit {max_deletes}); check both exports or raise --max-deletes."
+            )
         Path(out_folder).mkdir(parents=True, exist_ok=True)
         Path(out_folder, PLAN).write_text(json.dumps(plan), encoding="utf-8")
         self.stdout.write(
