@@ -90,7 +90,7 @@ def load(folder):
     return {kind: read(folder, kind) for kind in KINDS}
 
 
-def export_snapshot(folder, excluded=()):
+def export_snapshot(folder, excluded=(), say=print):
     """Write everything the sync compares; passwords never leave the system."""
     Path(folder).mkdir(parents=True, exist_ok=True)
     pictures = canon.Pictures()
@@ -98,13 +98,17 @@ def export_snapshot(folder, excluded=()):
     write(folder, "providers", [item.to_dict() for item in catalog.list_providers(include_deleted=True)])
     write(folder, "exams", [item.to_dict() for item in all_exams])
     panel_rows, question_rows = [], []
-    for exam in all_exams:
+    for position, exam in enumerate(all_exams, 1):
+        if position % 20 == 0 or position == len(all_exams):
+            say(f"  exams read: {position}/{len(all_exams)}")
         found_panels, found_questions = exam_rows(exam, pictures)
         panel_rows += found_panels
         question_rows += found_questions
+    say(f"  questions read: {len(question_rows)}")
     write(folder, "panels", panel_rows)
     write(folder, "questions", question_rows)
     skipped = {item.lower() for item in excluded}
+    say("  reading users and their documents")
     people = [u for u in users.list_users() if not {u.id.lower(), u.username.lower(), u.email.lower()} & skipped]
     write(folder, "users", [{**user.to_dict(), "password_hash": ""} for user in people])
     wanted = {user.id for user in people}
