@@ -12,6 +12,7 @@ How the documentation is organised: where to start, what each page covers, and t
 | Run it on my own machine                       | [`../deployment/local/README.md`](../deployment/local/README.md) |
 | Deploy it to Azure                             | The separate `certprepper-azure` repository                      |
 | Back up, check or restore the data             | [`runbook-recovery.md`](runbook-recovery.md)                     |
+| Import new questions (upload location)         | [`../ingest/README.md`](../ingest/README.md)                     |
 | Work on the API                                | [`../backend/README.md`](../backend/README.md)                   |
 | Work on the web app                            | [`../frontend/README.md`](../frontend/README.md)                 |
 
