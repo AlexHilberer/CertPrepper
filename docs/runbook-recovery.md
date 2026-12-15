@@ -12,7 +12,7 @@ flowchart TD
   q2 -->|whole system| r1["Section 1: restore the archive"]
   q2 -->|one exam| r3["Section 3: upload_packages --replace"]
   q3 -->|yes| r2["Section 2: load the packages"]
-  q3 -->|no| r4["Upload the exam dumps again"]
+  q3 -->|no| r4["Upload the PDFs or packages again"]
   r1 --> after["Section 4: recreate what a backup does not hold"]
   r2 --> after
 ```
@@ -82,7 +82,7 @@ docker compose exec backend python manage.py upload_packages /data --exam <slug>
 
 | Missing               | How it is recreated                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------ |
-| Import jobs and items | Upload the dump or package again                                                     |
+| Import jobs and items | Upload the PDF or package again                                                      |
 | PDF exports           | Rebuilt on request or by `app.weekly`; `backup_data --include-exports` can save them |
 | MCP OAuth tables      | Clients and tokens are reissued when an assistant connects again                     |
 | Queues                | Created empty by `ensure_storage`; unprocessed messages are lost                     |

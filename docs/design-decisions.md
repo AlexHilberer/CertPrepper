@@ -42,7 +42,7 @@ Details: [question format](../backend/exams/questions/schema/README.md), [format
 
 |           |                                                                                                                                                                                                                                               |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Decision  | A user uploads a PDF dump or a ZIP (one JSON file plus pictures). A bare JSON file is refused. Files travel through the API in blocks of 4 MB.                                                                                                |
+| Decision  | A user uploads a PDF of their own notes or questions, or a ZIP (one JSON file plus pictures). A bare JSON file is refused. Files travel through the API in blocks of 4 MB.                                                                                                |
 | Why       | A ZIP keeps pictures with their questions and is opened by a safe reader (size limits, no path tricks). Sending blocks through the API avoids storage links for browsers and fits a 45-second request limit of a gateway in front of the API. |
 | Trade-off | Large uploads take several requests, and the blob store stays closed to browsers.                                                                                                                                                             |
 

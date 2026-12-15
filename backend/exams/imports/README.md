@@ -1,10 +1,10 @@
 # imports
 
-Bulk import of questions: a PDF dump or a ZIP is turned into reviewable candidates by a worker, and the uploader's accepted candidates become Unverified questions.
+Bulk import of questions: a PDF of your own notes or questions, or a ZIP is turned into reviewable candidates by a worker, and the uploader's accepted candidates become Unverified questions.
 
 ## Purpose
 
-This package brings questions into the system in bulk. One pipeline serves users in the app and the initial bank load (`manage.py upload_packages`, an admin loading packages with auto-approve). Someone uploads a PDF dump or a ZIP (a JSON file in the public question format plus pictures), a worker turns it into candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the slow work. Only PDF and ZIP uploads are accepted.
+This package brings questions into the system in bulk. One pipeline serves users in the app and the initial bank load (`manage.py upload_packages`, an admin loading packages with auto-approve). Someone uploads a PDF of their own notes or questions, or a ZIP (a JSON file in the public question format plus pictures), a worker turns it into candidates, the uploader decides per candidate (add, discard, edit), and an accepted candidate becomes an Unverified question of an exam. Users, maintainers and admins use it through `/api/imports/`; the worker (`manage.py process_imports`) does the slow work. Only PDF and ZIP uploads are accepted.
 
 ## Where it fits
 

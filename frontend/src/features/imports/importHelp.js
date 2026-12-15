@@ -2,7 +2,7 @@
 export const IMPORT_HELP = {
   kinds:
     'A PDF is read for its questions and pictures. A ZIP holds the questions as JSON. Nothing is added until you review it.',
-  onlyNew: 'Skips questions the exam already has, so the same dump twice adds no duplicates. Off when you replace.',
+  onlyNew: 'Skips questions the exam already has, so uploading the same file twice adds no duplicates. Off when you replace.',
   replace: "Deletes the exam's questions first, then adds the uploaded ones. Anything not in the new file is gone.",
   autoApprove: 'Valid, complete questions are added without review; the rest stay for review. Admins only.',
   review:

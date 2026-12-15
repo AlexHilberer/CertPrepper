@@ -1,6 +1,6 @@
 # CertPrepper
 
-A self-hostable certification exam trainer. Learners practise exams from curated question banks, take timed mock exams and download PDFs; maintainers keep the questions correct with the help of AI models. The system covers the full path from a PDF dump to a verified, searchable, exportable question.
+A self-hostable certification exam trainer. Learners practise exams from curated question banks, take timed mock exams and download PDFs; maintainers keep the questions correct with the help of AI models. The system covers the full path from your own notes or a PDF of questions to a verified, searchable, exportable question.
 
 ![Start page](docs/images/home.png)
 
@@ -8,7 +8,7 @@ A self-hostable certification exam trainer. Learners practise exams from curated
 
 - **Three study modes per exam.** Continuous practice (five question types: multiple choice, dropdown, drag and drop, yes/no statements, custom; filters, shuffle, remembered answers), a timed mock exam (case study, scenario, pass mark, scoring per area, attempt history) and index cards (one question at a time, drawn by Leitner box so weak questions come back more often).
 - **Your own tags and memory.** Tag any question and mark it as difficult; filter practice and index cards by your tags, the difficult mark or how well you know a question (New, Poor, Medium, Good); the exam always draws at random from all verified questions. A statistics page shows good, partial and wrong answers per mode and question, and every record can be deleted per question, per mode or all at once. Questions can be hidden for yourself only (admins see which ones people hide), the exam can favour poorly known and difficult questions, and exam and index cards can include unverified questions.
-- **Bulk import from PDF or ZIP.** A multimodal model reads PDF exam dumps; every candidate is validated, compared with the exam's existing questions by meaning, reviewed by the uploader and added as unverified. See the [import pipeline](docs/architecture.md#import-pipeline).
+- **Bulk import from PDF or ZIP.** A multimodal model reads a PDF of your own notes or questions (for example from Udemy); every candidate is validated, compared with the exam's existing questions by meaning, reviewed by the uploader and added as unverified. See the [import pipeline](docs/architecture.md#import-pipeline).
 - **Question quality.** Verified and unverified states, flags, retire and restore, side-by-side comparison with the previous version, and a verifier agent that checks questions against official documentation.
 - **Assistants.** An MCP server lets Claude, ChatGPT or any MCP client practise one question at a time; an in-editor assistant turns a pasted picture or description into a question.
 - **Offline PDFs** typeset with LaTeX: questions only, with solutions, or with explanations.
