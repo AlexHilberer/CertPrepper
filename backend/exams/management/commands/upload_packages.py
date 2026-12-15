@@ -27,7 +27,7 @@ def packages_of(folder):
 
 
 def unrecognised(folder):
-    """Names of the top-level entries of `folder` that hold no package and are not providers.json or hidden."""
+    """Top-level entries of `folder` that are no package."""
     packages = {path.parent.parent.name for path in Path(folder).glob("*/*/exam.json")}
     return sorted(
         path.name
@@ -182,9 +182,7 @@ class Command(BaseCommand):
             self.finish(started, problems, deadline)
 
     def find_exam(self, provider_slug, exam_slug, code, skip_known, problems):
-        """(existing exam or None, its slug or None when the package cannot be loaded); with --skip-known the exam is
-        found by its code or the folder name, so a renamed code does not create a second exam.
-        """
+        """(existing exam or None, slug or None when the package cannot be loaded)."""
         if skip_known:
             try:
                 existing = known.resolve_exam(provider_slug, exam_slug, code)
@@ -207,11 +205,11 @@ class Command(BaseCommand):
 
     @staticmethod
     def is_active(job, skip_known):
-        """A job that still blocks the exam: any unfinished one; with --skip-known also a failed one does not."""
+        """Whether the job still blocks its exam."""
         return job.status in BLOCKING if skip_known else job.status != "done"
 
     def finish(self, started, problems, deadline):
-        """Waits for the started jobs, prints one line each and fails when anything went wrong."""
+        """Waits for the jobs, prints one line each and fails on any problem."""
         while any(self.is_busy(job_id) for _, job_id in started):
             if time.monotonic() > deadline:
                 problems.append("timed out while waiting for the jobs")

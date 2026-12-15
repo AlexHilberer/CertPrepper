@@ -1,4 +1,4 @@
-"""Tells which questions of an upload package an exam already holds, without a model, so known ones are never read again."""
+"""Finds the questions of a package that an exam already holds, without a model."""
 
 import base64
 import binascii
@@ -23,9 +23,7 @@ class AmbiguousExam(Exception):
 
 
 def resolve_exam(provider, folder_name, code):
-    """The existing exam a package belongs to, or None for a new one: the exam of the package's code, else the
-    only exam of the provider whose slug ends the folder name (`…-ans-c01` is `ans-c01`).
-    """
+    """The existing exam of a package by its code or the end of its folder name, else None."""
     exam = catalog.get_exam(slugify(code), include_deleted=True) if slugify(code) else None
     if exam:
         return exam
@@ -48,14 +46,14 @@ def links_of(pieces):
 
 
 def digests_of(pieces, read):
-    """The content hashes of the pictures a question shows, in order; a picture that cannot be read counts as missing."""
+    """The content hashes of a question's pictures; an unreadable one never matches."""
     return [
         hashlib.sha256(data).hexdigest() if (data := read(link)) else f"missing:{link}" for link in links_of(pieces)
     ]
 
 
 def marks_of(payload):
-    """The answer key of a payload (every `answers`, `answer` and `correct` value), so a corrected key is not mistaken for a known question."""
+    """Every answer value of a payload, so a corrected answer key is not a known question."""
 
     def collect(value):
         if isinstance(value, dict):
@@ -73,7 +71,7 @@ def marks_of(payload):
 
 
 def folder_reader(folder):
-    """Reads a picture of a package by its link: a relative path inside the folder or a base64 data URI."""
+    """Reads a picture by its link: a path inside the folder or a base64 data URI."""
     root = Path(folder).resolve()
 
     def read(link):
@@ -101,9 +99,7 @@ def text_key(pieces):
 
 
 def read_as_text(question_type, pieces, read):
-    """The pieces as an earlier import stored them when it turned text-only pictures of the stem and answer into
-    Markdown (answered from the cache of those readings, never by the model); None when nothing would change.
-    """
+    """The pieces with their pictures read as text from the cache of earlier readings, or None."""
 
     def convert(text):
         def swap(match):
@@ -122,7 +118,7 @@ def read_as_text(question_type, pieces, read):
 
 
 def package_questions(document):
-    """[(type, pieces, answer marks)] per question of a package document; None where the question cannot be read."""
+    """(type, pieces, answer marks) per question of a package, None for an unreadable one."""
     _, panels, area_names, raw = json_format.read_document(document)
     areas = [{"id": position, "name": name} for position, name in enumerate(area_names, 1)]
     found = []
@@ -137,7 +133,7 @@ def package_questions(document):
 
 
 class ExamIndex:
-    """The questions an exam holds (deleted ones too), by text; pictures are compared only when the text matches."""
+    """The questions an exam holds, by text."""
 
     def __init__(self, exam_slug):
         rows = questions.scan(exam_slug, include_deleted=True, retired="show")
@@ -147,7 +143,7 @@ class ExamIndex:
             self.by_text.setdefault(text_key(pieces), []).append((pieces, marks_of(question.payload)))
 
     def holds(self, question_type, pieces, marks, read):
-        """Whether a question with the same text (as it is, or with its pictures read as text) and the same pictures is stored."""
+        """Whether the exam holds this text with the same answers and pictures."""
         converted = read_as_text(question_type, pieces, read)
         for shown in [pieces] + ([converted] if converted else []):
             wanted = digests_of(shown, read)
@@ -160,7 +156,7 @@ class ExamIndex:
 
 
 def new_positions(document, folder, exam_slug):
-    """Positions of the package questions the exam does not hold yet (all of them for an unreadable question)."""
+    """Positions of the package questions the exam does not hold yet."""
     index, read = ExamIndex(exam_slug), folder_reader(folder)
     return [
         position
@@ -170,7 +166,7 @@ def new_positions(document, folder, exam_slug):
 
 
 def write_filtered(folder, document, positions, target):
-    """A package at `target` with only the questions at `positions` and the pictures they and the case studies use."""
+    """A package at `target` with only the questions at `positions` and their pictures."""
     kept = {**document, "questions": [document["questions"][position] for position in positions]}
     target = Path(target)
     target.mkdir(parents=True, exist_ok=True)
