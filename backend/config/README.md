@@ -33,7 +33,7 @@ flowchart LR
 - **Tunables.** `setting("pdf", "max_pages")` returns `[pdf] max_pages` of `system.toml`. The environment variable `CERTPREPPER_<SECTION>_<KEY>` (upper case, for example `CERTPREPPER_PDF_WINDOW_PAGES=10`) overrides it and is converted to the type of the value in the file; a bad value raises a `ValueError` naming the variable, an unknown section or key a `KeyError`. Modules call `setting` once at import time and keep the result in a constant, so a change needs a restart.
 - **Sections of `system.toml`:** `similarity`, `duplicates`, `boilerplate`, `pdf`, `imports`, `helper`, `activity`, `exam_mode`, `cache`, `pagination`, `stats`, `llm`, `backup`, `budget`, `assistant`, `progress`, `flags`, `study`, `voice`. The file lists each key with a comment.
 - **Direct overrides.** `SIMILARITY_THRESHOLD`, `SIMILARITY_STRONG` and `FOUNDRY_CHAT_TOKENS_PER_MINUTE` override a value directly, before the generic rule; their defaults still come from `system.toml`.
-- **Start-up checks.** A missing `DJANGO_SECRET_KEY`, a missing `POSTGRES_DSN` while a PostgreSQL backend is chosen, an unknown `MODEL_PROVIDER` stops the process at import with `ImproperlyConfigured`.
+- **Start-up checks.** A missing `DJANGO_SECRET_KEY`, a missing `POSTGRES_DSN` while a PostgreSQL backend is chosen, an unknown `MODEL_PROVIDER` stops the process at import with `ImproperlyConfigured`. Under `manage.py test` the `MODEL_*` and `FOUNDRY_*` variables are ignored, so the suite never reaches a model server set in `.env`.
 - **New keys.** A key is added to `system.toml` and read with `setting(...)` in the same change; the consistency test fails on an unused or missing key.
 
 ## Interfaces

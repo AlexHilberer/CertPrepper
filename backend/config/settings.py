@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -121,6 +122,10 @@ FOUNDRY_CHAT_TOKENS_PER_MINUTE = int(
 )
 SIMILARITY_THRESHOLD = float(os.environ.get("SIMILARITY_THRESHOLD", setting("similarity", "threshold")))
 SIMILARITY_STRONG = float(os.environ.get("SIMILARITY_STRONG", setting("similarity", "strong_threshold")))
+
+if sys.argv[1:2] == ["test"]:  # the suite never reaches a model server set in the environment
+    FOUNDRY_ENDPOINT = FOUNDRY_API_KEY = ""
+    MODEL_OVERRIDES = {}
 
 # Pieces of a large upload arrive as raw request bodies of up to 8 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 9 * 1024 * 1024
