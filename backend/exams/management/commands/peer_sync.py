@@ -29,6 +29,12 @@ class Command(BaseCommand):
         plan.add_argument("peer_folder")
         plan.add_argument("out_folder")
         plan.add_argument(
+            "--winner",
+            choices=["local", "remote"],
+            default="remote",
+            help="whose settings win when both systems differ (first sync) or both changed them",
+        )
+        plan.add_argument(
             "--max-deletes", type=int, default=50, help="refuse a plan that deletes more questions than this"
         )
         pack = steps.add_parser("pack", help="copy the pictures the other system wants into a folder")
@@ -58,11 +64,17 @@ class Command(BaseCommand):
         Path(folder, "state.json").write_text(json.dumps(state), encoding="utf-8")
         self.stdout.write(f"Exported to {folder}.")
 
-    def step_plan(self, local_folder, peer_folder, out_folder, max_deletes, **_):
+    def step_plan(self, local_folder, peer_folder, out_folder, winner, max_deletes, **_):
         raw = read_json(Path(local_folder, "state.json"))
         settings = raw.pop(syncstate.SETTINGS, {})
         state = {slug: {int(number): pair for number, pair in pairs.items()} for slug, pairs in raw.items()}
-        plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, settings)
+        plan = plan_sync(
+            snapshot.load(local_folder),
+            snapshot.load(peer_folder),
+            state,
+            settings,
+            "peer" if winner == "remote" else "local",
+        )
         deletes = sum(count for name, count in plan["report"].items() if name.startswith("deleted_"))
         if deletes > max_deletes:
             raise CommandError(

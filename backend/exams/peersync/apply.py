@@ -116,17 +116,6 @@ class Applier:
             catalog.save_exam(Exam.from_dict(self.real(op["data"])))
             self.touched.add(op["data"]["slug"])
 
-    def do_areas(self, op):
-        def add(exam):
-            for name in op["names"]:
-                if name.casefold() not in {area["name"].casefold() for area in exam.areas}:
-                    exam.areas = [
-                        *exam.areas,
-                        {"id": exam.take_area_id(), "name": name, "position": len(exam.areas) + 1},
-                    ]
-
-        catalog.update_exam(op["exam"], add)
-
     def do_panel(self, op):
         data = self.real(op["data"])
         if panels.get_panel(op["exam"], data["id"]) is not None:

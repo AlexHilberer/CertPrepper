@@ -37,16 +37,23 @@ class SettingsTests(SimpleTestCase):
         plan = self.plan(EXAM, exam_with(title="Renamed"))
         self.assertEqual(ops(plan, "local", "exam_settings")[0]["fields"]["title"], "Renamed")
 
-    def test_a_change_on_both_sides_keeps_this_systems_version(self):
-        plan = self.plan(exam_with(title="Local"), exam_with(title="Peer"))
-        self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"]["title"], "Local")
-        self.assertEqual((ops(plan, "local", "exam_settings"), plan["report"]["settings_conflicts"]), ([], 1))
+    def test_a_change_on_both_sides_goes_to_the_configured_winner(self):
+        for winner, side, title in (("remote", "local", "Peer"), ("local", "peer", "Local")):
+            plan = plan_sync(
+                snapshot(exams=[exam_with(title="Local")]),
+                snapshot(exams=[exam_with(title="Peer")]),
+                {},
+                AGREED,
+                winner,
+            )
+            self.assertEqual(ops(plan, side, "exam_settings")[0]["fields"]["title"], title)
+            self.assertEqual(plan["report"]["settings_conflicts"], 1)
 
-    def test_settings_that_differ_at_the_first_sync_are_left_alone(self):
+    def test_settings_that_differ_at_the_first_sync_take_the_peers_value_and_are_agreed(self):
         plan = self.plan(exam_with(title="Local"), exam_with(title="Peer"), {})
-        self.assertEqual(plan["ops"], {"local": [], "peer": []})
-        self.assertEqual(plan["report"]["settings_differ_no_base"], 1)
-        self.assertNotIn("exam:ex-1", plan["settings"])
+        self.assertEqual(ops(plan, "local", "exam_settings")[0]["fields"], {"title": "Peer"})
+        self.assertEqual((ops(plan, "peer", "exam_settings"), plan["report"]["settings_first_sync"]), ([], 1))
+        self.assertIn("exam:ex-1", plan["settings"])
 
     def test_agreement_is_remembered_and_the_second_plan_is_empty(self):
         first = self.plan(exam_with(title="Changed"), EXAM)
@@ -76,10 +83,23 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"]["areas"], ["Storage", "Compute"])
         self.assertEqual(ops(plan, "peer", "areas"), [])
 
-    def test_an_empty_setting_is_filled_at_the_first_sync_and_a_set_one_is_kept(self):
+    def test_areas_that_differ_only_in_order_take_the_peers_order(self):
+        one = [{"id": 1, "name": "A", "position": 1}, {"id": 2, "name": "B", "position": 2}]
+        two = [{"id": 1, "name": "B", "position": 1}, {"id": 2, "name": "A", "position": 2}]
+        plan = self.plan(exam_with(areas=one), exam_with(areas=two), {})
+        self.assertEqual(ops(plan, "local", "exam_settings")[0]["fields"]["areas"], ["B", "A"])
+
+    def test_an_area_only_this_side_has_is_kept_after_the_peers(self):
+        local = [{"id": 1, "name": "A", "position": 1}, {"id": 2, "name": "C", "position": 2}]
+        peer = [{"id": 1, "name": "B", "position": 1}, {"id": 2, "name": "A", "position": 2}]
+        plan = self.plan(exam_with(areas=local), exam_with(areas=peer), {})
+        self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"]["areas"], ["B", "A", "C"])
+        self.assertEqual(ops(plan, "local", "exam_settings")[0]["fields"]["areas"], ["B", "A", "C"])
+
+    def test_a_value_only_this_side_has_is_kept_when_the_peers_is_empty(self):
         plan = self.plan(exam_with(description="Mine", level="Expert"), exam_with(title="Peer", level=""), {})
         self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"], {"description": "Mine", "level": "Expert"})
-        self.assertEqual(ops(plan, "local", "exam_settings"), [])
+        self.assertEqual(ops(plan, "local", "exam_settings")[0]["fields"], {"title": "Peer"})
 
     def test_a_provider_logo_is_a_setting_and_is_filled_when_empty(self):
         logo = "sync-image:" + "a" * 64 + ".png"
@@ -88,9 +108,9 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(ops(plan, "peer", "provider_settings")[0]["fields"], {"logo": logo})
         self.assertEqual(plan["pictures"]["local"], [["a" * 64, "png"]])
 
-    def test_areas_that_differ_only_in_order_at_the_first_sync_get_agreed(self):
-        one = [{"id": 1, "name": "A", "position": 1}, {"id": 2, "name": "B", "position": 2}]
-        two = [{"id": 1, "name": "B", "position": 1}, {"id": 2, "name": "A", "position": 2}]
-        plan = self.plan(exam_with(areas=one), exam_with(areas=two), {})
-        self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"]["areas"], ["A", "B"])
-        self.assertIn("exam:ex-1", plan["settings"])
+    def test_the_configured_winner_decides_the_first_sync(self):
+        for winner, side, title in (("remote", "local", "Peer"), ("local", "peer", "Local")):
+            plan = plan_sync(
+                snapshot(exams=[exam_with(title="Local")]), snapshot(exams=[exam_with(title="Peer")]), {}, {}, winner
+            )
+            self.assertEqual(ops(plan, side, "exam_settings")[0]["fields"], {"title": title})
