@@ -15,7 +15,7 @@ fresh() {
     chmod +x "$root/$side"
   done
   export SYNC_LOCAL_CMD="$root/local" SYNC_PEER_CMD="$root/peer" SYNC_MOUNT=/w
-  unset SYNC_APPLY STUB_FAIL
+  unset SYNC_APPLY SYNC_BACKUP_LOCAL STUB_FAIL
 }
 run() { bash "$root/sync/run.sh" "$@" > "$root/out" 2>&1; echo $?; }
 steps() { sed -E 's/^(local|peer) (peer_sync )?([a-z_]+).*/\1:\3/' "$root/calls" | grep -v ':clean' | tr '\n' ' '; }
@@ -35,6 +35,10 @@ check "SYNC_WINNER=local is passed on" "$(grep -c -e '--winner local' "$root/cal
 fresh
 check "SYNC_APPLY=1 exits 0" "$(SYNC_APPLY=1 run)" 0
 check "it backs up, exports, plans, packs, applies and commits" "$(steps)" "local:backup_data peer:backup_data local:export peer:export local:plan local:pack peer:pack local:apply peer:apply local:commit "
+
+fresh
+SYNC_APPLY=1 SYNC_BACKUP_LOCAL=0 run >/dev/null
+check "SYNC_BACKUP_LOCAL=0 skips only the local backup" "$(steps)" "peer:backup_data local:export peer:export local:plan local:pack peer:pack local:apply peer:apply local:commit "
 
 fresh
 check "--dry-run beats SYNC_APPLY=1" "$(SYNC_APPLY=1 run --dry-run)" 0
