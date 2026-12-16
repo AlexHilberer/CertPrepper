@@ -127,6 +127,27 @@ class SkipKnownTests(StorageTestCase):
         self.assertEqual(len(list(questions.scan("ac-1"))), before + 1)
         self.assertEqual({job.id for job in imports.list_jobs(None)}, jobs)
 
+    def test_a_finished_job_is_deleted_before_the_next_one_starts(self):
+        write_package(self.root, "acme", "ac-2", count=3)
+        for slug in ("ac-1", "ac-2"):
+            edit_package(self.root, "acme", slug, lambda d: d["questions"].append({**d["questions"][0], "text": "N?"}))
+        before, real, held = len(imports.list_jobs(None)), processing.process_document, []
+
+        def watch(job_id):
+            held.append(len(imports.list_jobs(None)))
+            real(job_id)
+
+        with mock.patch.object(processing, "process_document", watch):
+            self.skip_known("--max-parallel", "1")
+        self.assertEqual(held, [before + 1, before + 1])
+        self.assertEqual(len(imports.list_jobs(None)), before)
+
+    def test_a_manual_load_without_skip_known_keeps_its_jobs(self):
+        write_package(self.root, "acme", "ac-2", count=3)
+        before = len(imports.list_jobs(None))
+        self.load("--max-parallel", "1", "--replace")
+        self.assertEqual(len(imports.list_jobs(None)), before + 2)
+
     def test_auto_reject_needs_auto_approve(self):
         with self.assertRaisesMessage(CommandError, "--auto-reject needs --auto-approve"):
             call_command("upload_packages", self.root, "--skip-known", "--auto-reject", "--admin", "boss")
