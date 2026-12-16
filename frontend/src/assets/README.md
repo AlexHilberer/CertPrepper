@@ -14,7 +14,7 @@ This folder contains no code. `features/catalog/ProviderLogo.jsx` is the only fi
 
 | File | What it does |
 |------|--------------|
-| `providers/` | One SVG logo per provider, named `<provider-slug>.svg`: `amazon`, `anthropic`, `cisco`, `comptia`, `databricks`, `dbt-labs`, `google`, `hashicorp`, `istqb`, `microsoft`, `nvidia`, `oracle`, `snowflake`. |
+| `providers/` | One SVG logo per provider, named `<provider-slug>.svg`: `amazon`, `anthropic`, `cisco`, `comptia`, `databricks`, `dbt-labs`, `google`, `hashicorp`, `istqb`, `microsoft`, `nvidia`, `oracle`, `scrum`, `snowflake`. |
 
 ## How it works
 
