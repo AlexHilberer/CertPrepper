@@ -3,9 +3,7 @@
 from collections import Counter
 
 from exams.peersync import canon
-from exams.peersync.documents import is_empty, join, remap
 from exams.peersync.pairing import Numbers, content_of, decide, find_deleted, find_pairs
-from exams.peersync.people import DOC_KINDS, docs_of, group_people, new_user
 
 SIDES = ("local", "peer")
 EXAM_COPY_FIELDS = (
@@ -23,9 +21,17 @@ EXAM_COPY_FIELDS = (
 )
 
 
-EXAM_SETTINGS = ("code", "title", "description", "official_url", "level", "is_retired", "deleted_at")
-PROVIDER_SETTINGS = ("name", "website_url", "levels", "deleted_at")
+EXAM_SETTINGS = ("code", "title", "description", "official_url", "level", "areas", "is_retired", "deleted_at")
+PROVIDER_SETTINGS = ("name", "website_url", "logo", "levels", "deleted_at")
 SETTINGS_FIELDS = {"exam": EXAM_SETTINGS, "provider": PROVIDER_SETTINGS}
+
+
+def settings_of(kind, row):
+    """The settings of an exam or provider row; areas are their names in order, since ids differ per system."""
+    found = {name: row.get(name) for name in SETTINGS_FIELDS[kind]}
+    if kind == "exam":
+        found["areas"] = [area["name"] for area in sorted(row["areas"], key=lambda area: area.get("position", 0))]
+    return found
 
 
 def other(side):
@@ -49,10 +55,10 @@ def index(snapshot):
 
 
 class Plan:
-    def __init__(self, local, peer, state, exclude=(), settings=None):
+    def __init__(self, local, peer, state, settings=None):
         self.snapshots = {"local": local, "peer": peer}
         self.found = {"local": index(local), "peer": index(peer)}
-        self.state, self.exclude = state, {item.lower() for item in exclude}
+        self.state = state
         self.ops = {"local": [], "peer": []}
         self.report = Counter()
         self.pairs = {}
@@ -73,7 +79,6 @@ class Plan:
                 continue
             self.panels(slug)
             self.questions(slug)
-        self.people()
         for slug in self.removed_exams:
             self.pairs[slug] = []
         return {
@@ -108,36 +113,51 @@ class Plan:
                     )
                     self.remember_settings("exam", slug, row)
                     continue
+                if f"exam:{slug}" in self.settings_in:
+                    continue
                 known = {area["name"].casefold() for area in mine["exams"][slug]["areas"]}
                 missing = [area["name"] for area in row["areas"] if area["name"].casefold() not in known]
                 if missing:
                     self.add(side, {"op": "areas", "exam": slug, "names": missing})
 
     def remember_settings(self, kind, slug, row):
-        self.settings_out[f"{kind}:{slug}"] = canon.digest({name: row.get(name) for name in SETTINGS_FIELDS[kind]})
+        self.settings_out[f"{kind}:{slug}"] = canon.digest(settings_of(kind, row))
 
     def agree_settings(self, kind, local_rows, peer_rows):
         """Settings of things both systems hold: a change on one side only travels; on both, this system's wins.
 
         There are no edit times to compare, and the first sync of settings that differ changes nothing.
         """
-        fields = SETTINGS_FIELDS[kind]
         for slug in sorted(local_rows.keys() & peer_rows.keys()):
             rows, key = {"local": local_rows[slug], "peer": peer_rows[slug]}, f"{kind}:{slug}"
-            hashes = {side: canon.digest({name: rows[side].get(name) for name in fields}) for side in SIDES}
+            found = {side: settings_of(kind, rows[side]) for side in SIDES}
+            hashes = {side: canon.digest(found[side]) for side in SIDES}
             base = self.settings_in.get(key)
             if hashes["local"] == hashes["peer"]:
                 self.settings_out[key] = hashes["local"]
                 continue
             if base is None:
-                self.report["settings_differ_no_base"] += 1
+                self.fill_empty(kind, slug, found)
                 continue
             winner = "peer" if hashes["local"] == base else "local"
             if base not in hashes.values():
                 self.report["settings_conflicts"] += 1
-            data = {name: rows[winner].get(name) for name in fields}
-            self.add(other(winner), {"op": f"{kind}_settings", "slug": slug, "fields": data}, f"{kind}_settings")
+            self.add(
+                other(winner), {"op": f"{kind}_settings", "slug": slug, "fields": found[winner]}, f"{kind}_settings"
+            )
             self.settings_out[key] = hashes[winner]
+
+    def fill_empty(self, kind, slug, found):
+        """Settings that differ at the first sync stay as they are, except that an empty one takes the other side's value."""
+        self.report["settings_differ_no_base"] += 1
+        for side in SIDES:
+            fill = {
+                name: value
+                for name, value in found[other(side)].items()
+                if isinstance(value, (str, list)) and value and not found[side][name] and name != "deleted_at"
+            }
+            if fill:
+                self.add(side, {"op": f"{kind}_settings", "slug": slug, "fields": fill}, f"{kind}_settings_filled")
 
     def untouched_since_sync(self, side, slug):
         """Whether the last sync knew this exam and `side` still holds exactly what was agreed (so the other side deleted it)."""
@@ -223,71 +243,6 @@ class Plan:
             )
         self.pairs[slug] = sorted(final, key=lambda pair: pair["local"])
 
-    def number_maps(self, slug):
-        pairs = [pair for pair in self.pairs.get(slug, []) if pair["local_hash"] == pair["peer_hash"]]
-        return {"local": {p["local"]: p["peer"] for p in pairs}, "peer": {p["peer"]: p["local"] for p in pairs}}
-
-    def people(self):
-        shared = {u["id"] for u in self.snapshots["local"]["users"]} & {
-            u["id"] for u in self.snapshots["peer"]["users"]
-        }
-        people = {side: group_people(self.snapshots[side]["users"], self.exclude, shared) for side in SIDES}
-        for person in sorted(people["local"].keys() | people["peer"].keys()):
-            users = {side: people[side].get(person) for side in SIDES}
-            ids = {}
-            for side in SIDES:
-                if users[side]:
-                    ids[side] = users[side][0]["id"]
-                else:
-                    source = users[other(side)][0]
-                    self.add(side, {"op": "user", "data": new_user(source, None)}, "users_copied")
-                    ids[side] = source["id"]
-            docs = {side: docs_of(self.snapshots[side], {u["id"] for u in users[side] or []}) for side in SIDES}
-            for side in SIDES:
-                self.join_documents(side, ids, docs)
-
-    def join_documents(self, target, ids, docs):
-        source = other(target)
-        for kind in DOC_KINDS:
-            for slug in sorted(docs[source][kind]):
-                if slug not in self.found[target]["exams"]:
-                    continue
-                numbers = self.number_maps(slug)[source]
-                incoming = remap(kind, docs[source][kind][slug], numbers.get)
-                if is_empty(kind, incoming):
-                    continue
-                present = docs[target][kind].get(slug)
-                merged = join(kind, present, incoming) if present else incoming
-                merged = self.owned_by(kind, merged, ids[target])
-                if present is None or self.settled(kind, merged) != self.settled(
-                    kind, self.owned_by(kind, present, ids[target])
-                ):
-                    self.add(
-                        target,
-                        {"op": "doc", "kind": kind, "exam": slug, "user": ids[target], "data": merged},
-                        f"{kind}_merged",
-                    )
-
-    @staticmethod
-    def settled(kind, doc):
-        """The document without the time it was last touched, which a join moves forward without changing content."""
-        return (
-            {name: value for name, value in doc.items() if name not in ("updated_at", "last_number")}
-            if kind in ("progress", "study")
-            else doc
-        )
-
-    @staticmethod
-    def owned_by(kind, doc, user_id):
-        if kind in ("progress", "study"):
-            return {**doc, "user": user_id}
-        if kind in ("attempts", "flags"):
-            return {
-                name: {**item, "user": item["user"] if item["user"] == "sync" else user_id}
-                for name, item in doc.items()
-            }
-        return doc
-
     def pictures(self):
         wanted = {}
         for side in SIDES:
@@ -299,6 +254,6 @@ class Plan:
         return wanted
 
 
-def plan_sync(local, peer, state, exclude=(), settings=None):
+def plan_sync(local, peer, state, settings=None):
     """The operations each system has to run to agree, the new agreed state and a count of what happens."""
-    return Plan(local, peer, state, exclude, settings).run()
+    return Plan(local, peer, state, settings).run()

@@ -49,46 +49,15 @@ def question(number, stem, at="2026-01-01T00:00:00", exam="ex-1", answer="A", ar
     }
 
 
-def user(user_id, email="", role="user", username=None):
-    return {
-        "id": user_id,
-        "username": username or user_id,
-        "display_name": "",
-        "email": email,
-        "role": role,
-        "preferences": {},
-        "maintained_exams": [],
-        "password_hash": "",
-        "last_seen_at": "",
-    }
-
-
-def snapshot(questions=(), users=(), exams=(EXAM,), **kinds):
+def snapshot(questions=(), exams=(EXAM,), **kinds):
     base = {
         "providers": [{"slug": "acme", "name": "Acme"}],
         "exams": list(exams),
         "panels": [],
         "questions": list(questions),
-        "users": list(users),
-        "progress": [],
-        "study": [],
-        "notes": [],
-        "attempts": [],
-        "flags": [],
         "images": [],
     }
     return {**base, **kinds}
-
-
-def progress(user_id, results, at="2026-02-01T00:00:00", exam="ex-1"):
-    return {
-        "user": user_id,
-        "exam": exam,
-        "results": {str(n): v for n, v in results.items()},
-        "responses": {},
-        "last_number": max(results),
-        "updated_at": at,
-    }
 
 
 def agreed(local, peer, local_hash, peer_hash=None):

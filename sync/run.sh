@@ -23,11 +23,10 @@ local_step() { # shellcheck disable=SC2086
   $local_cmd "$@"; }
 peer_step() { # shellcheck disable=SC2086
   $peer_cmd "$@"; }
-# The snapshots hold user data, so they are removed however the run ends.
+# The snapshots hold the question bank, so they are removed however the run ends.
 trap 'local_step peer_sync clean "$mount" >/dev/null 2>&1 || true' EXIT
 
 local_step peer_sync clean "$mount"
-exclude=("--exclude" "${SYNC_EXCLUDE_USERS:-}")
 
 if [ "$apply" -eq 1 ]; then
   say "Backing up both systems"
@@ -36,11 +35,11 @@ if [ "$apply" -eq 1 ]; then
 fi
 
 say "Exporting both systems"
-local_step peer_sync export "$mount/local" "${exclude[@]}"
-peer_step peer_sync export "$mount/peer" "${exclude[@]}"
+local_step peer_sync export "$mount/local"
+peer_step peer_sync export "$mount/peer"
 
 say "Comparing"
-local_step peer_sync plan "$mount/local" "$mount/peer" "$mount" "${exclude[@]}" --max-deletes "${SYNC_MAX_DELETES:-50}"
+local_step peer_sync plan "$mount/local" "$mount/peer" "$mount" --max-deletes "${SYNC_MAX_DELETES:-50}"
 
 if [ "$apply" -ne 1 ]; then
   echo "Dry run: nothing was changed. Start with SYNC_APPLY=1 (and without --dry-run) to apply."

@@ -9,12 +9,10 @@ from uuid import uuid4
 from django.core.management import call_command
 from django.test import override_settings
 
-from exams.store import catalog, files, notes, questions, syncstate
+from exams.store import catalog, files, questions, syncstate
 from exams.store import flags as flag_store
-from exams.store import users as user_store
-from exams.store.clients import create_storage, table
-from exams.store.progress import get_progress, save_progress
-from exams.store.records import Progress, Question, User
+from exams.store.clients import create_storage
+from exams.store.records import Question
 from exams.tests.support import PNG, StorageTestCase, delete_storage
 
 
@@ -97,24 +95,6 @@ class TwoSystemsTests(StorageTestCase):
         again = self.sync()
         self.assertEqual([op for ops in again["ops"].values() for op in ops], [])
 
-    def test_a_person_with_one_email_gets_the_progress_of_both_systems(self):
-        self.import_fixtures()
-        user_store.save_user(User(id="local-ann", username="ann", email="ann@example.org"))
-        save_progress(
-            Progress(user="local-ann", exam="demo-100", results={"1": [1, 1]}, updated_at="2026-02-01T00:00:00")
-        )
-        with self.peer():
-            user_store.save_user(User(id="swa-ann", username="ann-swa", email="Ann@Example.org", role="admin"))
-            save_progress(
-                Progress(user="swa-ann", exam="demo-100", results={"2": [0, 1]}, updated_at="2026-03-01T00:00:00")
-            )
-        self.sync()
-        self.assertEqual(sorted(get_progress("local-ann", "demo-100").results), ["1", "2"])
-        with self.peer():
-            self.assertEqual(sorted(get_progress("swa-ann", "demo-100").results), ["1", "2"])
-            self.assertEqual(user_store.get_user("swa-ann").role, "admin")
-        self.assertEqual(user_store.get_user("local-ann").role, "user")
-
     def test_a_conflicting_edit_keeps_the_newest_and_opens_a_review_entry_on_the_loser(self):
         self.import_fixtures()
         self.sync()
@@ -142,25 +122,6 @@ class TwoSystemsTests(StorageTestCase):
             name = stem.split("/api/uploads/")[1].split(")")[0]
             self.assertNotEqual(name, "questions/local-name.png")
             self.assertEqual(files.get("uploads", name), PNG)
-
-    def test_a_person_only_one_side_knows_is_created_on_the_other_with_notes_and_no_password(self):
-        self.import_fixtures()
-        user_store.save_user(
-            User(id="local-bo", username="bo", email="bo@example.org", password_hash="secret", role="admin")
-        )
-        table("notes").upsert(
-            {
-                "PartitionKey": "local-bo",
-                "RowKey": notes.row_key("demo-100", 1),
-                "text": "remember",
-                "updated_at": "2026-02-01",
-            }
-        )
-        self.sync()
-        with self.peer():
-            copied = user_store.get_user("local-bo")
-            self.assertEqual((copied.role, copied.password_hash, copied.email), ("user", "", "bo@example.org"))
-            self.assertEqual(notes.get_note("local-bo", "demo-100", 1), "remember")
 
     def test_a_copy_very_close_to_an_existing_question_is_skipped(self):
         self.import_fixtures()
@@ -198,3 +159,24 @@ class TwoSystemsTests(StorageTestCase):
             self.assertEqual(catalog.get_exam("demo-100").description, "Edited here")
             self.assertEqual(catalog.get_provider("microsoft").website_url, "https://example.org")
         self.assertEqual(self.sync()["report"].get("exam_settings_peer", 0), 0)
+
+    def test_areas_and_a_provider_logo_reach_the_other_system(self):
+        self.import_fixtures()
+        self.sync()
+        catalog.update_exam(
+            "demo-100",
+            lambda exam: setattr(
+                exam, "areas", [{"id": a["id"], "name": a["name"] + " new", "position": 9} for a in exam.areas]
+            ),
+        )
+        files.put("uploads", "providers/logo.png", PNG, "image/png")
+        provider = catalog.get_provider("microsoft")
+        provider.logo = "providers/logo.png"
+        catalog.save_provider(provider)
+        self.sync()
+        names = [a["name"] for a in catalog.get_exam("demo-100").areas]
+        with self.peer():
+            self.assertEqual([a["name"] for a in catalog.get_exam("demo-100").areas], names)
+            logo = catalog.get_provider("microsoft").logo
+            self.assertEqual(files.get("uploads", logo), PNG)
+        self.assertEqual([op for ops in self.sync()["ops"].values() for op in ops], [])
