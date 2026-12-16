@@ -105,6 +105,7 @@ def job_data(job):
         "counts": job.counts,
         "mode": job.mode,
         "auto_approve": job.auto_approve,
+        "auto_reject": job.auto_reject,
         "only_new": job.only_new,
         "warnings": job.warnings,
         "progress": {"done": job.done, "total": job.total},

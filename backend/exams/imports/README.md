@@ -56,7 +56,7 @@ Job statuses: `uploading`, `uploaded`, `processing`, `review`, `committing`, `do
 | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | Upload, review, edit, commit into an existing exam                                                                       | the owner of the job, or any admin (anyone else gets 404)       |
 | More than `max_active_jobs` (3) imports in flight (`uploading`, `uploaded`, `processing`, `committing`)                  | admins only; others are refused                                 |
-| Commit that creates a new exam (and a new provider); `mode=replace`; `auto_approve`; changing the exam of a reviewed job | admins only                                                     |
+| Commit that creates a new exam (and a new provider); `mode=replace`; `auto_approve`; `auto_reject`; changing the exam of a reviewed job | admins only                                                     |
 | Mark a candidate retired at commit                                                                                       | maintainers of that exam (the file's flag is ignored otherwise) |
 
 **Skip known (`--skip-known`).** `upload_packages --skip-known` first drops, without a model, the package questions the exam already holds (`known.py`), writes a package of the rest and loads only that; it implies `--only-new` for existing exams, waits for the jobs and exits non-zero when a job failed or a package could not be started. [`ingest/`](../../../ingest/README.md) wraps it.

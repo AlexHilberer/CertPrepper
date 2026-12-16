@@ -28,6 +28,8 @@ check "success exits 0" "$(STUB_EXIT=0 run)" 0
 check "success empties the inbox but keeps .gitkeep" "$(ls -A "$root/ingest/inbox" | tr '\n' ' ')" ".gitkeep .partial "
 check "success removes the work folder" "$(ls -A "$root/ingest/work" | wc -l | tr -d ' ')" 0
 check "the command gets the skip-known options" "$(grep -c -- '--skip-known --auto-approve' "$root/calls")" 1
+check "the jobs belong to the system user" "$(grep -c -- '--admin system' "$root/calls")" 1
+check "flawed questions are rejected, not left for a review" "$(grep -c -- '--auto-reject' "$root/calls")" 1
 
 fresh
 mkdir -p "$root/ingest/inbox/acme/ac-1"
@@ -45,6 +47,7 @@ fresh
 mkdir -p "$root/ingest/inbox/acme/ac-1"
 check "bank mode exits 0" "$(bash "$root/ingest/run.sh" --bank > "$root/out" 2>&1; echo $?)" 0
 check "bank mode reads the bank folder with no-match" "$(grep -c -- '/data --skip-known --auto-approve --no-match' "$root/calls")" 1
+check "bank mode imports as the system user too" "$(grep -c -- '--no-match --max-parallel 3 --admin system' "$root/calls")" 1
 check "bank mode leaves the inbox alone" "$(ls -A "$root/ingest/inbox/acme" | tr -d '\n')" "ac-1"
 
 fresh
