@@ -76,7 +76,12 @@ def rescue(job, candidates, file_panels):
             return
         try:
             answer, _ = llm.chat(
-                SYSTEM, [llm.text_part(listing(candidate, entries))], schema(len(entries)), effort="low", max_output=500
+                SYSTEM,
+                [llm.text_part(listing(candidate, entries))],
+                schema(len(entries)),
+                use="assistant",
+                effort="medium",
+                max_output=500,
             )
         except llm.LlmError as error:
             logger.warning("Placing question %s with a case study failed: %r", candidate.index, error)
