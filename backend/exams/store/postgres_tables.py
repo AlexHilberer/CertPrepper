@@ -8,6 +8,7 @@ from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 
 from exams.store import clients
+from exams.store.db_retry import retried, retried_rows
 from exams.store.backend import Entity, RowChanged, RowExists, RowNotFound, Table, TableBackend, Where
 
 FETCH_ROWS = 500
@@ -19,7 +20,9 @@ def pool():
     if "pool" not in clients._clients:
         from psycopg_pool import ConnectionPool
 
-        clients._clients["pool"] = ConnectionPool(settings.POSTGRES_DSN, min_size=1, max_size=10, open=True)
+        clients._clients["pool"] = ConnectionPool(
+            settings.POSTGRES_DSN, min_size=1, max_size=10, open=True, check=ConnectionPool.check_connection
+        )
     return clients._clients["pool"]
 
 
@@ -95,6 +98,7 @@ class PostgresTable(Table):
         self.table = sql.Identifier(clients.table_name(name))
         self.etags = sql.Identifier(f"{clients.table_name(name)}_etag")
 
+    @retried
     def get(self, partition, row):
         try:
             with pool().connection() as connection:
@@ -108,6 +112,7 @@ class PostgresTable(Table):
             raise RowNotFound(f"{partition}/{row}")
         return entity_of(partition, row, found[0], found[1])
 
+    @retried_rows
     def query(self, where=Where(), select=None):
         condition, parameters = condition_of(where)
         columns, keys = sql.SQL("props"), KEYS
@@ -134,6 +139,7 @@ class PostgresTable(Table):
         except errors.UndefinedTable:
             raise RowNotFound("the table does not exist") from None
 
+    @retried
     def upsert(self, entity):
         with pool().connection() as connection:
             return self.write(connection, entity)
@@ -148,11 +154,13 @@ class PostgresTable(Table):
         ).fetchone()
         return str(found[0])
 
+    @retried
     def upsert_many(self, partition, entities):
         with pool().connection() as connection:
             for entity in entities:
                 self.write(connection, entity)
 
+    @retried
     def create(self, entity):
         try:
             with pool().connection() as connection:
@@ -166,6 +174,7 @@ class PostgresTable(Table):
             raise RowExists(f"{entity['PartitionKey']}/{entity['RowKey']}") from None
         return str(found[0])
 
+    @retried
     def replace(self, entity, etag):
         partition, row = entity["PartitionKey"], entity["RowKey"]
         with pool().connection() as connection:
@@ -186,6 +195,7 @@ class PostgresTable(Table):
     def delete(self, partition, row):
         self.delete_many(partition, [row])
 
+    @retried
     def delete_many(self, partition, rows):
         with pool().connection() as connection:
             connection.execute(

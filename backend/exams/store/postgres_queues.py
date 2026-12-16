@@ -3,6 +3,7 @@
 from psycopg import sql
 
 from exams.store import clients
+from exams.store.db_retry import retried
 from exams.store.postgres_tables import pool
 from exams.store.queues import Message, Queue, QueueBackend
 
@@ -15,10 +16,12 @@ class PostgresQueue(Queue):
     def __init__(self, name):
         self.table = table_of(name)
 
+    @retried
     def send(self, content):
         with pool().connection() as connection:
             connection.execute(sql.SQL("INSERT INTO {} (content) VALUES (%s)").format(self.table), (content,))
 
+    @retried
     def receive(self, max_messages=1, visibility_timeout=30):
         with pool().connection() as connection:
             rows = connection.execute(
@@ -33,14 +36,17 @@ class PostgresQueue(Queue):
             Message(id=str(row[0]), content=row[1], dequeue_count=row[2], handle=str(row[0])) for row in sorted(rows)
         ]
 
+    @retried
     def delete(self, message):
         with pool().connection() as connection:
             connection.execute(sql.SQL("DELETE FROM {} WHERE id = %s").format(self.table), (int(message.handle),))
 
+    @retried
     def clear(self):
         with pool().connection() as connection:
             connection.execute(sql.SQL("DELETE FROM {}").format(self.table))
 
+    @retried
     def length(self):
         with pool().connection() as connection:
             return connection.execute(sql.SQL("SELECT count(*) FROM {}").format(self.table)).fetchone()[0]
