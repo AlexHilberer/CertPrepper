@@ -55,10 +55,10 @@ def index(snapshot):
 
 
 class Plan:
-    def __init__(self, local, peer, state, settings=None):
+    def __init__(self, local, peer, state, settings=None, winner="remote"):
         self.snapshots = {"local": local, "peer": peer}
         self.found = {"local": index(local), "peer": index(peer)}
-        self.state = state
+        self.state, self.winner = state, "peer" if winner == "remote" else winner
         self.ops = {"local": [], "peer": []}
         self.report = Counter()
         self.pairs = {}
@@ -113,20 +113,14 @@ class Plan:
                     )
                     self.remember_settings("exam", slug, row)
                     continue
-                if f"exam:{slug}" in self.settings_in:
-                    continue
-                known = {area["name"].casefold() for area in mine["exams"][slug]["areas"]}
-                missing = [area["name"] for area in row["areas"] if area["name"].casefold() not in known]
-                if missing:
-                    self.add(side, {"op": "areas", "exam": slug, "names": missing})
 
     def remember_settings(self, kind, slug, row):
         self.settings_out[f"{kind}:{slug}"] = canon.digest(settings_of(kind, row))
 
     def agree_settings(self, kind, local_rows, peer_rows):
-        """Settings of things both systems hold: a change on one side only travels; on both, this system's wins.
+        """Settings of things both systems hold: a change on one side only travels; on both, the configured winner's.
 
-        There are no edit times to compare, and the first sync of settings that differ changes nothing.
+        There are no edit times to compare; at the first sync the winner's values count, so the base exists from then on.
         """
         for slug in sorted(local_rows.keys() & peer_rows.keys()):
             rows, key = {"local": local_rows[slug], "peer": peer_rows[slug]}, f"{kind}:{slug}"
@@ -137,44 +131,36 @@ class Plan:
                 self.settings_out[key] = hashes["local"]
                 continue
             if base is None:
-                if self.same_but_for_area_order(found):
-                    self.add(
-                        "peer", {"op": f"{kind}_settings", "slug": slug, "fields": found["local"]}, f"{kind}_settings"
-                    )
-                    self.settings_out[key] = hashes["local"]
-                else:
-                    self.fill_empty(kind, slug, found)
+                self.first_agreement(kind, slug, found)
                 continue
-            winner = "peer" if hashes["local"] == base else "local"
-            if base not in hashes.values():
+            if hashes["local"] == base:
+                winner = "peer"
+            elif hashes["peer"] == base:
+                winner = "local"
+            else:
+                winner = self.winner
                 self.report["settings_conflicts"] += 1
             self.add(
                 other(winner), {"op": f"{kind}_settings", "slug": slug, "fields": found[winner]}, f"{kind}_settings"
             )
             self.settings_out[key] = hashes[winner]
 
-    @staticmethod
-    def same_but_for_area_order(found):
-        """Whether the settings differ only in the order of the areas, which would otherwise block the first agreement."""
-        names = {side: [name.casefold() for name in found[side].get("areas") or []] for side in SIDES}
-        rest = {side: {key: value for key, value in found[side].items() if key != "areas"} for side in SIDES}
-        return (
-            rest["local"] == rest["peer"]
-            and names["local"] != names["peer"]
-            and sorted(names["local"]) == sorted(names["peer"])
-        )
-
-    def fill_empty(self, kind, slug, found):
-        """Settings that differ at the first sync stay as they are, except that an empty one takes the other side's value."""
-        self.report["settings_differ_no_base"] += 1
+    def first_agreement(self, kind, slug, found):
+        """The first sync of settings that differ: the winning side's values count, but a value only the other side has is kept."""
+        first, second = found[self.winner], found[other(self.winner)]
+        merged = {}
+        for name, value in first.items():
+            blank = value is None or (isinstance(value, (str, list)) and not value)
+            merged[name] = second[name] if blank else list(value) if isinstance(value, list) else value
+        if kind == "exam":
+            wanted = [name.casefold() for name in merged["areas"]]
+            merged["areas"] += [name for name in second["areas"] if name.casefold() not in wanted]
+        self.report["settings_first_sync"] += 1
+        self.settings_out[f"{kind}:{slug}"] = canon.digest(merged)
         for side in SIDES:
-            fill = {
-                name: value
-                for name, value in found[other(side)].items()
-                if isinstance(value, (str, list)) and value and not found[side][name] and name != "deleted_at"
-            }
-            if fill:
-                self.add(side, {"op": f"{kind}_settings", "slug": slug, "fields": fill}, f"{kind}_settings_filled")
+            changed = {name: value for name, value in merged.items() if found[side][name] != value}
+            if changed:
+                self.add(side, {"op": f"{kind}_settings", "slug": slug, "fields": changed})
 
     def untouched_since_sync(self, side, slug):
         """Whether the last sync knew this exam and `side` still holds exactly what was agreed (so the other side deleted it)."""
@@ -271,6 +257,6 @@ class Plan:
         return wanted
 
 
-def plan_sync(local, peer, state, settings=None):
+def plan_sync(local, peer, state, settings=None, winner="remote"):
     """The operations each system has to run to agree, the new agreed state and a count of what happens."""
-    return Plan(local, peer, state, settings).run()
+    return Plan(local, peer, state, settings, winner).run()

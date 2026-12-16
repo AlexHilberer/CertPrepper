@@ -26,6 +26,13 @@ check "it only exports and compares" "$(steps)" "local:export peer:export local:
 check "the snapshots are cleaned up" "$(grep -c 'clean' "$root/calls")" 2
 
 fresh
+run >/dev/null
+check "the plan gets the winner, remote by default" "$(grep -c -e '--winner remote' "$root/calls")" 1
+fresh
+SYNC_WINNER=local run >/dev/null
+check "SYNC_WINNER=local is passed on" "$(grep -c -e '--winner local' "$root/calls")" 1
+
+fresh
 check "SYNC_APPLY=1 exits 0" "$(SYNC_APPLY=1 run)" 0
 check "it backs up, exports, plans, packs, applies and commits" "$(steps)" "local:backup_data peer:backup_data local:export peer:export local:plan local:pack peer:pack local:apply peer:apply local:commit "
 

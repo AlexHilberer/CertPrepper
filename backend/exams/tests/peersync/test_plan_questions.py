@@ -102,4 +102,4 @@ class PairQuestionTests(SimpleTestCase):
     def test_a_missing_area_is_added_to_the_other_exam(self):
         wide = {**EXAM, "areas": [{"id": 1, "name": "Storage"}, {"id": 2, "name": "Network"}]}
         plan = plan_sync(snapshot(), snapshot(exams=[wide]), {})
-        self.assertEqual(plan["ops"]["local"], [{"op": "areas", "exam": "ex-1", "names": ["Network"]}])
+        self.assertEqual(plan["ops"]["local"][0]["fields"], {"areas": ["Storage", "Network"]})
