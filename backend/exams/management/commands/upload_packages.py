@@ -122,7 +122,7 @@ class Command(BaseCommand):
         if admin_user is None or admin_user.role != "admin":
             raise CommandError("No admin user found; pass --admin or create one.")
         ensure_providers(folder)
-        started, problems = [], []
+        started, problems, self.reported, self.purge_done = [], [], set(), skip_known
         deadline = time.monotonic() + timeout_minutes * 60 if skip_known else None
         if skip_known and not (provider or exam):
             problems.extend(
@@ -216,28 +216,43 @@ class Command(BaseCommand):
         return job.status in BLOCKING if skip_known else job.status != "done"
 
     def finish(self, started, problems, deadline):
-        """Waits for the jobs, prints one line each, deletes the finished ones and fails on any problem."""
+        """Waits for the jobs (deleting each finished one meanwhile), prints one line each and fails on any problem."""
+        self.collect(started)
         while any(self.is_busy(job_id) for _, job_id in started):
             if time.monotonic() > deadline:
                 problems.append("timed out while waiting for the jobs")
                 break
             time.sleep(POLL_SECONDS)
+            self.collect(started)
+        self.collect(started)
         for slug, job_id in started:
+            if job_id in self.reported:
+                continue
             job = imports.get_job(job_id)
-            counts = job.counts if job else {}
-            self.stdout.write(f"{slug}: {job.status if job else 'missing'} {counts}")
+            self.stdout.write(f"{slug}: {job.status if job else 'missing'} {job.counts if job else {}}")
             if not job or job.status in ACTIVE or job.status == "failed":
                 problems.append(f"{slug}: {job.error if job and job.error else job.status if job else 'missing'}")
-            elif job.status == "done":
-                processing.purge(job_id)
         if problems:
             raise CommandError("; ".join(problems))
 
+    def collect(self, started):
+        """With --skip-known (the system import): report and delete the jobs that are done by now."""
+        if not self.purge_done:
+            return
+        for slug, job_id in started:
+            job = imports.get_job(job_id)
+            if job_id not in self.reported and job and job.status == "done":
+                self.stdout.write(f"{slug}: done {job.counts}")
+                processing.purge(job_id)
+                self.reported.add(job_id)
+
     def wait_for_slot(self, started, limit, deadline=None):
+        self.collect(started)
         while limit and sum(self.is_busy(job_id) for _, job_id in started) >= limit:
             if deadline and time.monotonic() > deadline:
                 raise CommandError("timed out while waiting for a free slot")
             time.sleep(POLL_SECONDS)
+            self.collect(started)
 
     @staticmethod
     def is_busy(job_id):
