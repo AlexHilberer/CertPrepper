@@ -1,4 +1,4 @@
-"""Completeness gate: Terra flags questions with a severe defect; the import discards them with the reason."""
+"""Completeness gate: the assistant model flags questions with a severe defect; the import discards them with the reason."""
 
 import json
 import logging
@@ -53,7 +53,12 @@ def check(candidates):
         group = valid[start : start + BATCH]
         try:
             answer, _ = llm.chat_listing(
-                SYSTEM, [describe(candidate.data) for candidate in group], schema(), effort="low", max_output=4000
+                SYSTEM,
+                [describe(candidate.data) for candidate in group],
+                schema(),
+                use="assistant",
+                effort="medium",
+                max_output=4000,
             )
         except llm.LlmError as error:
             logger.warning("Completeness check failed: %r", error)

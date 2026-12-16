@@ -24,6 +24,7 @@ def classify(names, texts):
             [text[:SNIPPET] for text in group],
             schema(names),
             header="Areas:\n" + "\n".join(f"- {name}" for name in names) + "\n\nQuestions:\n",
+            use="assistant",
             effort="low",
             max_output=4000,
         )
