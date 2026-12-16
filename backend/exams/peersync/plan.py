@@ -137,7 +137,13 @@ class Plan:
                 self.settings_out[key] = hashes["local"]
                 continue
             if base is None:
-                self.fill_empty(kind, slug, found)
+                if self.same_but_for_area_order(found):
+                    self.add(
+                        "peer", {"op": f"{kind}_settings", "slug": slug, "fields": found["local"]}, f"{kind}_settings"
+                    )
+                    self.settings_out[key] = hashes["local"]
+                else:
+                    self.fill_empty(kind, slug, found)
                 continue
             winner = "peer" if hashes["local"] == base else "local"
             if base not in hashes.values():
@@ -146,6 +152,17 @@ class Plan:
                 other(winner), {"op": f"{kind}_settings", "slug": slug, "fields": found[winner]}, f"{kind}_settings"
             )
             self.settings_out[key] = hashes[winner]
+
+    @staticmethod
+    def same_but_for_area_order(found):
+        """Whether the settings differ only in the order of the areas, which would otherwise block the first agreement."""
+        names = {side: [name.casefold() for name in found[side].get("areas") or []] for side in SIDES}
+        rest = {side: {key: value for key, value in found[side].items() if key != "areas"} for side in SIDES}
+        return (
+            rest["local"] == rest["peer"]
+            and names["local"] != names["peer"]
+            and sorted(names["local"]) == sorted(names["peer"])
+        )
 
     def fill_empty(self, kind, slug, found):
         """Settings that differ at the first sync stay as they are, except that an empty one takes the other side's value."""

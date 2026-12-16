@@ -87,3 +87,10 @@ class SettingsTests(SimpleTestCase):
         plan = plan_sync(local, snapshot(), {}, {})
         self.assertEqual(ops(plan, "peer", "provider_settings")[0]["fields"], {"logo": logo})
         self.assertEqual(plan["pictures"]["local"], [["a" * 64, "png"]])
+
+    def test_areas_that_differ_only_in_order_at_the_first_sync_get_agreed(self):
+        one = [{"id": 1, "name": "A", "position": 1}, {"id": 2, "name": "B", "position": 2}]
+        two = [{"id": 1, "name": "B", "position": 1}, {"id": 2, "name": "A", "position": 2}]
+        plan = self.plan(exam_with(areas=one), exam_with(areas=two), {})
+        self.assertEqual(ops(plan, "peer", "exam_settings")[0]["fields"]["areas"], ["A", "B"])
+        self.assertIn("exam:ex-1", plan["settings"])

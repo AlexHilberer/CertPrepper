@@ -52,20 +52,19 @@ class Applier:
         return self.done
 
     def logo_name(self, value):
-        """The stored name of a provider logo given as a picture placeholder; "" stays empty."""
+        """A new file for a logo given as a picture placeholder, never shared with a question picture; "" stays empty."""
         found = PLACEHOLDER.fullmatch(value or "")
         if not found:
             return ""
         sha, extension = found.groups()
-        name = self.images.get((sha, extension))
-        if name is None:
-            packed = self.pictures_folder / f"{sha}.{extension}"
-            if not packed.exists():
-                raise FileNotFoundError(f"The picture {sha}.{extension} was not packed")
-            name = f"providers/{uuid4().hex}.{extension}"
-            files.put("uploads", name, packed.read_bytes(), CONTENT_TYPES.get(extension, "application/octet-stream"))
-            self.images[(sha, extension)] = name
-            self.done["pictures_stored"] += 1
+        packed = self.pictures_folder / f"{sha}.{extension}"
+        own = self.images.get((sha, extension))
+        data = packed.read_bytes() if packed.exists() else files.get("uploads", own) if own else None
+        if data is None:
+            raise FileNotFoundError(f"The picture {sha}.{extension} was not packed")
+        name = f"providers/{uuid4().hex}.{extension}"
+        files.put("uploads", name, data, CONTENT_TYPES.get(extension, "application/octet-stream"))
+        self.done["pictures_stored"] += 1
         return name
 
     def do_provider(self, op):
@@ -81,6 +80,8 @@ class Applier:
                 **({"logo": self.logo_name(op["fields"]["logo"])} if "logo" in op["fields"] else {}),
             }
             catalog.save_provider(Provider.from_dict({**provider.to_dict(), **fields}))
+            if fields.get("logo") and provider.logo.startswith("providers/"):
+                files.delete("uploads", provider.logo)
             self.done["provider_settings"] += 1
 
     def do_exam_settings(self, op):
@@ -135,9 +136,17 @@ class Applier:
         self.touched.add(op["exam"])
 
     def area_id(self, exam_slug, name):
+        """The id of the area called `name`, which is added when this exam does not have it yet."""
+        if not name:
+            return 0
         exam = catalog.get_exam(exam_slug, include_deleted=True)
-        wanted = (name or "").casefold()
-        return next((area["id"] for area in exam.areas if area["name"].casefold() == wanted), 0) if name else 0
+        found = next((area["id"] for area in exam.areas if area["name"].casefold() == name.casefold()), 0)
+        if not found:
+            exam = catalog.update_exam(
+                exam_slug, lambda current: arrange(current, [*(a["name"] for a in current.areas), name])
+            )
+            found = next(area["id"] for area in exam.areas if area["name"].casefold() == name.casefold())
+        return found
 
     def build(self, op, question):
         row = op["row"]
