@@ -7,6 +7,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 inbox="$here/inbox"
 work="$here/work"
 mount="${INGEST_MOUNT:-/ingest}"
+# The jobs belong to this user, so the import does not run as a person.
+admin="${INGEST_ADMIN:-system}"
 # The backend runs inside the compose stack; INGEST_CMD replaces this prefix (the tests use a stub).
 command_prefix="${INGEST_CMD:-docker compose -f $here/../deployment/local/docker-compose.yml exec -T backend python manage.py}"
 
@@ -16,7 +18,7 @@ flock -n 9 || { echo "Another ingest run is active." >&2; exit 75; }
 
 if [ "${1:-}" = "--bank" ]; then
   # shellcheck disable=SC2086
-  exec $command_prefix upload_packages "${INGEST_BANK:-/data}" --skip-known --auto-approve --no-match --max-parallel 3
+  exec $command_prefix upload_packages "${INGEST_BANK:-/data}" --skip-known --auto-approve --no-match --max-parallel 3 --admin "$admin" --auto-reject
 fi
 
 # Moving the packages first keeps files that arrive during the run for the next one.
@@ -41,7 +43,7 @@ for batch in "${batches[@]}"; do
   batch="${batch%/}"
   echo "Importing $(basename "$batch")"
   # shellcheck disable=SC2086
-  if $command_prefix upload_packages "$mount/work/$(basename "$batch")" --skip-known --auto-approve --max-parallel 3; then
+  if $command_prefix upload_packages "$mount/work/$(basename "$batch")" --skip-known --auto-approve --max-parallel 3 --admin "$admin" --auto-reject; then
     rm -rf -- "${work:?}/$(basename "$batch")"
   else
     echo "Kept $(basename "$batch") for the next run." >&2

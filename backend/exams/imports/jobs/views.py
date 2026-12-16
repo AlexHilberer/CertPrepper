@@ -86,6 +86,7 @@ class ImportStart(APIView):
         exam, new_exam = exam_details(data)
         require_areas(job, new_exam)
         mode, auto = data.get("mode", "add"), data.get("auto_approve") is True
+        reject = data.get("auto_reject") is True
         only_new = data.get("only_new") is True
         if only_new and mode != "add":
             raise ValidationError(
@@ -93,8 +94,10 @@ class ImportStart(APIView):
             )
         if mode not in imports.MODES:
             raise ValidationError({"mode": "Choose add or replace."})
-        if (auto or mode != "add") and not request.user.is_admin:
-            raise PermissionDenied("Only admins can replace questions or approve them automatically.")
+        if (auto or reject or mode != "add") and not request.user.is_admin:
+            raise PermissionDenied("Only admins can replace questions or approve or reject them automatically.")
+        if reject and not auto:
+            raise ValidationError({"auto_reject": "Automatic rejection needs automatic approval."})
         begin(
             job.id,
             "uploaded",
@@ -104,6 +107,7 @@ class ImportStart(APIView):
                 new_exam=new_exam,
                 mode=mode,
                 auto_approve=auto,
+                auto_reject=reject,
                 only_new=only_new,
                 committer=request.user.username if auto else "",
                 status="processing",

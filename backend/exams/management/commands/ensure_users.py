@@ -7,6 +7,7 @@ from exams.accounts.local_auth import create_local_user
 from exams.accounts.oidc import OIDC_PREFIX
 from exams.store import users as user_store
 
+SYSTEM_USER = "system"
 USERS = [
     ("DJANGO_SUPERUSER_USERNAME", "DJANGO_SUPERUSER_PASSWORD", "admin"),
     ("TEST_USER_USERNAME", "TEST_USER_PASSWORD", None),
@@ -14,7 +15,7 @@ USERS = [
 
 
 class Command(BaseCommand):
-    help = "Create or update the admin and test users from credentials in the environment"
+    help = "Create or update the admin and test users from credentials in the environment, and the system user"
 
     def handle(self, **options):
         for username_variable, password_variable, fixed_role in USERS:
@@ -34,3 +35,7 @@ class Command(BaseCommand):
                 user.password_hash, user.role = make_password(password), role
                 user_store.save_user(user)
             self.stdout.write(f"{'Created' if user is None else 'Updated'} {role} {username!r}")
+        if user_store.find_user(SYSTEM_USER) is None:
+            # Without a usable password nobody can sign in as it; the import jobs run as this user.
+            create_local_user(SYSTEM_USER, None, "admin")
+            self.stdout.write(f"Created admin {SYSTEM_USER!r}")

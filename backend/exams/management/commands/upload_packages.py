@@ -66,6 +66,9 @@ class Command(BaseCommand):
         parser.add_argument("--exam")
         parser.add_argument("--admin", help="Username of the admin the jobs belong to (default: the first admin)")
         parser.add_argument("--auto-approve", action="store_true")
+        parser.add_argument(
+            "--auto-reject", action="store_true", help="With --auto-approve: discard what it leaves for a review"
+        )
         parser.add_argument("--replace", action="store_true", help="Reload exams that already exist")
         parser.add_argument(
             "--only-new", action="store_true", help="Add only the questions an existing exam does not have"
@@ -94,6 +97,7 @@ class Command(BaseCommand):
         exam=None,
         admin=None,
         auto_approve=False,
+        auto_reject=False,
         replace=False,
         no_match=False,
         only_new=False,
@@ -106,6 +110,8 @@ class Command(BaseCommand):
         if not Path(folder).is_dir():
             raise CommandError(f"Folder not found: {folder}")
         only_new = only_new or skip_known
+        if auto_reject and not auto_approve:
+            raise CommandError("--auto-reject needs --auto-approve.")
         if only_new and no_match and not skip_known:
             raise CommandError("--only-new needs the duplicate check; leave out --no-match.")
         admin_user = (
@@ -140,7 +146,7 @@ class Command(BaseCommand):
                 if any(
                     job.filename == f"{slug}.zip" and self.is_active(job, skip_known) for job in imports.list_jobs(None)
                 ):
-                    self.skipped(f"{slug}: already queued, skipped", skip_known, problems)
+                    self.stdout.write(f"{slug}: already queued, skipped")
                     continue
                 if existing and skip_known:
                     news = known.new_positions(document, package, slug)
@@ -165,6 +171,7 @@ class Command(BaseCommand):
                         new_exam={} if existing else {"provider": provider_slug},
                         mode="replace" if existing and not only_new else "add",
                         auto_approve=auto_approve,
+                        auto_reject=auto_reject,
                         committer=admin_user.username if auto_approve else "",
                         no_match=no_match and not (existing and only_new),
                         only_new=only_new and bool(existing),
@@ -209,7 +216,7 @@ class Command(BaseCommand):
         return job.status in BLOCKING if skip_known else job.status != "done"
 
     def finish(self, started, problems, deadline):
-        """Waits for the jobs, prints one line each and fails on any problem."""
+        """Waits for the jobs, prints one line each, deletes the finished ones and fails on any problem."""
         while any(self.is_busy(job_id) for _, job_id in started):
             if time.monotonic() > deadline:
                 problems.append("timed out while waiting for the jobs")
@@ -221,6 +228,8 @@ class Command(BaseCommand):
             self.stdout.write(f"{slug}: {job.status if job else 'missing'} {counts}")
             if not job or job.status in ACTIVE or job.status == "failed":
                 problems.append(f"{slug}: {job.error if job and job.error else job.status if job else 'missing'}")
+            elif job.status == "done":
+                processing.purge(job_id)
         if problems:
             raise CommandError("; ".join(problems))
 

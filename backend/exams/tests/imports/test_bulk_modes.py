@@ -64,6 +64,18 @@ class BulkModeTests(StorageTestCase):
         decisions = [row["decision"] for row in sorted(imports.scan_items("job1"), key=lambda row: row["index"])]
         self.assertEqual((decisions[0], set(decisions[1:])), ("pending", {"accepted"}))
 
+    def test_auto_reject_discards_the_invalid_candidates_so_the_job_ends_done(self):
+        imports.update_job("job1", lambda job: (setattr(job, "auto_approve", True), setattr(job, "auto_reject", True)))
+        imports.update_item(
+            "job1", 0, lambda item: (item.errors.update({"stem": "Missing."}), setattr(item, "category", "attention"))
+        )
+        auto_approve.run("job1", "boss")
+        decisions = [row["decision"] for row in sorted(imports.scan_items("job1"), key=lambda row: row["index"])]
+        self.assertEqual((decisions[0], set(decisions[1:])), ("discarded", {"accepted"}))
+        commit.run_commit("job1")
+        self.assertEqual(imports.get_job("job1").status, "done")
+        self.assertEqual(len(questions.scan("dp-700", retired="show")), 3 + len(decisions) - 1)
+
     def test_a_bank_load_is_not_counted_as_a_persons_submission_or_review(self):
         imports.update_job("job1", lambda job: setattr(job, "auto_approve", True))
         auto_approve.run("job1", "boss")
@@ -92,6 +104,14 @@ class BulkModeTests(StorageTestCase):
         self.assertEqual(response.status_code, 202)
         job = imports.get_job("up1")
         self.assertEqual((job.auto_approve, job.mode), (True, "replace"))
+
+    def test_only_admins_can_start_with_auto_reject_and_only_together_with_auto_approve(self):
+        self.assertEqual(self.start({"auto_approve": True, "auto_reject": True}, self.ann).status_code, 403)
+        imports.delete_job("up1")
+        self.assertEqual(self.start({"auto_reject": True}).status_code, 400)
+        imports.delete_job("up1")
+        self.assertEqual(self.start({"auto_approve": True, "auto_reject": True}).status_code, 202)
+        self.assertEqual(imports.get_job("up1").auto_reject, True)
 
     def test_an_unknown_mode_is_refused(self):
         self.assertEqual(self.start({"mode": "wipe"}).status_code, 400)

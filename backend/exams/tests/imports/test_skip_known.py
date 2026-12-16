@@ -90,8 +90,9 @@ class SkipKnownTests(StorageTestCase):
     def test_no_match_skips_the_duplicate_check_only_for_a_new_exam(self):
         write_package(self.root, "acme", "ac-2", count=2)
         edit_package(self.root, "acme", "ac-1", lambda d: d["questions"].append({**d["questions"][0], "text": "New?"}))
-        self.skip_known("--no-match")
-        flags = {job.filename: job.no_match for job in imports.list_jobs(None)}
+        with mock.patch.object(imports, "create_job", wraps=imports.create_job) as created:
+            self.skip_known("--no-match")
+        flags = {call.args[0].filename: call.args[0].no_match for call in created.call_args_list}
         self.assertEqual((flags["ac-1.zip"], flags["ac-2.zip"]), (False, True))
 
     def test_two_exams_that_fit_a_folder_fail_the_run(self):
@@ -110,16 +111,25 @@ class SkipKnownTests(StorageTestCase):
         with self.assertRaisesMessage(CommandError, "deleted"):
             self.skip_known()
 
-    def test_an_exam_with_an_unfinished_job_fails_the_run_but_a_done_one_does_not(self):
+    def test_an_exam_with_an_unfinished_or_waiting_job_is_skipped_without_failing_the_run(self):
         imports.create_job(imports.ImportJob(id="busy", user="boss", filename="ac-1.zip", status="processing"))
         edit_package(self.root, "acme", "ac-1", lambda d: d["questions"].append({**d["questions"][0], "text": "New?"}))
-        with self.assertRaisesMessage(CommandError, "already queued"):
-            self.skip_known()
+        self.assertIn("ac-1: already queued, skipped", self.skip_known())
         imports.update_job("busy", lambda job: setattr(job, "status", "review"))
-        with self.assertRaisesMessage(CommandError, "already queued"):
-            self.skip_known()
+        self.assertIn("ac-1: already queued, skipped", self.skip_known())
         imports.update_job("busy", lambda job: setattr(job, "status", "done"))
-        self.skip_known()
+        self.assertNotIn("already queued", self.skip_known())
+
+    def test_the_jobs_of_the_run_that_finished_are_deleted_and_the_questions_stay(self):
+        edit_package(self.root, "acme", "ac-1", lambda d: d["questions"].append({**d["questions"][0], "text": "New?"}))
+        before, jobs = len(list(questions.scan("ac-1"))), {job.id for job in imports.list_jobs(None)}
+        self.assertIn("ac-1: done", self.skip_known())
+        self.assertEqual(len(list(questions.scan("ac-1"))), before + 1)
+        self.assertEqual({job.id for job in imports.list_jobs(None)}, jobs)
+
+    def test_auto_reject_needs_auto_approve(self):
+        with self.assertRaisesMessage(CommandError, "--auto-reject needs --auto-approve"):
+            call_command("upload_packages", self.root, "--skip-known", "--auto-reject", "--admin", "boss")
 
     def test_a_file_that_is_no_package_fails_the_run_instead_of_being_ignored(self):
         (Path(self.root) / "notes.zip").write_bytes(b"PK")
