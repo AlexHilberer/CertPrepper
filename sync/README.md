@@ -12,7 +12,7 @@ The daily job that keeps this system and a second one (the peer, for example the
 
 ## Purpose
 
-Questions, edits, flags and every person's learning data (progress, study, notes, attempts) are collected on both systems. The job copies what one side lacks to the other, in both directions, never creates a duplicate, and keeps the question banks the same. It has little to do with the application itself, so it lives beside [`ingest/`](../ingest/README.md).
+New and edited questions, exams, providers and areas are collected on both systems. The job copies what one side lacks to the other, in both directions, never creates a duplicate, and keeps the question banks the same. It has little to do with the application itself, so it lives beside [`ingest/`](../ingest/README.md).
 
 ## Where it fits
 
@@ -34,9 +34,9 @@ The sync compares the databases of both systems, not the files in `exam_question
 
 ## What happens to conflicts
 
-- The same question on both sides is recognised by its text, pictures and answers, not by its number. A question new on one side is copied with a free number on the other side; people's progress follows it.
+- The same question on both sides is recognised by its text, pictures and answers, not by its number. A question new on one side is copied with a free number on the other side.
 - The first run keeps both versions of a number with different content (the report counts them as `differs_no_base`).
 - Edited on both sides since the last run: the newest edit wins, and the older version appears as a **Sync conflict** in the review area of the side that lost, with the proposed text next to the current one. A maintainer accepts (the old text returns) or denies it; no conversation is opened.
-- People are matched by email. People only one side knows are created on the other without password or rights. Put test accounts into `SYNC_EXCLUDE_USERS`.
-- Settings of exams and providers (description, URL, level, retired and so on) are synced too; on a change at both sides this system wins. Areas are only added when missing, never renamed or removed.
-- A question or exam deleted on one side is deleted on the other at the next run, unless it was edited there since the last run (then it is copied back). A run that would delete more than `SYNC_MAX_DELETES` questions (default 50) stops with an error, which protects against a half-read export. Deleted users do not travel.
+- Users and everything a person owns (progress, answers, notes, exam attempts, flags) are not synced.
+- Settings of exams and providers (description, URL, level, areas, logo, retired and so on) are synced too; on a change at both sides this system wins, and settings that differ at the first run are only filled where one side is empty.
+- A question or exam deleted on one side is deleted on the other at the next run, unless it was edited there since the last run (then it is copied back). A run that would delete more than `SYNC_MAX_DELETES` questions (default 50) stops with an error, which protects against a half-read export.

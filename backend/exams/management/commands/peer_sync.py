@@ -17,10 +17,6 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def excluded_of(text):
-    return [item.strip() for item in text.split(",") if item.strip()]
-
-
 class Command(BaseCommand):
     help = "One step of the sync with a second CertPrepper system: export, plan, pack, apply or commit."
 
@@ -28,12 +24,10 @@ class Command(BaseCommand):
         steps = parser.add_subparsers(dest="step", required=True)
         export = steps.add_parser("export", help="write this system's snapshot into a folder")
         export.add_argument("folder")
-        export.add_argument("--exclude", default="", help="comma-separated user ids, names or emails to leave out")
         plan = steps.add_parser("plan", help="compare the two snapshots (no database needed)")
         plan.add_argument("local_folder")
         plan.add_argument("peer_folder")
         plan.add_argument("out_folder")
-        plan.add_argument("--exclude", default="")
         plan.add_argument(
             "--max-deletes", type=int, default=50, help="refuse a plan that deletes more questions than this"
         )
@@ -47,7 +41,7 @@ class Command(BaseCommand):
         apply.add_argument("side", choices=["local", "peer"])
         apply.add_argument("snapshot_folder")
         apply.add_argument("pictures_folder")
-        clean = steps.add_parser("clean", help="remove a work folder (its snapshots hold user data)")
+        clean = steps.add_parser("clean", help="remove a work folder")
         clean.add_argument("folder")
         commit = steps.add_parser("commit", help="remember what both systems agreed on (local side only)")
         commit.add_argument("plan_file")
@@ -55,8 +49,8 @@ class Command(BaseCommand):
     def handle(self, *args, step, **options):
         getattr(self, f"step_{step}")(**options)
 
-    def step_export(self, folder, exclude, **_):
-        snapshot.export_snapshot(folder, excluded=set(excluded_of(exclude)), say=self.stdout.write)
+    def step_export(self, folder, **_):
+        snapshot.export_snapshot(folder, say=self.stdout.write)
         state = {
             slug: {str(n): pair.to_dict() for n, pair in pairs.items()} for slug, pairs in syncstate.all_pairs().items()
         }
@@ -64,11 +58,11 @@ class Command(BaseCommand):
         Path(folder, "state.json").write_text(json.dumps(state), encoding="utf-8")
         self.stdout.write(f"Exported to {folder}.")
 
-    def step_plan(self, local_folder, peer_folder, out_folder, exclude, max_deletes, **_):
+    def step_plan(self, local_folder, peer_folder, out_folder, max_deletes, **_):
         raw = read_json(Path(local_folder, "state.json"))
         settings = raw.pop(syncstate.SETTINGS, {})
         state = {slug: {int(number): pair for number, pair in pairs.items()} for slug, pairs in raw.items()}
-        plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, excluded_of(exclude), settings)
+        plan = plan_sync(snapshot.load(local_folder), snapshot.load(peer_folder), state, settings)
         deletes = sum(count for name, count in plan["report"].items() if name.startswith("deleted_"))
         if deletes > max_deletes:
             raise CommandError(

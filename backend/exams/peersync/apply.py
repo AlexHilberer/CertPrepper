@@ -10,13 +10,11 @@ from exams.ai import embeddings
 from exams.ai.foundry import is_enabled
 from exams.core.images import CONTENT_TYPES
 from exams.peersync import canon, snapshot
-from exams.peersync.documents import join
+from exams.peersync.canon import PLACEHOLDER
 from exams.questions import flags as flag_rules
-from exams.store import attempts, catalog, files, lifecycle, notes, panels, progress, questions, study, users
+from exams.store import catalog, files, lifecycle, notes, panels, progress, questions, study
 from exams.store import flags as flag_store
-from exams.store.clients import table
-from exams.store.records import Attempt, Exam, Flag, Panel, Progress, Provider, Question, Study, User
-from exams.store.tables import save_record
+from exams.store.records import Exam, Panel, Provider, Question
 
 
 class Applier:
@@ -25,7 +23,7 @@ class Applier:
         self.images = {(row["hash"], row["extension"]): row["name"] for row in snapshot.read(own_folder, "images")}
         self.panel_ids = {(row["exam"], row["key"]): row["data"]["id"] for row in snapshot.read(own_folder, "panels")}
         self.done = Counter()
-        self.touched, self.changed = set(), []
+        self.touched, self.changed, self.arranged = set(), [], {}
 
     def link_of(self, sha, extension):
         name = self.images.get((sha, extension))
@@ -45,6 +43,7 @@ class Applier:
     def run(self, ops):
         for op in ops:
             getattr(self, f"do_{op['op']}")(op)
+        self.drop_unused_areas()
         for slug in sorted(self.touched):
             if catalog.get_exam(slug, include_deleted=True):
                 lifecycle.recount(slug)
@@ -52,23 +51,64 @@ class Applier:
             embeddings.refresh_later(question)
         return self.done
 
+    def logo_name(self, value):
+        """The stored name of a provider logo given as a picture placeholder; "" stays empty."""
+        found = PLACEHOLDER.fullmatch(value or "")
+        if not found:
+            return ""
+        sha, extension = found.groups()
+        name = self.images.get((sha, extension))
+        if name is None:
+            packed = self.pictures_folder / f"{sha}.{extension}"
+            if not packed.exists():
+                raise FileNotFoundError(f"The picture {sha}.{extension} was not packed")
+            name = f"providers/{uuid4().hex}.{extension}"
+            files.put("uploads", name, packed.read_bytes(), CONTENT_TYPES.get(extension, "application/octet-stream"))
+            self.images[(sha, extension)] = name
+            self.done["pictures_stored"] += 1
+        return name
+
     def do_provider(self, op):
         if catalog.get_provider(op["data"]["slug"], include_deleted=True) is None:
-            catalog.save_provider(Provider.from_dict(op["data"]))
+            data = {**op["data"], "logo": self.logo_name(op["data"].get("logo"))}
+            catalog.save_provider(Provider.from_dict(data))
 
     def do_provider_settings(self, op):
         provider = catalog.get_provider(op["slug"], include_deleted=True)
         if provider is not None:
-            catalog.save_provider(Provider.from_dict({**provider.to_dict(), **op["fields"]}))
+            fields = {
+                **op["fields"],
+                **({"logo": self.logo_name(op["fields"]["logo"])} if "logo" in op["fields"] else {}),
+            }
+            catalog.save_provider(Provider.from_dict({**provider.to_dict(), **fields}))
             self.done["provider_settings"] += 1
 
     def do_exam_settings(self, op):
+        names = op["fields"].get("areas")
+
         def change(exam):
             for name, value in op["fields"].items():
-                setattr(exam, name, value)
+                if name != "areas":
+                    setattr(exam, name, value)
+            if names is not None:
+                arrange(exam, names)
 
         if catalog.update_exam(op["slug"], change) is not None:
+            if names is not None:
+                self.arranged[op["slug"]] = names
             self.done["exam_settings"] += 1
+
+    def drop_unused_areas(self):
+        """Areas the other system no longer has go once no question uses them, after the questions have moved."""
+        for slug, names in self.arranged.items():
+            kept = {name.casefold() for name in names}
+            used = {row.get("area_id") for row in questions.scan(slug, include_deleted=True, retired="show")}
+
+            def drop(exam):
+                left = [area for area in exam.areas if area["name"].casefold() in kept or area["id"] in used]
+                exam.areas = [{**area, "position": position} for position, area in enumerate(left, 1)]
+
+            catalog.update_exam(slug, drop)
 
     def do_exam(self, op):
         if catalog.get_exam(op["data"]["slug"], include_deleted=True) is None:
@@ -93,13 +133,6 @@ class Applier:
         panels.save_panel(Panel.from_dict(data))
         self.panel_ids[(op["exam"], op["key"])] = data["id"]
         self.touched.add(op["exam"])
-
-    def do_user(self, op):
-        if users.get_user(op["data"]["id"]) is None:
-            data = op["data"]
-            if users.find_user(data["username"]) is not None:
-                data = {**data, "username": f"{data['username']}-{data['id'][-6:]}"}
-            users.save_user(User.from_dict(data))
 
     def area_id(self, exam_slug, name):
         exam = catalog.get_exam(exam_slug, include_deleted=True)
@@ -168,33 +201,13 @@ class Applier:
             flag_rules.create_sync_conflict(question, self.real(op["fields"]), op["origin"])
             self.done["conflicts"] += 1
 
-    def do_doc(self, op):
-        data, kind, user, exam = self.real(op["data"]), op["kind"], op["user"], op["exam"]
-        if kind == "progress":
-            now = progress.get_progress(user, exam).to_dict()
-            joined = join("progress", now, data) if now["results"] or now["responses"] else data
-            progress.save_progress(Progress.from_dict({**joined, "user": user}))
-        elif kind == "study":
-            now = study.get_study(user, exam).to_dict()
-            joined = join("study", now, data) if now["questions"] or now["tags"] or now["marked"] else data
-            save_record("study", user, exam, Study.from_dict({**joined, "user": user}))
-        elif kind == "notes":
-            for number, note in data.items():
-                table("notes").upsert(
-                    {
-                        "PartitionKey": user,
-                        "RowKey": notes.row_key(exam, int(number)),
-                        "text": note["text"],
-                        "updated_at": note["updated_at"],
-                    }
-                )
-        elif kind == "attempts":
-            for attempt in data.values():
-                attempts.save_attempt(Attempt.from_dict({**attempt, "user": user}))
-        else:
-            for flag in data.values():
-                flag_store.save_flag(Flag.from_dict(flag))
-        self.done[f"{kind}_written"] += 1
+
+def arrange(exam, names):
+    """Give the exam the areas `names` in that order; ids of areas it has stay, others follow after them."""
+    have = {area["name"].casefold(): area for area in exam.areas}
+    wanted = [{**(have.get(name.casefold()) or {"id": exam.take_area_id()}), "name": name} for name in names]
+    rest = [area for area in exam.areas if area["name"].casefold() not in {name.casefold() for name in names}]
+    exam.areas = [{**area, "position": position} for position, area in enumerate([*wanted, *rest], 1)]
 
 
 def apply_plan(ops, own_folder, pictures_folder):

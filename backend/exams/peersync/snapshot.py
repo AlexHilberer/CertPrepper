@@ -4,23 +4,13 @@ import json
 from pathlib import Path
 
 from exams.peersync import canon
-from exams.store import catalog, files, flags, panels, questions, users
-from exams.store.backend import Where
-from exams.store.clients import table
-from exams.store.documents import decode
-from exams.store.records import Attempt, Progress, Study
+from exams.store import catalog, files, panels, questions
 
 KINDS = (
     "providers",
     "exams",
     "panels",
     "questions",
-    "users",
-    "progress",
-    "study",
-    "notes",
-    "attempts",
-    "flags",
     "images",
 )
 
@@ -58,6 +48,14 @@ def question_row(question, area_names, panel_keys, pictures):
     }
 
 
+def provider_row(provider, pictures):
+    """The provider with its logo as the picture's hash, so both systems can compare and copy it."""
+    row = provider.to_dict()
+    picture = pictures.of(provider.logo) if provider.logo else None
+    row["logo"] = f"sync-image:{picture[0]}.{picture[1]}" if picture else ""
+    return row
+
+
 def exam_rows(exam, pictures):
     area_names = {area["id"]: area["name"] for area in exam.areas}
     panel_rows, panel_keys = [], {}
@@ -70,32 +68,16 @@ def exam_rows(exam, pictures):
     return panel_rows, [question_row(question, area_names, panel_keys, pictures) for question in found]
 
 
-def records_of(name, record_class):
-    return [record_class.from_dict(decode(row)) for row in table(name).query(Where())]
-
-
-def note_rows():
-    for row in table("notes").query(Where()):
-        exam, _, number = row["RowKey"].rpartition("|")
-        yield {
-            "user": row["PartitionKey"],
-            "exam": exam,
-            "number": int(number),
-            "text": row["text"],
-            "updated_at": row.get("updated_at", ""),
-        }
-
-
 def load(folder):
     return {kind: read(folder, kind) for kind in KINDS}
 
 
-def export_snapshot(folder, excluded=(), say=print):
-    """Write everything the sync compares; passwords never leave the system."""
+def export_snapshot(folder, say=print):
+    """Write everything the sync compares."""
     Path(folder).mkdir(parents=True, exist_ok=True)
     pictures = canon.Pictures()
     all_exams = catalog.list_exams(include_deleted=True)
-    write(folder, "providers", [item.to_dict() for item in catalog.list_providers(include_deleted=True)])
+    write(folder, "providers", [provider_row(item, pictures) for item in catalog.list_providers(include_deleted=True)])
     write(folder, "exams", [item.to_dict() for item in all_exams])
     panel_rows, question_rows = [], []
     for position, exam in enumerate(all_exams, 1):
@@ -106,16 +88,6 @@ def export_snapshot(folder, excluded=(), say=print):
     say(f"  questions read: {len(question_rows)}")
     write(folder, "panels", panel_rows)
     write(folder, "questions", question_rows)
-    skipped = {item.lower() for item in excluded}
-    say("  reading users and their documents")
-    people = [u for u in users.list_users() if not {u.id.lower(), u.username.lower(), u.email.lower()} & skipped]
-    write(folder, "users", [{**user.to_dict(), "password_hash": ""} for user in people])
-    wanted = {user.id for user in people}
-    write(folder, "progress", [r.to_dict() for r in records_of("progress", Progress) if r.user in wanted])
-    write(folder, "study", [r.to_dict() for r in records_of("study", Study) if r.user in wanted])
-    write(folder, "notes", [row for row in note_rows() if row["user"] in wanted])
-    write(folder, "attempts", [r.to_dict() for r in records_of("attempts", Attempt) if r.user in wanted])
-    write(folder, "flags", [pictures.canonical(f.to_dict()) for f in flags.all_rows() if f.user in wanted | {"sync"}])
     write(folder, "images", [{"name": n, "hash": p[0], "extension": p[1]} for n, p in pictures.found.items() if p])
 
 
