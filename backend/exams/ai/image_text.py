@@ -5,6 +5,7 @@ conservatively; every change keeps the original so it can be reverted.
 import hashlib
 import json
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from exams.ai import auth, connection, embeddings, llm
@@ -214,7 +215,7 @@ def read_pictures(job_id, raw_questions, workers=6, on_progress=lambda done, tot
     if not links:
         return {}, 0
 
-    finished = []
+    finished, lock = [], threading.Lock()
 
     def work(link):
         try:
@@ -222,8 +223,9 @@ def read_pictures(job_id, raw_questions, workers=6, on_progress=lambda done, tot
         except llm.LlmError:
             return "failed"
         finally:
-            finished.append(link)
-            on_progress(len(finished), len(links))
+            with lock:  # one writer at a time: the job row is updated per picture
+                finished.append(link)
+                on_progress(len(finished), len(links))
 
     with ThreadPoolExecutor(workers) as pool:
         found = dict(zip(links, pool.map(work, links)))
