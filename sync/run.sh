@@ -29,8 +29,8 @@ trap 'local_step peer_sync clean "$mount" >/dev/null 2>&1 || true' EXIT
 local_step peer_sync clean "$mount"
 
 if [ "$apply" -eq 1 ]; then
-  say "Backing up both systems"
-  local_step backup_data
+  say "Backing up"
+  [ "${SYNC_BACKUP_LOCAL:-1}" = "1" ] && local_step backup_data
   peer_step backup_data
 fi
 

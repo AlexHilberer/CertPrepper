@@ -24,7 +24,7 @@ The settings are in `.env.example`; copy it to `.env` (git-ignored).
 
 | File | What it does |
 | --- | --- |
-| `run.sh` | The start command: backs up both systems (apply only), exports, compares, applies, remembers the agreement. |
+| `run.sh` | The start command: backs up this system (unless `SYNC_BACKUP_LOCAL=0`) and the peer (apply only), exports, compares, applies, remembers the agreement. |
 | `docker-compose.yml` | The `peer` service: this repository's backend plus the plug-in of `peer/`, pointed at the peer's storage. |
 | `peer/` | The Azure storage plug-ins (`exams_azure`: tables, blobs, queues, credential), their requirements and the Dockerfile that adds them to the backend image. They are a copy of the Azure edition's files; update them when those change. |
 | `tests/` | `test_run.sh` checks `run.sh` against stub systems. |
