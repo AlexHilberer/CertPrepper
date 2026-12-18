@@ -27,10 +27,13 @@ class RetriedTests(SimpleTestCase):
         self.sleep = patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_a_lost_connection_is_tried_again_with_growing_waits(self):
+    def test_a_lost_connection_is_tried_again_a_minute_later(self):
         call = Flaky(3, OperationalError("server closed the connection unexpectedly"))
         self.assertEqual(db_retry.retried(call)(), "ok")
-        self.assertEqual([item.args[0] for item in self.sleep.call_args_list], [1, 2, 4])
+        self.assertEqual([item.args[0] for item in self.sleep.call_args_list], [60, 60, 60])
+
+    def test_the_server_gets_ten_minutes_to_come_back(self):
+        self.assertEqual(db_retry.DELAYS, (60,) * 10)
 
     def test_a_server_in_crash_recovery_is_waited_for(self):
         call = Flaky(1, errors.CannotConnectNow("the database system is in recovery mode"))
