@@ -8,7 +8,7 @@ from psycopg import InterfaceError, OperationalError
 from psycopg_pool import PoolTimeout
 
 logger = logging.getLogger(__name__)
-DELAYS = (1, 2, 4, 8, 15, 30)  # about a minute in total
+DELAYS = (60,) * 10  # one check a minute for ten minutes, long enough for crash recovery
 RESTARTING = ("57P01", "57P02", "57P03")  # admin shutdown, crash shutdown, cannot connect now
 
 
@@ -20,7 +20,7 @@ def transient(error):
 
 
 def retried(call):
-    """The call again after a lost connection, waiting longer each time; the last error is raised."""
+    """The call again after a lost connection, a minute apart up to ten times; the last error is raised."""
 
     @functools.wraps(call)
     def wrapper(*args, **kwargs):
