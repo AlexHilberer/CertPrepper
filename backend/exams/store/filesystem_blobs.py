@@ -41,7 +41,13 @@ class FilesystemBlobs(Blobs):
             else:
                 shutil.copyfileobj(data, out, CHUNK)
         os.replace(temporary, path)
+        self._publish_mode(path)
         self.sidecar(name).write_text(json.dumps({"content_type": content_type, "metadata": dict(metadata or {})}))
+
+    @staticmethod
+    def _publish_mode(path):
+        # Other local services mount the blob folder and read the files as their own user.
+        os.chmod(path, 0o644)
 
     def get(self, name):
         try:
@@ -116,6 +122,7 @@ class FilesystemBlobs(Blobs):
                 with piece.open("rb") as source:
                     shutil.copyfileobj(source, out, CHUNK)
         os.replace(temporary, path)
+        self._publish_mode(path)
         self.sidecar(name).write_text(json.dumps({"content_type": content_type, "metadata": {}}))
         shutil.rmtree(folder, ignore_errors=True)
 
