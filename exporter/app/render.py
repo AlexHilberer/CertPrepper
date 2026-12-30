@@ -4,24 +4,26 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from .latex import latex_escape
+from .markup import PYGMENTS_CSS
 from .model import TYPE_LABELS
 
 TEMPLATES = Path(__file__).with_name("templates")
 NO_AREA = "Questions without an area"
 ENVIRONMENT = Environment(
     loader=FileSystemLoader(TEMPLATES),
-    block_start_string="((*",
-    block_end_string="*))",
-    variable_start_string="(((",
-    variable_end_string=")))",
-    comment_start_string="((#",
-    comment_end_string="#))",
     trim_blocks=True,
     lstrip_blocks=True,
-    autoescape=False,
+    autoescape=True,
     undefined=StrictUndefined,
 )
+
+
+def css_string(text):
+    """Text as the body of a CSS string literal."""
+    return str(text).replace("\\", "\\\\").replace('"', '\\"').replace("<", "\\3C ").replace("\n", " ")
+
+
+ENVIRONMENT.filters["css_string"] = css_string
 
 
 def group_questions(questions, areas, order, seed):
@@ -56,14 +58,26 @@ def build_sections(groups, models, panels, placements):
             model = models[question["id"]]
             model["sequence"] = sequence
             entries.append({"kind": "question", "question": model})
-        sections.append({"title": latex_escape(title) if title else None, "count": len(questions), "entries": entries})
+        sections.append({"title": title, "count": len(questions), "entries": entries, "units": units(entries)})
     return sections, appendix
+
+
+def units(entries):
+    """Entries as [{panel, question}]: an inline panel stays on one page with the question that follows it."""
+    found, panel = [], None
+    for entry in entries:
+        if entry["kind"] == "panel":
+            panel = entry["panel"]
+        else:
+            found.append({"panel": panel, "question": entry["question"]})
+            panel = None
+    return found
 
 
 def appendix_title(appendix):
     kinds = {panel["kind_key"] for panel in appendix}
     return {frozenset({"case_study"}): "case studies", frozenset({"scenario"}): "scenarios"}.get(
-        frozenset(kinds), "case studies \\& scenarios"
+        frozenset(kinds), "case studies & scenarios"
     )
 
 
@@ -98,21 +112,18 @@ def filter_summary(exam, options, panel_kinds):
         lines.append(("Types", ", ".join(TYPE_LABELS.get(kind, kind) for kind in options["type"])))
     if options["order"] == "random":
         lines.append(("Seed", str(options["seed"])))
-    return [(latex_escape(label), latex_escape(value)) for label, value in lines]
+    return lines
 
 
 def render_document(exam, questions, models, panels, options, logo_path=None):
     groups = group_questions(questions, exam["areas"], options["order"], options["seed"])
     sections, appendix = build_sections(groups, models, panels, options["placements"])
-    return ENVIRONMENT.get_template("document.tex.j2").render(
-        exam={
-            "code": latex_escape(exam["code"]),
-            "title": latex_escape(exam["title"]),
-            "provider": latex_escape(exam["provider"]["name"]),
-        },
+    return ENVIRONMENT.get_template("document.html.j2").render(
+        exam={"code": exam["code"], "title": exam["title"], "provider": exam["provider"]["name"]},
+        style=(TEMPLATES / "style.css").read_text(encoding="utf-8") + PYGMENTS_CSS,
         logo_path=logo_path,
         question_count=len(questions),
-        generated=latex_escape(date.today().strftime("%d %B %Y")),
+        generated=date.today().strftime("%d %B %Y"),
         summary=filter_summary(exam, options, {panel["kind_key"] for panel in panels.values()}),
         sections=sections,
         appendix=appendix,

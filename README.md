@@ -11,7 +11,7 @@ A self-hostable certification exam trainer. Learners practise exams from curated
 - **Bulk import from PDF or ZIP.** A multimodal model reads a PDF of your own notes or questions (for example from Udemy); every candidate is validated, compared with the exam's existing questions by meaning, reviewed by the uploader and added as unverified. See the [import pipeline](docs/architecture.md#import-pipeline).
 - **Question quality.** Verified and unverified states, flags, retire and restore, side-by-side comparison with the previous version, and a verifier agent that checks questions against official documentation.
 - **Assistants.** An MCP server lets Claude, ChatGPT or any MCP client practise one question at a time; an in-editor assistant turns a pasted picture or description into a question.
-- **Offline PDFs** typeset with LaTeX: questions only, with solutions, or with explanations.
+- **Offline PDFs** laid out with WeasyPrint: questions only, with solutions, or with explanations.
 - **Operations.** One Parquet archive per backup with a weekly job and an admin button, restore into a fresh system, runs from one Docker Compose file.
 - Dark and light themes, a mobile layout, password sign-in (other sign-in providers plug in).
 
@@ -45,7 +45,7 @@ flowchart TB
 | API      | Python 3.12, Django 5 and Django REST Framework, JSON only                                                                     |
 | Data     | PostgreSQL for tables and queues, files under `BLOB_ROOT` for blobs; each behind an interface that another edition can replace |
 | Models   | Any OpenAI-compatible server (`MODEL_PROVIDER=openai`) or a Foundry-style endpoint (`foundry`)                                 |
-| Jobs     | An import worker (`process_imports --forever`) and a LaTeX PDF worker (pandoc, LuaLaTeX) in their own containers               |
+| Jobs     | An import worker (`process_imports --forever`) and a PDF worker (HTML laid out with WeasyPrint) in their own containers               |
 
 More diagrams (data model, sign-in, backup, deployment) are on the [architecture page](docs/architecture.md); the reasons behind the choices are in [design decisions](docs/design-decisions.md).
 

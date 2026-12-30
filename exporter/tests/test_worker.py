@@ -91,7 +91,7 @@ def test_a_failed_request_is_recorded_and_removed_from_the_queue():
 
 def test_a_long_failure_reason_is_kept_up_to_two_thousand_characters(monkeypatch):
     site = make_site()
-    monkeypatch.setattr(worker, "build_pdf", lambda *args: (_ for _ in ()).throw(worker.CompileError("x" * 5000)))
+    monkeypatch.setattr(worker, "build_pdf", lambda *args: (_ for _ in ()).throw(worker.RenderError("x" * 5000)))
     seed_record(site[0])
     site[0].send(json.dumps(REQUEST))
     worker.run_once(storage_of(site), site[1])

@@ -1,0 +1,116 @@
+{# Macros for one question and one case study; data comes from app/model.py. #}
+{% macro panel(panel) %}
+<div class="panel{% if panel.reference is defined %} is-appendix{% endif %}"{% if panel.reference is defined %} id="panel-{{ panel.id }}"{% endif %}>
+  <div class="panel-head"><b>{% if panel.reference is defined %}{{ panel.reference }} {% endif %}{{ panel.kind }}</b>{{ panel.title }}</div>
+  {{ panel.body }}
+</div>
+{% endmacro %}
+
+{% macro tags(texts) %}
+<div class="tags">{% for text in texts %}<span class="tag">{{ text }}</span>{% endfor %}</div>
+{% endmacro %}
+
+{% macro template_box(q, body) %}
+{% if q.template_mode == "code" %}<div class="code-template">{{ body }}</div>{% else %}<div class="prose-template">{{ body }}</div>{% endif %}
+{% endmacro %}
+
+{% macro item_pool(q) %}
+<div class="item-pool">
+  <div class="item-pool-head">Items <span>drag each item onto a numbered target{% if q.reuse %}; items may be used more than once{% else %}; each item is used at most once{% endif %}</span></div>
+  <ul class="items{% if q.items_in_columns %} is-columns{% endif %}">
+    {% for item in q.drag_items %}<li><span class="letter">{{ item.letter }}</span>{{ item.text }}</li>{% endfor %}
+  </ul>
+</div>
+{% endmacro %}
+
+{% macro target_table(q, solved) %}
+<table class="grid">
+  <thead><tr><th>Target</th><th>Description</th><th>{% if solved %}Correct item{% else %}Item{% endif %}</th></tr></thead>
+  <tbody>
+  {% for slot in q.slots %}
+  <tr>
+    <td>{% if solved %}<span class="badge badge-ok">{{ slot.number }}</span>{% else %}<span class="drop-zone">{{ slot.number }}</span>{% endif %}</td>
+    <td>{% if slot.label %}{{ slot.label }}{% elif slot.in_template %}<span class="muted">position {{ slot.number }} in the template</span>{% else %}<span class="muted">target {{ slot.number }}</span>{% endif %}</td>
+    <td>{% if solved %}<span class="letter">{{ slot.letter }}</span> <b>{{ slot.answer }}</b>{% else %}<span class="answer-box"></span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro statements_table(q, solved) %}
+<table class="grid">
+  <thead><tr><th>Statement</th>{% for column in q.columns %}<th class="center">{{ column }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for statement in q.statements %}
+  <tr><td>{{ statement.text }}</td>{% for column in q.columns %}<td class="center"><span class="checkbox{% if solved and statement.answer == column %} is-checked{% endif %}"></span></td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro body(q) %}
+{% if q.type == "multiple_choice" %}
+{% if q.answer_count > 1 %}<div class="hint">Choose {{ q.answer_count }}.</div>{% endif %}
+<ul class="choices">
+  {% for choice in q.choices %}<li><span class="choice-label"><span class="checkbox"></span>{{ choice.label }}</span>{{ choice.text }}</li>{% endfor %}
+</ul>
+{% elif q.type == "dropdown" %}
+{% if q.template %}{{ template_box(q, q.template) }}{% endif %}
+<ul class="blanks">
+  {% for blank in q.blanks %}<li><span class="choice-label"><span class="badge">{{ blank.number }}</span></span>{% if blank.label %}{{ blank.label }}{% endif %}{{ tags(blank.options) }}</li>{% endfor %}
+</ul>
+{% elif q.type == "drag_drop" %}
+{{ item_pool(q) }}
+{% if q.template %}{{ template_box(q, q.template) }}{% endif %}
+{{ target_table(q, false) }}
+{% elif q.type == "statements" %}
+{{ statements_table(q, false) }}
+{% endif %}
+{% endmacro %}
+
+{% macro solution(q, explanations) %}
+<div class="solution">
+  <div class="solution-heading">Solution <span>question {{ q.sequence }}</span></div>
+  {% if q.type == "multiple_choice" %}
+  <ul class="choices">
+    {% for choice in q.choices if choice.is_correct %}<li class="is-correct"><span class="choice-label"><span class="checkbox is-checked"></span>{{ choice.label }}</span>{{ choice.text }}</li>{% endfor %}
+  </ul>
+  {% elif q.type == "dropdown" %}
+  {% if q.template %}{{ template_box(q, q.template_solution) }}{% endif %}
+  <ul class="blanks">
+    {% for entry in q.blanks %}<li><span class="choice-label"><span class="badge badge-ok">{{ entry.number }}</span></span>{% if entry.label %}{{ entry.label }} &rarr; {% endif %}<b>{{ entry.answer }}</b></li>{% endfor %}
+  </ul>
+  {% elif q.type == "drag_drop" %}
+  {% if q.template %}{{ template_box(q, q.template_solution) }}{% endif %}
+  {{ target_table(q, true) }}
+  {% elif q.type == "statements" %}
+  {{ statements_table(q, true) }}
+  {% else %}
+  {{ q.answer }}
+  {% endif %}
+  {% if explanations and q.explanation %}
+  <div class="solution-heading" style="margin-top: 8pt">Explanation</div>
+  {{ q.explanation }}
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro question(q, solutions, explanations, show_area) %}
+<div class="question">
+  <div class="question-head"><span class="question-tag">Question {{ q.sequence }}</span><span class="meta">#{{ q.number }}<span class="meta-sep">|</span>{{ q.type_label }}{% if show_area and q.area %}<span class="meta-sep">|</span>{{ q.area }}{% endif %}{% if q.is_unverified %}<span class="meta-sep">|</span><span class="unverified">unverified</span>{% endif %}</span></div>
+  {% if q.panel and q.panel.reference is defined %}
+  <div class="panel-note"><b>{{ q.panel.kind }} {{ q.panel.reference }}</b> {{ q.panel.title }} <a class="pageref" href="#panel-{{ q.panel.id }}"></a></div>
+  {% endif %}
+  {{ q.stem }}
+  {{ body(q) }}
+</div>
+{% if solutions %}{{ solution(q, explanations) }}{% endif %}
+{% endmacro %}
+
+{% macro unit(unit, solutions, explanations, show_area) %}
+<div class="unit">
+  {% if unit.panel %}{{ panel(unit.panel) }}{% endif %}
+  {{ question(unit.question, solutions, explanations, show_area) }}
+</div>
+{% endmacro %}

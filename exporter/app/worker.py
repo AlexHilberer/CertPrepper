@@ -11,9 +11,8 @@ import time
 import httpx
 
 from .builder import NoQuestions, build_pdf
-from .compile import CompileError
-from .convert import ConvertError
 from .fetch import BackendError, fetch_fingerprint, make_client
+from .pdf import RenderError
 from .storage import RecordMissing, Storage, now_iso
 
 POLL_SECONDS = 5
@@ -33,7 +32,7 @@ def process(storage, client, request):
             exam, key, status="ready", source_version=version, generated_at=now_iso(), size=len(pdf), error=""
         )
         log.info("Built %s/%s %s (%d bytes)", provider, exam, key, len(pdf))
-    except (BackendError, CompileError, ConvertError, NoQuestions) as error:
+    except (BackendError, RenderError, NoQuestions) as error:
         storage.update_record(exam, key, status="failed", error=str(error)[:ERROR_LIMIT])
         log.warning("Export %s/%s %s failed: %s", provider, exam, key, error)
     except Exception:  # noqa: BLE001 - one bad request must not stop the worker

@@ -1,0 +1,54 @@
+{% import "question.html.j2" as q %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ exam.code }} – {{ exam.title }}</title>
+<style>{{ style|safe }}</style>
+<style>@page { @top-left { content: "{{ exam.code|css_string|safe }}   {{ exam.title|css_string|safe }}"; } @top-right { content: "{{ exam.provider|css_string|safe }}"; } }</style>
+</head>
+<body>
+<section class="cover">
+  {% if logo_path %}<img class="cover-logo" src="{{ logo_path }}" alt="">{% endif %}
+  <div class="cover-provider">{{ exam.provider }}</div>
+  <div class="cover-code">{{ exam.code }}</div>
+  <div class="cover-title">{{ exam.title }}</div>
+  <div class="cover-rule"></div>
+  <div class="cover-count">{{ question_count }} question{% if question_count != 1 %}s{% endif %}</div>
+  <table class="cover-summary">
+    {% for label, value in summary %}
+    <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+    {% endfor %}
+  </table>
+  <div class="cover-foot">Generated with <a href="https://github.com/AlexHilberer/CertPrepper"><b>CertPrepper</b></a> on {{ generated }}.</div>
+</section>
+
+{% if has_toc %}
+<section class="toc">
+  <h2>Contents</h2>
+  {% for section in sections %}<a href="#section-{{ loop.index }}">{{ section.title }}</a>{% endfor %}
+  {% if appendix %}<a href="#appendix">Appendix: {{ appendix_title }}</a>{% endif %}
+</section>
+{% endif %}
+
+{% for section in sections %}
+<section class="section"{% if not section.title %} style="break-before: auto"{% endif %}>
+  {% if section.title %}
+  <h2 class="section-title" id="section-{{ loop.index }}">{{ section.title }}</h2>
+  <div class="section-count">{{ section.count }} question{% if section.count != 1 %}s{% endif %}</div>
+  {% endif %}
+  {% for unit in section.units %}
+    {{ q.unit(unit, solutions, explanations, not section.title) }}
+  {% endfor %}
+</section>
+{% endfor %}
+
+{% if appendix %}
+<section class="section" id="appendix">
+  <h2 class="section-title">Appendix: {{ appendix_title }}</h2>
+  <div class="section-count">Questions refer to these by their A-number.</div>
+  {% for panel in appendix %}{{ q.panel(panel) }}{% endfor %}
+</section>
+{% endif %}
+</body>
+</html>

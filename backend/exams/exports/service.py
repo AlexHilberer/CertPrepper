@@ -16,7 +16,7 @@ from exams.store.concurrency import modify_record
 from exams.store.queues import Message
 from exams.store.records import ExportRecord
 
-# Longer than the worst build (pandoc 300 s + two 900 s LaTeX runs + downloads), so a running build is never handed out again.
+# Longer than the worst build (one 900 s layout run + downloads), so a running build is never handed out again.
 LEASE_SECONDS = 70 * 60
 CHANGEABLE = {"status", "source_version", "generated_at", "size", "error"}
 

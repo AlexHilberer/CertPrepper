@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .compile import compile_pdf
 from .fetch import download_images, fetch_exam, fetch_questions, image_urls
 from .model import build_models, payload_of
+from .pdf import render_pdf
 from .render import render_document
 
 DEFAULT_OPTIONS = {
@@ -51,7 +51,7 @@ def seed_of(options):
 
 
 def build_pdf(client, provider_slug, exam_slug, options):
-    """Fetch an exam through the site's API and typeset it; returns the PDF bytes."""
+    """Fetch an exam through the site's API and lay it out; returns the PDF bytes."""
     options = {
         **DEFAULT_OPTIONS,
         **options,
@@ -75,5 +75,5 @@ def build_pdf(client, provider_slug, exam_slug, options):
             workdir,
         )
         models, panels = build_models(questions, images, options["solutions"])
-        latex = render_document(exam_data, questions, models, panels, settings, images.get(logo_url))
-        return compile_pdf(latex, workdir)
+        html = render_document(exam_data, questions, models, panels, settings, images.get(logo_url))
+        return render_pdf(html, workdir)

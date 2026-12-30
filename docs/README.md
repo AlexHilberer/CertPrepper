@@ -112,7 +112,7 @@ Check them after changing files: `python3 docs/check_readmes.py`.
 | Folder                                                           | What it is                                                                                                              |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | [`exporter/`](../exporter/README.md)                             | A booklet holds the questions, optional solutions and explanations, and case studies and scenarios.                     |
-| [`exporter/app/templates/`](../exporter/app/templates/README.md) | `document.tex.j2` is the whole document (preamble, styles, placement macros, title page, contents, sections, appendix). |
+| [`exporter/app/templates/`](../exporter/app/templates/README.md) | `document.html.j2` is the whole document (cover, contents, sections, appendix); `style.css` lays out the pages. |
 
 ### Deployment
 

@@ -1,64 +1,54 @@
 import subprocess
 
 import pytest
-from app import convert
-from app.compile import CompileError, compile_pdf, error_summary
-
-UNDEFINED = """This is LuaTeX, Version 1.18
-(./export.tex
-! Undefined control sequence.
-<recently read> \\foo
-
-l.123 Question 7: \\foo
-                   {bar}
-? 
-"""
+from app import pdf
+from app.pdf import RenderError, error_summary, render_pdf
 
 
-def test_the_first_latex_error_and_its_line_are_reported():
-    assert error_summary(UNDEFINED) == "! Undefined control sequence. l.123 Question 7: \\foo"
-
-
-def test_a_log_without_an_error_line_ends_with_its_last_lines():
+def test_the_last_lines_of_the_renderer_output_name_the_failure():
     assert error_summary("one\n\ntwo\nthree\nfour\n") == "two | three | four"
-    assert error_summary("") == "LaTeX stopped without a message."
+    assert error_summary("") == "The renderer stopped without a message."
 
 
 def test_long_summaries_are_cut():
-    assert len(error_summary("! " + "x" * 2000)) == 600
+    assert len(error_summary("x" * 2000)) == 600
 
 
-def test_a_failed_typesetting_run_says_why(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 1, stdout=UNDEFINED, stderr="")
-    )
-    with pytest.raises(CompileError, match=r"could not be typeset: ! Undefined control sequence\. l\.123"):
-        compile_pdf("x", tmp_path)
+def test_a_failed_run_says_why(tmp_path, monkeypatch):
+    result = subprocess.CompletedProcess([], 1, stdout="", stderr="Traceback\nValueError: bad css\n")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: result)
+    with pytest.raises(RenderError, match=r"could not be typeset: Traceback \| ValueError: bad css"):
+        render_pdf("<p>x</p>", tmp_path)
 
 
-def test_a_typesetting_timeout_is_named(tmp_path, monkeypatch):
+def test_a_killed_renderer_is_reported_as_out_of_memory(tmp_path, monkeypatch):
+    result = subprocess.CompletedProcess([], -9, stdout="", stderr="")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: result)
+    with pytest.raises(RenderError, match="ran out of memory"):
+        render_pdf("<p>x</p>", tmp_path)
+
+
+def test_a_timeout_is_named(tmp_path, monkeypatch):
     def too_slow(*args, **kwargs):
         raise subprocess.TimeoutExpired(args, 900)
 
     monkeypatch.setattr(subprocess, "run", too_slow)
-    with pytest.raises(CompileError, match="longer than 15 minutes"):
-        compile_pdf("x", tmp_path)
+    with pytest.raises(RenderError, match="longer than 15 minutes"):
+        render_pdf("<p>x</p>", tmp_path)
 
 
-def test_a_pandoc_failure_carries_its_message(monkeypatch):
-    def broken(*args, **kwargs):
-        raise subprocess.CalledProcessError(1, "pandoc", stderr="Lua filter error: boom\n")
+def test_the_renderer_does_not_load_files_outside_its_folder_or_from_the_network(tmp_path):
+    from app.weasy import only_workdir_files
 
-    monkeypatch.setattr(subprocess, "run", broken)
-    with pytest.raises(convert.ConvertError, match="markdown text failed: Lua filter error: boom"):
-        convert.to_latex({"stem": "text"}, "markdown")
+    fetch = only_workdir_files(tmp_path)
+    for url in ("http://example.org/x.png", "file:///etc/passwd", f"file://{tmp_path}/../outside.png"):
+        with pytest.raises(ValueError):
+            fetch(url)
 
 
 def test_subprocesses_do_not_receive_secrets(monkeypatch):
-    from app.compile import tool_environment
-
     monkeypatch.setenv("EXPORT_SERVICE_TOKEN", "secret")
     monkeypatch.setenv("AZURE_CLIENT_ID", "identity")
-    environment = tool_environment(openout_any="p")
+    environment = pdf.tool_environment(LANG="C")
     assert "EXPORT_SERVICE_TOKEN" not in environment and "AZURE_CLIENT_ID" not in environment
-    assert environment["openout_any"] == "p" and "PATH" in environment
+    assert environment["LANG"] == "C" and "PATH" in environment

@@ -179,7 +179,7 @@ See [`backend/exams/questions/`](../backend/exams/questions/README.md). The `ver
 ```mermaid
 flowchart LR
     Admin["Refresh request or app.weekly"] --> Q[["export-requests queue"]]
-    Q --> Worker["PDF worker<br/>pandoc + LuaLaTeX"]
+    Q --> Worker["PDF worker<br/>HTML + WeasyPrint"]
     Worker --> Blob[("exports container<br/>blob folder")]
     Blob --> Download["Download by learners"]
 ```

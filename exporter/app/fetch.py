@@ -94,7 +94,7 @@ def image_urls(texts):
 
 
 def save_image(content, path_without_suffix):
-    """Store an image LaTeX can include; PNG and JPEG stay as they are, everything else becomes PNG."""
+    """Store an image the layout can include; PNG and JPEG stay as they are, everything else becomes PNG."""
     with Image.open(io.BytesIO(content)) as image:
         image_format = image.format
         if image_format in ("PNG", "JPEG"):
