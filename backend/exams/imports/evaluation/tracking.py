@@ -3,24 +3,25 @@
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 EXPERIMENT = "certprepper-import-evaluation"
 
 
-def call(uri, path, body):
-    request = urllib.request.Request(
-        f"{uri.rstrip('/')}/api/2.0/mlflow/{path}",
-        json.dumps(body).encode(),
-        {"Content-Type": "application/json"},
-    )
+def call(uri, path, body, get=False):
+    url = f"{uri.rstrip('/')}/api/2.0/mlflow/{path}"
+    if get:
+        request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(body)}")
+    else:
+        request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read() or b"{}")
 
 
 def experiment_id(uri):
     try:
-        return call(uri, "experiments/get-by-name", {"experiment_name": EXPERIMENT})["experiment"]["experiment_id"]
+        return call(uri, "experiments/get-by-name", {"experiment_name": EXPERIMENT}, get=True)["experiment"]["experiment_id"]
     except urllib.error.HTTPError:
         return call(uri, "experiments/create", {"name": EXPERIMENT})["experiment_id"]
 
