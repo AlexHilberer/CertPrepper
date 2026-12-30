@@ -41,7 +41,7 @@ It is the lowest layer of [`exams/`](../README.md). It imports only Django, Djan
   - `strip_boilerplate(text)` works paragraph by paragraph: paragraphs with code fences or tables are kept untouched, because their words overlap by accident; others lose every sentence whose word set overlaps a known sentence enough (and has enough words). Text shorter than `min_paragraph_chars` is returned as is.
   - `known_paragraphs` and `drop_known` do the same for case study paragraphs, with `keep_last` protecting the last paragraphs of a stem (the real question).
   - `same_text` says two word sets are the same text when the Jaccard score is high enough, or when the smaller set is almost inside the larger one.
-- **Plain text.** `plain_text` replaces each image by "(picture n)", unwraps code fences, turns table rows into comma separated lines, and drops links, tags, headings, bullets and emphasis marks. The voice page and the MCP server use it, where nothing can be shown.
+- **Plain text.** `plain_text` replaces each image by "(picture n)", unwraps code fences, turns table rows into comma separated lines, and drops links, tags, headings, bullets and emphasis marks. The MCP server uses it, where nothing can be shown.
 
 ## Interfaces
 

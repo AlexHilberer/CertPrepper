@@ -75,7 +75,6 @@ class PromptFileTests(SimpleTestCase):
         "panel_rescue_system",
         "answer_lookup_system",
         "question_helper_rules",
-        "voice_prompt",
         "image_text_system",
     )
 

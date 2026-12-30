@@ -49,11 +49,6 @@ export default function UserMenu() {
             Settings
           </Link>
           {user.is_admin && (
-            <Link to="/voice" role="menuitem" className="user-menu-item">
-              Voice practice
-            </Link>
-          )}
-          {user.is_admin && (
             <Link to="/admin" role="menuitem" className="user-menu-item">
               Admin
             </Link>

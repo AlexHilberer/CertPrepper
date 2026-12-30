@@ -17,7 +17,7 @@ export default function ConnectedAssistants() {
     <section className="exam-panel settings-card">
       <h2 className="panel-title">Assistants</h2>
       <p className="setting-hint">
-        Practice by voice or chat with any assistant that supports MCP connectors (Claude, ChatGPT and others). Add this
+        Practise in a chat with any assistant that supports MCP connectors (Claude, ChatGPT and others). Add this
         address as a custom connector and sign in when asked. Your progress is shared with the web app.
       </p>
       <input

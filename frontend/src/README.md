@@ -32,7 +32,7 @@ flowchart TD
 | File | What it does |
 |------|--------------|
 | `main.jsx` | Entry point: renders `App` inside `BrowserRouter`, `AuthProvider` and `NotifyProvider` (in that order, under `React.StrictMode`) and imports the styles. |
-| `features/` | One folder per screen area: `account`, `admin`, `catalog`, `editor`, `exam`, `imports`, `practice`, `question-form`, `review`, `voice`. |
+| `features/` | One folder per screen area: `account`, `admin`, `catalog`, `editor`, `exam`, `imports`, `practice`, `question-form`, `review`. |
 
 The other folders have their own READMEs: [app/](app/README.md), [shared/](shared/README.md), [domain/](domain/README.md), [styles/](styles/README.md) and [assets/](assets/README.md) and [testing/](testing/README.md) (fakes for tests only, outside the four layers). Some features have one too, for example [features/catalog/](features/catalog/README.md), [features/practice/](features/practice/README.md) and [features/exam/](features/exam/README.md).
 
@@ -57,7 +57,6 @@ All routes are defined in `app/App.jsx` and sit behind sign-in:
 | `/flags` | `features/review/MyFlags` | The person's own flags and answers. |
 | `/settings` | `features/account/Settings` | Appearance, preferences, connected assistants. |
 | `/admin` | `features/admin/Admin` | Admins only; others see "Only admins can open the admin page." |
-| `/voice` | `features/voice/VoicePractice` | Voice practice prototype, admins only. |
 | `/panel` | redirect | Goes to `/admin`. |
 | anything else | message | "Page not found." |
 

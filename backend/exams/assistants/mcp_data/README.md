@@ -2,11 +2,11 @@
 
 ## Purpose
 
-The data layer behind the assistants that practise with a person (the MCP server and the voice page): which exams exist, how far the person is, the next question as plain speakable text, and grading of a free-form answer. It also holds the endpoints that list and remove the assistants a person connected.
+The data layer behind the assistants that practise with a person (the MCP server): which exams exist, how far the person is, the next question as plain speakable text, and grading of a free-form answer. It also holds the endpoints that list and remove the assistants a person connected.
 
 ## Where it fits
 
-Part of layer `assistants`. It imports from `core` (`text.plain_text`), `store`, `accounts`-level users through the request, `questions` (`schema.convert.is_ordering`) and `practice` (`service.is_tracking`). It is used by `voice/` and by the separate `mcp_server` package.
+Part of layer `assistants`. It imports from `core` (`text.plain_text`), `store`, `accounts`-level users through the request, `questions` (`schema.convert.is_ordering`) and `practice` (`service.is_tracking`). It is used by the separate `mcp_server` package.
 
 ## Files
 

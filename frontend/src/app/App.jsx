@@ -26,7 +26,6 @@ import FlagDetail from '../features/review/FlagDetail.jsx';
 import ExamMaintenance from '../features/review/ExamMaintenance.jsx';
 import QuestionEditor from '../features/editor/QuestionEditor.jsx';
 import Settings from '../features/account/Settings.jsx';
-import VoicePractice from '../features/voice/VoicePractice.jsx';
 
 export default function App() {
   const { user, isSettled, showsLoader } = useAuth();
@@ -68,12 +67,6 @@ export default function App() {
               <Route
                 path="/admin"
                 element={user.is_admin ? <Admin /> : <p className="message">Only admins can open the admin page.</p>}
-              />
-              <Route
-                path="/voice"
-                element={
-                  user.is_admin ? <VoicePractice /> : <p className="message">Only admins can open voice practice.</p>
-                }
               />
               <Route path="/panel" element={<Navigate to="/admin" replace />} />
               <Route path="*" element={<p className="message">Page not found.</p>} />

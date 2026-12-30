@@ -18,7 +18,7 @@ It is tooling on top of every layer, like [`management/`](../management/README.m
 | `admin_api/`     | The statistics, activity log, user analysis and backup endpoints.                                                                                                                                         |
 | `ai/`            | The chat and embeddings clients, deployments, similarity text, image-to-Markdown conversion.                                                                                               |
 | `architecture/`  | `test_layers.py`: the dependency rules between the areas.                                                                                                                                  |
-| `assistants/`    | The question assistant, voice turns, the assistant data layer and the MCP server.                                                                                                          |
+| `assistants/`    | The question assistant, the assistant data layer and the MCP server.                                                                                                          |
 | `catalog/`       | Providers, exams, areas, exam detail, data consistency.                                                                                                                                    |
 | `core/`          | Input parsing, boilerplate removal and tallies.                                                                                                                                            |
 | `exports/`       | The PDF export variants, keys, states and endpoints.                                                                                                                                       |

@@ -216,7 +216,6 @@ export const api = {
       method: 'DELETE',
     }),
   progressAnswers: examSlug => request(`/api/exams/${examSlug}/progress/answers/`),
-  voiceTurn: body => request('/api/voice/turn/', { method: 'POST', body }),
   assistants: () => request('/api/auth/assistants/'),
   disconnectAssistant: id => request(`/api/auth/assistants/${encodeURIComponent(id)}/`, { method: 'DELETE' }),
   resetProgress: examSlug => request(`/api/exams/${examSlug}/progress/`, { method: 'DELETE' }),

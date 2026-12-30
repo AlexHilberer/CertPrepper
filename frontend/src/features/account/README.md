@@ -13,7 +13,7 @@ A feature folder of the frontend. It imports only `shared/` (the `auth` session,
 - `Settings` is routed at `/settings` (`app/App.jsx`).
 - `Login` has no route: `App` shows it instead of every route while the session says nobody is signed in (`user === null`).
 - The signed-in user, `auth_mode`, preferences and badge counts are held by `shared/session/auth.jsx`, not by this feature.
-- The app bar's user menu (`app/UserMenu.jsx`) links to Settings, My flags, Exam maintenance, Import and, for admins, Admin and Voice practice.
+- The app bar's user menu (`app/UserMenu.jsx`) links to Settings, My flags, Exam maintenance, Import and, for admins, Admin.
 
 ## Files
 

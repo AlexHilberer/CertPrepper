@@ -52,7 +52,7 @@ An arrow leads from a package to the packages that import it; a package may impo
 | [`imports/`](imports/README.md)       | Bulk import of PDF, JSON and ZIP files and the question banks                                                               |
 | [`exports/`](exports/README.md)       | Requests and state of the offline PDFs                                                                                      |
 | [`admin_api/`](admin_api/README.md)   | Statistics, the activity log and the backup list for the Admin page                                                         |
-| [`assistants/`](assistants/README.md) | The question assistant, the voice page and the data behind the MCP server                                                   |
+| [`assistants/`](assistants/README.md) | The question assistant and the data behind the MCP server                                                   |
 | [`media/`](media/README.md)           | Uploads and streaming of pictures and PDFs behind the login                                                                 |
 | [`backup/`](backup/README.md)         | Backing up and restoring all data                                                                                           |
 | [`peersync/`](peersync/README.md)     | Keeping the questions and the people's data of two systems in step (the engine of the sync job)                            |

@@ -4,7 +4,6 @@ from django.test import SimpleTestCase, override_settings
 
 from exams.ai import llm
 from exams.assistants.question_helper import turn as helper_turn
-from exams.assistants.voice import turn as voice_turn
 from exams.imports.pdf import answers, build, extract
 
 
@@ -26,7 +25,6 @@ class DeploymentChoiceTests(SimpleTestCase):
             build: "pdf",
             answers: "assistant",
             helper_turn: "assistant",
-            voice_turn: "assistant",
         }
         for module, use in sources.items():
             text = open(module.__file__).read()

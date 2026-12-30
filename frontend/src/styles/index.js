@@ -34,7 +34,6 @@ import './features/imports.css';
 import './features/review.css';
 import './features/admin.css';
 import './features/account.css';
-import './features/voice.css';
 import './shared/neon.css';
 import './shared/mobile.css';
 import './shared/light.css';
