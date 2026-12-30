@@ -24,7 +24,10 @@ export function trimmedMonths(months) {
 
 /** People sorted by a column; text ascending, numbers descending. */
 export function sortPeople(people, key) {
-  const value = person => (key === 'answers' ? Object.values(person.answers).reduce((a, b) => a + b, 0) : person[key]);
+  const value = person => {
+    if (key === 'answers') return Object.values(person.answers).reduce((a, b) => a + b, 0);
+    return key in person.answers ? person.answers[key] : person[key];
+  };
   const sorted = [...people];
   if (key === 'name') return sorted.sort((a, b) => a.name.localeCompare(b.name));
   if (key === 'last_seen_at') return sorted.sort((a, b) => (b.last_seen_at ?? '').localeCompare(a.last_seen_at ?? ''));

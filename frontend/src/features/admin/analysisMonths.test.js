@@ -22,11 +22,12 @@ describe('analysisMonths', () => {
 
   it('sorts people by name, answers and last visit', () => {
     const people = [
-      { name: 'Bo', answers: { practice: 1, exam: 0, cards: 0 }, last_seen_at: null },
+      { name: 'Bo', answers: { practice: 1, exam: 0, cards: 3 }, last_seen_at: null },
       { name: 'Al', answers: { practice: 5, exam: 1, cards: 0 }, last_seen_at: '2026-01-02' },
     ];
     expect(sortPeople(people, 'name').map(p => p.name)).toEqual(['Al', 'Bo']);
     expect(sortPeople(people, 'answers').map(p => p.name)).toEqual(['Al', 'Bo']);
+    expect(sortPeople(people, 'cards').map(p => p.name)).toEqual(['Bo', 'Al']);
     expect(sortPeople(people, 'last_seen_at').map(p => p.name)).toEqual(['Al', 'Bo']);
   });
 });

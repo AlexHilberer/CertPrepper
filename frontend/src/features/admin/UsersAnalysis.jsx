@@ -13,10 +13,12 @@ const VIEWS = [
 ];
 const COLUMNS = [
   { key: 'name', label: 'Person' },
-  { key: 'exams_count', label: 'Exams' },
-  { key: 'answers', label: 'Answers' },
-  { key: 'attempts', label: 'Exam attempts' },
-  { key: 'hidden', label: 'Hidden' },
+  { key: 'exams_count', label: 'Exams', numeric: true },
+  { key: 'practice', label: 'Practice', numeric: true },
+  { key: 'exam', label: 'Exam', numeric: true },
+  { key: 'cards', label: 'Cards', numeric: true },
+  { key: 'attempts', label: 'Attempts', numeric: true },
+  { key: 'hidden', label: 'Hidden', numeric: true },
   { key: 'last_seen_at', label: 'Last seen' },
 ];
 
@@ -25,12 +27,12 @@ export default function UsersAnalysis() {
   const [view, setView] = useState('people');
   return (
     <>
-      <div className="analysis-views" role="group" aria-label="Analysis view">
+      <div className="segmented review-tabs analysis-views" role="group" aria-label="Analysis view">
         {VIEWS.map(item => (
           <button
             key={item.id}
             type="button"
-            className={`button button-text${view === item.id ? ' is-active' : ''}`}
+            className={view === item.id ? 'is-active' : ''}
             aria-pressed={view === item.id}
             onClick={() => setView(item.id)}
           >
@@ -53,22 +55,25 @@ function People() {
     <section className="exam-panel admin-card">
       <h2 className="panel-title">Users analysis</h2>
       <p className="hint">
-        What each person studies. Answers are summed over all exams and modes; open a person for exams, modes and
-        months.
+        What each person studies: answers per mode over all exams. Open a person for the exams and months.
       </p>
       <Status fetch={people} />
       {people.data && (
-        <div className="data-table">
-          <table className="analysis-table">
+        <div className="table-scroll">
+          <table className="data-table analysis-table">
             <thead>
               <tr>
                 {COLUMNS.map(column => (
                   <th
                     key={column.key}
+                    className={column.numeric ? 'number' : undefined}
                     aria-sort={sort === column.key ? (column.key === 'name' ? 'ascending' : 'descending') : undefined}
                   >
-                    <button type="button" className="button button-text" onClick={() => setSort(column.key)}>
+                    <button type="button" className="sort-button" onClick={() => setSort(column.key)}>
                       {column.label}
+                      <span aria-hidden="true" className="sort-arrow">
+                        {sort === column.key ? (column.key === 'name' ? '\u25B4' : '\u25BE') : ''}
+                      </span>
                     </button>
                   </th>
                 ))}
@@ -80,22 +85,26 @@ function People() {
                   <td>
                     <button
                       type="button"
-                      className="button button-text"
+                      className="person-link"
                       aria-expanded={selected === person.id}
                       onClick={() => setSelected(selected === person.id ? '' : person.id)}
                     >
                       {person.name}
                     </button>
-                    <span className="hint"> {person.role}</span>
+                    <span className="person-role">{person.role}</span>
                   </td>
-                  <td>{person.exams_count}</td>
+                  <td className="number">{person.exams_count}</td>
+                  <td className="number">{person.answers.practice}</td>
+                  <td className="number">{person.answers.exam}</td>
+                  <td className="number">{person.answers.cards}</td>
+                  <td className="number">{person.attempts}</td>
+                  <td className="number">{person.hidden}</td>
                   <td>
-                    {person.answers.practice} practice, {person.answers.exam} exam, {person.answers.cards} cards
-                  </td>
-                  <td>{person.attempts}</td>
-                  <td>{person.hidden}</td>
-                  <td>
-                    {person.last_seen_at ? formatDateTime(person.last_seen_at) : <span className="hint">Never</span>}
+                    {person.last_seen_at ? (
+                      formatDateTime(person.last_seen_at)
+                    ) : (
+                      <span className="cell-note">Never</span>
+                    )}
                   </td>
                 </tr>
               ))}

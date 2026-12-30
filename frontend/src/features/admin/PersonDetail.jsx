@@ -12,10 +12,10 @@ const MODES = [
 
 function ModeCell({ counts }) {
   const total = answerTotal(counts);
-  if (total === 0) return <td className="hint">–</td>;
+  if (total === 0) return <td className="number cell-note">–</td>;
   return (
-    <td title={`${counts[0]} good, ${counts[1]} partly, ${counts[2]} wrong`}>
-      {total} <span className="hint">({goodShare(counts)}% good)</span>
+    <td className="number" title={`${counts[0]} good, ${counts[1]} partly, ${counts[2]} wrong`}>
+      {total} <span className="cell-note">{goodShare(counts)}% good</span>
     </td>
   );
 }
@@ -34,15 +34,17 @@ export default function PersonDetail({ userId }) {
           {detail.data.exams.length === 0 ? (
             <p className="message">This person has not studied anything yet.</p>
           ) : (
-            <div className="data-table">
-              <table>
+            <div className="table-scroll">
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th>Exam</th>
                     {MODES.map(mode => (
-                      <th key={mode.key}>{mode.label} answers</th>
+                      <th key={mode.key} className="number">
+                        {mode.label}
+                      </th>
                     ))}
-                    <th>Exam attempts</th>
+                    <th className="number">Attempts</th>
                     <th>Last active</th>
                   </tr>
                 </thead>
@@ -53,7 +55,7 @@ export default function PersonDetail({ userId }) {
                       {MODES.map(mode => (
                         <ModeCell key={mode.key} counts={row.answers[mode.key]} />
                       ))}
-                      <td>{row.attempts}</td>
+                      <td className="number">{row.attempts}</td>
                       <td>{row.last_active ? formatDateTime(row.last_active) : ''}</td>
                     </tr>
                   ))}
@@ -65,27 +67,26 @@ export default function PersonDetail({ userId }) {
             <>
               <h4 className="panel-title">By month</h4>
               <p className="hint">
-                Exam attempts and hidden questions are counted in the month they happened. Practice and card answers
-                carry no dates, so they only show how many exams were last changed in a month (a tag or note counts
-                too).
+                Attempts and hidden questions count in the month they happened. Practice and card answers carry no
+                dates, so the last column only counts the exams last changed in that month.
               </p>
-              <div className="data-table">
-                <table>
+              <div className="table-scroll">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th>Month</th>
-                      <th>Exam attempts</th>
-                      <th>Hidden questions</th>
-                      <th>Exams last changed (practice, cards)</th>
+                      <th className="number">Attempts</th>
+                      <th className="number">Hidden</th>
+                      <th className="number">Exams changed</th>
                     </tr>
                   </thead>
                   <tbody>
                     {months.map(item => (
                       <tr key={item.month}>
                         <td>{monthLabel(item.month)}</td>
-                        <td>{item.attempts}</td>
-                        <td>{item.hidden}</td>
-                        <td>{item.last_active_exams}</td>
+                        <td className="number">{item.attempts}</td>
+                        <td className="number">{item.hidden}</td>
+                        <td className="number">{item.last_active_exams}</td>
                       </tr>
                     ))}
                   </tbody>
