@@ -2,6 +2,7 @@ name: deploy
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 concurrency: deploy
 jobs:
   deploy:
@@ -14,7 +15,7 @@ jobs:
       - name: Sync files
         run: rsync -a --inplace --exclude .git ./ "$DEPLOY_PATH/"
       - name: Start
-        run: flock /home/pi/runner-work/.deploy.lock bash -c 'cd "$DEPLOY_PATH/deployment/local" && docker compose up -d --build --remove-orphans'
+        run: flock /home/pi/runner-work/.deploy.lock bash -c 'cd "$DEPLOY_PATH/deployment/local" && docker compose up -d --build --remove-orphans --wait --wait-timeout 300'
       # The sync job runs the peer from a local image built out of this repository; rebuild it with every deploy.
       # Skipped where sync/.env does not exist, and after Start so a failing build never delays the stack.
       - name: Build sync peer image
