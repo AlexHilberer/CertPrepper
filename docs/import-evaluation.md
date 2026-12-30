@@ -1,6 +1,6 @@
 # Import evaluation: gpt-6-luna against gpt-6.1-terra
 
-Which model should read PDFs? The import uses `MODEL_PDF_DEPLOYMENT` (today `gpt-6.1-terra`) for three steps: reading a window of pages, converting a question that is not a plain choice, and turning a picture of text into Markdown. This page compares `gpt-6-luna` with it on the same input. Terra is the reference; nothing was switched.
+Which model should read PDFs? The import uses `MODEL_PDF_DEPLOYMENT` (today `gpt-6.1-terra`) for three steps: reading a window of pages, converting a question that is not a plain choice, and turning a picture of text into Markdown. This page compares `gpt-6-luna` with it on the same input. Terra was the reference.
 
 ## How it was measured
 
@@ -36,7 +36,7 @@ The converter step has no gold in these ranges, so the two models are compared o
 ## What it means
 
 - Luna does the reading as well as Terra on answer keys, options, explanations and case studies, but is not better anywhere, it is less stable between runs and slower and wordier in this setup. Whether it is cheaper depends on the price per token, which is not part of these numbers.
-- No setting was changed; `MODEL_PDF_DEPLOYMENT` stays `gpt-6.1-terra`.
+- Decision: the local stack reads PDFs with `gpt-6-luna` (`MODEL_PDF_DEPLOYMENT` in `deployment/local/.env`), switched after this evaluation; Terra remains the measured reference.
 
 ## Limits
 
