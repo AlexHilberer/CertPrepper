@@ -10,7 +10,7 @@ This package brings questions into the system in bulk. One pipeline serves users
 
 Layer `imports` of the backend. Layer order: `core` -> `store` -> `ai`, `accounts` -> `catalog` -> `questions` -> `practice`, `imports`, `exports`, `admin_api` -> `assistants` -> `media` -> `urls.py`. This package may import `core`, `store`, `ai`, `accounts`, `catalog` and `questions`; nothing in `practice`, `exports`, `admin_api`, `assistants` or `media` imports it. It is imported by `exams/urls.py` (through `imports/urls.py`) and by the management commands `upload_packages`, `process_imports` and `archive_pdfs`. `tests/architecture/test_layers.py` fails on an upward import.
 
-Sub-packages: [jobs](jobs/README.md) (job state machine, views, worker steps), [formats](formats/README.md) (ZIP and JSON readers), [matching](matching/README.md) (duplicate and panel matching), [pdf](pdf/README.md) (the PDF pipeline).
+Sub-packages: [jobs](jobs/README.md) (job state machine, views, worker steps), [formats](formats/README.md) (ZIP and JSON readers), [matching](matching/README.md) (duplicate and panel matching), [pdf](pdf/README.md) (the PDF pipeline), [evaluation](evaluation/README.md) (compares models on the PDF steps).
 
 The worker is the management command `process_imports`, which polls the queues `import-jobs`, `import-commit` and `import-embed`.
 
