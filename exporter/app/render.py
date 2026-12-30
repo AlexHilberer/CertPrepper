@@ -1,4 +1,5 @@
 import random
+import re
 from datetime import date
 from pathlib import Path
 
@@ -19,8 +20,9 @@ ENVIRONMENT = Environment(
 
 
 def css_string(text):
-    """Text as the body of a CSS string literal."""
-    return str(text).replace("\\", "\\\\").replace('"', '\\"').replace("<", "\\3C ").replace("\n", " ")
+    """Text as the body of a CSS string literal; control characters would end the string, so they become spaces."""
+    flat = re.sub(r"[\x00-\x1f\x7f]", " ", str(text))
+    return flat.replace("\\", "\\\\").replace('"', '\\"').replace("<", "\\3C ")
 
 
 ENVIRONMENT.filters["css_string"] = css_string

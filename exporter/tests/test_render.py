@@ -90,3 +90,9 @@ def test_appendix_collects_case_studies_in_order_of_first_reference():
     )
     assert all(entry["kind"] == "question" for section in sections for entry in section["entries"])
     assert [(panel["id"], panel["reference"]) for panel in appendix] == [(7, "A.1"), (8, "A.2")]
+
+
+def test_css_strings_cannot_be_ended_by_control_characters():
+    from app.render import css_string
+
+    assert css_string('a\r;}"b\f<c\n') == 'a ;}\\"b \\3C c '
