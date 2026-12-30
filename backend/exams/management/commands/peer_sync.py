@@ -87,7 +87,9 @@ class Command(BaseCommand):
         )
 
     def step_pack(self, plan_file, side, snapshot_folder, pictures_folder, **_):
-        snapshot.pack_pictures(read_json(plan_file)["pictures"][side], snapshot_folder, pictures_folder)
+        plan = read_json(plan_file)
+        snapshot.pack_pictures(plan["pictures"][side], snapshot_folder, pictures_folder)
+        snapshot.pack_pdfs(plan.get("pdfs", {}).get(side, []), snapshot_folder, pictures_folder)
 
     def step_apply(self, plan_file, side, snapshot_folder, pictures_folder, **_):
         done = apply_plan(read_json(plan_file)["ops"][side], snapshot_folder, pictures_folder)

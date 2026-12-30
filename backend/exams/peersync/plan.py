@@ -1,6 +1,7 @@
 """Compares two snapshots and says what each system has to do; no I/O, so it can be tested on small examples."""
 
 from collections import Counter
+from datetime import datetime, timezone
 
 from exams.peersync import canon
 from exams.peersync.pairing import Numbers, content_of, decide, find_deleted, find_pairs
@@ -34,6 +35,12 @@ def settings_of(kind, row):
     return found
 
 
+def moment(value):
+    """An ISO time as an aware datetime (a time without a zone counts as UTC)."""
+    when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
 def other(side):
     return "peer" if side == "local" else "local"
 
@@ -46,7 +53,11 @@ def index(snapshot):
     panels = {}
     for row in snapshot["panels"]:
         panels.setdefault(row["exam"], {})[row["key"]] = row
+    pdfs = {}
+    for row in snapshot.get("exports", []):
+        pdfs.setdefault(row["exam"], {})[row["key"]] = row
     return {
+        "pdfs": pdfs,
         "providers": {row["slug"]: row for row in snapshot["providers"]},
         "exams": {row["slug"]: row for row in snapshot["exams"]},
         "questions": questions,
@@ -64,6 +75,7 @@ class Plan:
         self.pairs = {}
         self.removed_exams = set()
         self.settings_in, self.settings_out = settings or {}, {}
+        self.pdfs_wanted = {"local": [], "peer": []}
 
     def run(self):
         self.agree_settings("provider", self.found["local"]["providers"], self.found["peer"]["providers"])
@@ -79,6 +91,7 @@ class Plan:
                 continue
             self.panels(slug)
             self.questions(slug)
+            self.pdfs(slug)
         for slug in self.removed_exams:
             self.pairs[slug] = []
         return {
@@ -86,6 +99,7 @@ class Plan:
             "state": {slug: pairs for slug, pairs in self.pairs.items()},
             "report": dict(self.report),
             "pictures": self.pictures(),
+            "pdfs": self.pdfs_wanted,
             "settings": self.settings_out,
         }
 
@@ -245,6 +259,26 @@ class Plan:
                 {"exam": slug, "local": ln, "peer": pn, "local_hash": peer[pn]["hash"], "peer_hash": peer[pn]["hash"]}
             )
         self.pairs[slug] = sorted(final, key=lambda pair: pair["local"])
+
+    def pdfs(self, slug):
+        """A finished PDF one side lacks is copied; when both have it, the newer one replaces the older."""
+        found = {side: self.found[side]["pdfs"].get(slug, {}) for side in SIDES}
+        for key in sorted(found["local"].keys() | found["peer"].keys()):
+            rows = {side: found[side].get(key) for side in SIDES}
+            if rows["local"] and rows["peer"]:
+                times = {side: moment(rows[side]["generated_at"]) for side in SIDES}
+                if times["local"] == times["peer"]:
+                    self.report["pdfs_same"] += 1
+                    continue
+                source = "local" if times["local"] > times["peer"] else "peer"
+                counter = "pdfs_updated"
+            else:
+                source = "local" if rows["local"] else "peer"
+                counter = "pdfs_copied"
+            self.pdfs_wanted[source].append([slug, key])
+            self.add(
+                other(source), {"op": "pdf", "exam": slug, "key": key, "record": rows[source]["record"]}, counter
+            )
 
     def pictures(self):
         wanted = {}

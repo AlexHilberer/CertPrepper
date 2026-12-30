@@ -9,10 +9,10 @@ from uuid import uuid4
 from django.core.management import call_command
 from django.test import override_settings
 
-from exams.store import catalog, files, questions, syncstate
+from exams.store import catalog, exports, files, questions, syncstate
 from exams.store import flags as flag_store
 from exams.store.clients import create_storage
-from exams.store.records import Question
+from exams.store.records import ExportRecord, Question
 from exams.tests.support import PNG, StorageTestCase, delete_storage
 
 
@@ -55,8 +55,9 @@ class TwoSystemsTests(StorageTestCase):
             peer_folder = self.export("peer")
         run("plan", str(local), str(peer_folder), str(self.work))
         plan = self.work / "plan.json"
-        for side, folder in (("local", local), ("peer", peer_folder)):
-            run("pack", str(plan), side, str(folder), str(self.work / "pictures"))
+        run("pack", str(plan), "local", str(local), str(self.work / "pictures"))
+        with self.peer():
+            run("pack", str(plan), "peer", str(peer_folder), str(self.work / "pictures"))
         run("apply", str(plan), "local", str(local), str(self.work / "pictures"))
         with self.peer():
             run("apply", str(plan), "peer", str(peer_folder), str(self.work / "pictures"))
@@ -180,3 +181,41 @@ class TwoSystemsTests(StorageTestCase):
             logo = catalog.get_provider("microsoft").logo
             self.assertEqual(files.get("uploads", logo), PNG)
         self.assertEqual([op for ops in self.sync()["ops"].values() for op in ops], [])
+
+    def add_pdf(self, key, data, at):
+        exam = catalog.get_exam("demo-100")
+        files.put("exports", exports.pdf_name(exam.provider, "demo-100", key), data, "application/pdf")
+        exports.save_export(
+            ExportRecord(
+                exam="demo-100",
+                key=key,
+                options={},
+                status="ready",
+                source_version="v",
+                generated_at=at,
+                size=len(data),
+            )
+        )
+
+    def pdf_of(self, key):
+        exam = catalog.get_exam("demo-100")
+        return files.get("exports", exports.pdf_name(exam.provider, "demo-100", key))
+
+    def test_pdfs_are_copied_and_the_newer_version_of_one_both_have_wins(self):
+        self.import_fixtures()
+        self.sync()
+        self.add_pdf("a" * 16, b"%PDF local only", "2026-12-01T10:00:00+00:00")
+        self.add_pdf("b" * 16, b"%PDF old local", "2026-12-01T10:00:00+00:00")
+        with self.peer():
+            self.add_pdf("b" * 16, b"%PDF new peer", "2026-12-20T10:00:00+00:00")
+            self.add_pdf("c" * 16, b"%PDF peer only", "2026-12-02T10:00:00+00:00")
+        report = self.sync()["report"]
+        self.assertEqual((report["pdfs_copied_peer"], report["pdfs_copied_local"], report["pdfs_updated_local"]), (1, 1, 1))
+        for context in (override_settings(), self.peer()):
+            with context:
+                self.assertEqual(self.pdf_of("a" * 16), b"%PDF local only")
+                self.assertEqual(self.pdf_of("b" * 16), b"%PDF new peer")
+                self.assertEqual(self.pdf_of("c" * 16), b"%PDF peer only")
+                self.assertEqual(exports.get_export("demo-100", "b" * 16).generated_at, "2026-12-20T10:00:00+00:00")
+        again = self.sync()
+        self.assertEqual([op for ops in again["ops"].values() for op in ops], [])

@@ -12,9 +12,9 @@ from exams.core.images import CONTENT_TYPES
 from exams.peersync import canon, snapshot
 from exams.peersync.canon import PLACEHOLDER
 from exams.questions import flags as flag_rules
-from exams.store import catalog, files, lifecycle, notes, panels, progress, questions, study
+from exams.store import catalog, exports, files, lifecycle, notes, panels, progress, questions, study
 from exams.store import flags as flag_store
-from exams.store.records import Exam, Panel, Provider, Question
+from exams.store.records import Exam, ExportRecord, Panel, Provider, Question
 
 
 class Applier:
@@ -187,6 +187,16 @@ class Applier:
         flag_store.delete_for_question(exam, number)
         self.touched.add(exam)
         self.done["deleted"] += 1
+
+    def do_pdf(self, op):
+        exam = catalog.get_exam(op["exam"])
+        source = self.pictures_folder / snapshot.PDF_FOLDER / op["exam"] / f"{op['key']}.pdf"
+        if exam is None or not source.exists():
+            self.done["pdfs_missing"] += 1
+            return
+        files.put_file("exports", exports.pdf_name(exam.provider, op["exam"], op["key"]), source, "application/pdf")
+        exports.save_export(ExportRecord(exam=op["exam"], key=op["key"], status="ready", **op["record"]))
+        self.done["pdfs_stored"] += 1
 
     def do_delete_exam(self, op):
         lifecycle.delete_exam(op["slug"])

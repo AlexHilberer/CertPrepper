@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from exams.peersync import canon
-from exams.store import catalog, files, panels, questions
+from exams.store import catalog, exports, files, panels, questions
 
 KINDS = (
     "providers",
@@ -12,7 +12,11 @@ KINDS = (
     "panels",
     "questions",
     "images",
+    "exports",
 )
+
+PDF_MAX_BYTES = 100 * 1024 * 1024
+PDF_FOLDER = "pdfs"
 
 
 def write(folder, kind, rows):
@@ -68,6 +72,31 @@ def exam_rows(exam, pictures):
     return panel_rows, [question_row(question, area_names, panel_keys, pictures) for question in found]
 
 
+def export_rows(exam_providers):
+    """The finished PDFs both systems may exchange: ready, built for everybody (not for one owner) and not huge."""
+    rows = []
+    for (slug, key), record in sorted(exports.all_exports().items()):
+        provider = exam_providers.get(slug)
+        if provider and record.status == "ready" and record.generated_at and not record.options.get("owner"):
+            if 0 < record.size <= PDF_MAX_BYTES:
+                rows.append(
+                    {
+                        "exam": slug,
+                        "key": key,
+                        "provider": provider,
+                        "generated_at": record.generated_at,
+                        "record": {
+                            "options": record.options,
+                            "source_version": record.source_version,
+                            "requested_at": record.requested_at,
+                            "generated_at": record.generated_at,
+                            "size": record.size,
+                        },
+                    }
+                )
+    return rows
+
+
 def load(folder):
     return {kind: read(folder, kind) for kind in KINDS}
 
@@ -89,6 +118,9 @@ def export_snapshot(folder, say=print):
     write(folder, "panels", panel_rows)
     write(folder, "questions", question_rows)
     write(folder, "images", [{"name": n, "hash": p[0], "extension": p[1]} for n, p in pictures.found.items() if p])
+    pdfs = export_rows({exam.slug: exam.provider for exam in all_exams if not exam.deleted_at})
+    write(folder, "exports", pdfs)
+    say(f"  pdfs read: {len(pdfs)}")
 
 
 def pack_pictures(plan_pictures, own_folder, folder):
@@ -100,3 +132,18 @@ def pack_pictures(plan_pictures, own_folder, folder):
         data = files.get("uploads", name) if name else None
         if data is not None:
             Path(folder, f"{sha}.{extension}").write_bytes(data)
+
+
+def pack_pdfs(wanted, own_folder, folder):
+    """Copy the PDFs wanted from this system ([[exam, key]]) into `folder/pdfs/<exam>/<key>.pdf`, streamed."""
+    own = {(row["exam"], row["key"]): row for row in read(own_folder, "exports")}
+    for slug, key in map(tuple, wanted):
+        row = own.get((slug, key))
+        found = files.open_stream("exports", exports.pdf_name(row["provider"], slug, key)) if row else None
+        if found is None:
+            continue
+        target = Path(folder, PDF_FOLDER, slug, f"{key}.pdf")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("wb") as handle:
+            for chunk in found[0]:
+                handle.write(chunk)
