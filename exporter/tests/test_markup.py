@@ -86,3 +86,9 @@ def test_underline_tags_become_underlined_text():
 def test_links_keep_only_safe_schemes():
     result = to_html({"x": "[ok](https://learn.microsoft.com/a) [bad](javascript:alert(1))"}, "markdown")["x"]
     assert 'href="https://learn.microsoft.com/a"' in result and "href=\"javascript" not in result
+
+
+def test_highlighted_code_has_no_background_patches():
+    from app.markup import PYGMENTS_CSS
+
+    assert ".highlight, .highlight span { background: none !important" in PYGMENTS_CSS

@@ -12,13 +12,7 @@
   @bottom-right { content: "page " counter(page) " of " counter(pages); font: 8.5pt Inter, "DejaVu Sans", sans-serif; color: var(--muted); border-top: 0.4pt solid #a9c0ee; padding-top: 6pt; width: 100%; text-align: right; }
 }
 @page :first { @top-left { content: none; border: 0; } @top-right { content: none; border: 0; } @bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; } }
-@page cover {
-  margin: 0 2.2cm;
-  background-image: linear-gradient(90deg, #43ccff, #1e64fe), linear-gradient(90deg, #1e64fe, #43ccff);
-  background-size: 100% 1.1cm, 100% 0.35cm;
-  background-position: top, bottom;
-  background-repeat: no-repeat;
-}
+@page cover { margin: 0; }
 
 html { font: 10.4pt/1.42 Inter, "DejaVu Sans", sans-serif; color: var(--ink); }
 body { margin: 0; overflow-wrap: anywhere; }
@@ -35,7 +29,10 @@ blockquote { margin: 6pt 0; padding-left: 8pt; border-left: 2pt solid var(--rule
 a { color: var(--accent); text-decoration: none; }
 
 /* cover */
-.cover { page: cover; height: 297mm; padding-top: 2.9cm; box-sizing: border-box; break-after: page; }
+.cover { page: cover; position: relative; height: 297mm; padding: 2.9cm 2.2cm 0; box-sizing: border-box; break-after: page; }
+.cover-band { position: absolute; left: 0; right: 0; }
+.cover-band-top { top: 0; height: 1.1cm; background: linear-gradient(90deg, #43ccff, #1e64fe); }
+.cover-band-bottom { bottom: 0; height: 0.35cm; background: linear-gradient(90deg, #1e64fe, #43ccff); }
 .cover-provider { color: var(--muted); font-size: 12pt; margin-bottom: 0.5cm; }
 .cover-code { color: var(--accent); font-size: 44pt; font-weight: 700; line-height: 1.1; }
 .cover-title { color: var(--navy); font-size: 24pt; font-weight: 700; line-height: 1.25; margin-top: 0.4cm; }
@@ -45,7 +42,7 @@ a { color: var(--accent); text-decoration: none; }
 .cover-summary { width: 11.6cm; margin-top: 1cm; padding: 8pt 14pt; border: 0.6pt solid #bcd0f2; border-left: 2.6pt solid var(--accent); border-radius: 4pt; background: rgba(232, 238, 251, 0.6); }
 .cover-summary td { border: 0; padding: 3pt 0; font-size: 9.5pt; }
 .cover-summary td:first-child { color: var(--muted); width: 3.2cm; }
-.cover-foot { position: absolute; bottom: 1.2cm; color: var(--muted); font-size: 9pt; }
+.cover-foot { position: absolute; left: 2.2cm; bottom: 1.2cm; color: var(--muted); font-size: 9pt; }
 
 /* contents and sections */
 .toc h2 { font-size: 16pt; margin-bottom: 0.6cm; }

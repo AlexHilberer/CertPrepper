@@ -25,6 +25,7 @@ Part of the exporter worker (see the [exporter README](../../README.md)). `rende
 - Case studies and scenarios are placed in the appendix (numbered A.1, A.2, ...; questions point to them with a CSS page reference) or inline before each question that uses them.
 - Drag and drop prints lettered items in a box, an optional template with dashed drop zones and a targets table; the solution uses the same table with the correct item. Dropdowns use solid numbered badges, so the two types look different.
 - The contents appear only for an area-ordered booklet with more than one section; a random order has one untitled section. Page numbers and the total come from CSS counters.
+- The cover bands are two absolutely placed elements, because page backgrounds with sizes are not laid out reliably; highlighted code keeps only token colours.
 - Long words wrap anywhere (`overflow-wrap: anywhere`), code keeps its indentation (`white-space: pre-wrap`), images are bounded to 9 cm in height.
 
 ### Rules for editing the templates

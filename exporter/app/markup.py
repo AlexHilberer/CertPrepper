@@ -32,7 +32,10 @@ ATTRIBUTES = {
 # Only the short classes Pygments writes (or its wrapper) survive, so content cannot pick the booklet's own styles.
 SAFE_CLASS = re.compile(r"^(highlight|[a-z]{1,3}\d?)$")
 FORMATTER = HtmlFormatter(nowrap=True)
-PYGMENTS_CSS = HtmlFormatter(style="friendly").get_style_defs(".highlight")
+# Only token colours are kept: backgrounds and borders of the style would show as patches in the code box.
+PYGMENTS_CSS = HtmlFormatter(style="friendly").get_style_defs(".highlight") + (
+    "\n.highlight, .highlight span { background: none !important; border: 0 !important; }"
+)
 
 
 def highlight(code, language, _attributes):
