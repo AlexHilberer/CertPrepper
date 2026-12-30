@@ -8,7 +8,7 @@ from exams.store import catalog, questions
 from exams.store import panels as panel_store
 
 # Bump when a template or the typesetting changes, so PDFs built with the old look show as outdated.
-DESIGN_VERSION = "2"
+DESIGN_VERSION = "3"
 
 
 def provider_name(slug):
