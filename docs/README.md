@@ -9,6 +9,7 @@ How the documentation is organised: where to start, what each page covers, and t
 | Understand what the project is and run it      | [`../README.md`](../README.md)                                   |
 | See how the pieces fit together, with diagrams | [`architecture.md`](architecture.md)                             |
 | Know why it is built this way                  | [`design-decisions.md`](design-decisions.md)                     |
+| See which model reads PDFs best                | [`import-evaluation.md`](import-evaluation.md)                   |
 | Run it on my own machine                       | [`../deployment/local/README.md`](../deployment/local/README.md) |
 | Deploy it to Azure                             | The separate `Azure-CertPrepper` repository                      |
 | Back up, check or restore the data             | [`runbook-recovery.md`](runbook-recovery.md)                     |
@@ -37,6 +38,7 @@ Check them after changing files: `python3 docs/check_readmes.py`.
 
 - [`architecture.md`](architecture.md): the system, its data, sign-in, import, verification, backup and deployment as diagrams.
 - [`design-decisions.md`](design-decisions.md): the decisions behind the design, with reasons and trade-offs.
+- [`import-evaluation.md`](import-evaluation.md): gpt-6-luna against gpt-6.1-terra on the PDF import steps, measured with labelled page ranges.
 - [`runbook-recovery.md`](runbook-recovery.md): what is backed up and how to restore a new instance, the bank only, or one exam.
 
 ## Index of folder READMEs
