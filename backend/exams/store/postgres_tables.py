@@ -8,8 +8,8 @@ from psycopg import errors, sql
 from psycopg.types.json import Jsonb
 
 from exams.store import clients
-from exams.store.db_retry import retried, retried_rows
 from exams.store.backend import Entity, RowChanged, RowExists, RowNotFound, Table, TableBackend, Where
+from exams.store.db_retry import retried, retried_rows
 
 FETCH_ROWS = 500
 KEYS = ("PartitionKey", "RowKey")
