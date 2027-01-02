@@ -11,6 +11,11 @@ from exams.store.blobs import BlobBackend, BlobInfo, Blobs
 from exams.store.tables import number_key
 
 
+# A finished PDF is up to about 50 MB and goes up in one request, which takes minutes on a home connection. The defaults
+# (20 s to connect, 60 s to read) cut it off, so the limits are generous.
+CLIENT_OPTIONS = {"connection_timeout": 120, "read_timeout": 1800}
+
+
 def block_id(index):
     return base64.b64encode(number_key(index).encode()).decode()
 
@@ -92,7 +97,7 @@ class AzureBlobs(Blobs):
 
 class AzureBlobBackend(BlobBackend):
     def service(self):
-        return connection.cached_client("blob", BlobServiceClient)
+        return connection.cached_client("blob", BlobServiceClient, **CLIENT_OPTIONS)
 
     def container(self, name):
         return AzureBlobs(self.service().get_container_client(clients.container_name(name)))

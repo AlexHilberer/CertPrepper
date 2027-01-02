@@ -20,7 +20,7 @@ def credential():
     return ManagedIdentityCredential(client_id=client_id) if client_id else DefaultAzureCredential()
 
 
-def cached_client(kind, service_class):
+def cached_client(kind, service_class, **options):
     """`STORAGE_CONNECTION_STRING` (Azurite or an account key) when set, else the account `STORAGE_ACCOUNT_NAME` with the managed identity."""
     connection, account = CONNECTION, ACCOUNT
     if not (connection or account):
@@ -28,8 +28,8 @@ def cached_client(kind, service_class):
     key = (kind, connection, account)
     if key not in _clients:
         _clients[key] = (
-            service_class.from_connection_string(connection)
+            service_class.from_connection_string(connection, **options)
             if connection
-            else service_class(f"https://{account}.{kind}.core.windows.net", credential=credential())
+            else service_class(f"https://{account}.{kind}.core.windows.net", credential=credential(), **options)
         )
     return _clients[key]
