@@ -20,7 +20,16 @@ def only_workdir_files(workdir):
     return fetch
 
 
+def prefer_to_be_killed():
+    """With no memory limit, the kernel stops this layout run first when memory runs out, not a service."""
+    try:
+        Path("/proc/self/oom_score_adj").write_text("1000")
+    except OSError:
+        pass
+
+
 def main(folder):
+    prefer_to_be_killed()
     workdir = Path(folder)
     document = HTML(
         filename=workdir / "export.html", base_url=f"{workdir.resolve()}/", url_fetcher=only_workdir_files(workdir)

@@ -50,8 +50,8 @@ flowchart LR
 | `markup.py`     | Markdown or HTML to safe HTML: markdown-it for markdown, Pygments for fenced code with a language, then nh3 keeps only harmless tags, our own image files and Pygments classes. |
 | `model.py`      | Turns questions and panels into plain dicts for the templates.                                                                                                                                                                   |
 | `render.py`     | Jinja environment, ordering by area or random seed, numbering, case study placement, filter summary, document render.                                                                                                            |
-| `pdf.py`        | Writes `export.html` and runs `app.weasy` (WeasyPrint) in a child process with a 15 minute limit and a minimal environment; reports a timeout or a killed process. |
-| `weasy.py`      | The child process: HTML to PDF, loading no file outside the working directory and nothing from the network. |
+| `pdf.py`        | Writes `export.html` and runs `app.weasy` (WeasyPrint) in a child process with a 15 minute limit, a minimal environment and the lowest CPU and disk priority (`nice -n 19`, `ionice -c 3`); reports a timeout or a killed process. |
+| `weasy.py`      | The child process: HTML to PDF, loading no file outside the working directory and nothing from the network. It sets `oom_score_adj` to 1000, so when memory runs out the kernel stops it before any other service. |
 | `storage.py`    | Next request, record updates, PDF upload and acknowledgement through the export-service API.                                                                                                                                     |
 
 ### Request flow

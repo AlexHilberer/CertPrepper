@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,16 @@ PASSED_VARIABLES = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "XDG_", "FONTCON
 def tool_environment(**extra):
     passed = {name: value for name, value in os.environ.items() if name.startswith(PASSED_VARIABLES)}
     return {**passed, **extra}
+
+
+def low_priority():
+    """Lowest CPU and disk priority, so a long layout run never slows down the other services on the host."""
+    command = []
+    if shutil.which("nice"):
+        command += ["nice", "-n", "19"]
+    if shutil.which("ionice"):
+        command += ["ionice", "-c", "3"]
+    return command
 
 
 class RenderError(Exception):
@@ -31,7 +42,7 @@ def render_pdf(html, workdir):
     (workdir / "export.html").write_text(html, encoding="utf-8")
     try:
         result = subprocess.run(
-            [sys.executable, "-m", "app.weasy", str(workdir)],
+            [*low_priority(), sys.executable, "-m", "app.weasy", str(workdir)],
             cwd=Path(__file__).parent.parent,
             capture_output=True,
             text=True,

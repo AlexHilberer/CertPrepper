@@ -52,3 +52,17 @@ def test_subprocesses_do_not_receive_secrets(monkeypatch):
     environment = pdf.tool_environment(LANG="C")
     assert "EXPORT_SERVICE_TOKEN" not in environment and "AZURE_CLIENT_ID" not in environment
     assert environment["LANG"] == "C" and "PATH" in environment
+
+
+def test_layout_runs_with_the_lowest_priority(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake(args, **kwargs):
+        seen["args"] = args
+        (tmp_path / "export.pdf").write_bytes(b"%PDF")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake)
+    render_pdf("<p>x</p>", tmp_path)
+    assert seen["args"][-3:-1] == ["-m", "app.weasy"]
+    assert "nice" in seen["args"] and "19" in seen["args"]
